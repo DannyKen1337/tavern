@@ -30,6 +30,10 @@ try {
   // ebben a körben egy postafiók van (bolt@teszt.hu): a versenyek levele is arról megy
   ok(join && join.to === 'ash@pelda.hu' && join.from === 'bolt@teszt.hu' && join.account === 'info' && !join.fromName, `a jelentkezési levél adatai: címzett, a küldő postafiók, automatikus (${join?.to}, ${join?.account}, ${join?.from})`);
   ok(join && !/token=/.test(join.text) && /\[személyes link\]/.test(join.text), 'a leiratkozó link (token) nincs a másolatban');
+  const t = await db.collection('tournaments').findOne({ name: 'Elküldött Kupa' });
+  ok(join?.expireAt && join.expireAt.getTime() === new Date(t.date).getTime() + 14 * 86400000, `a visszaigazolás az esemény után 2 héttel törlődik (${join?.expireAt?.toISOString?.()})`);
+  const question = await db.collection('sent_mails').findOne({ subject: /Üzenet a weboldalról/ });
+  ok(question && !question.expireAt, 'a nem eseményhez kötött levélnek nincs ilyen határideje (12 hónap)');
   // a 12 hónapos törlés: TTL index (lib/mongodb.js); itt nem ellenőrizhető, mert a tesztkeret tesztenként üríti az adatbázist
 
   // --- jogosultság ---

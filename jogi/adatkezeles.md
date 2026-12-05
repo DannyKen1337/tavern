@@ -125,7 +125,7 @@ A weboldal „Írj nekünk” és „Kérdésed van?” űrlapján küldött üz
 Kezelt adatok: név, e-mail cím, az üzenet tartalma és mellékletei (például kép, PDF), a levelezés adatai (feladó, címzett, időpont, tárgy).
 Cél: a megkeresés megválaszolása.
 Jogalap: GDPR 6. cikk (1) bekezdés f) pont, az Adatkezelő jogos érdeke a megkeresések megválaszolásához; ha a megkeresés szerződéshez kapcsolódik, b) pont.
-Időtartam: a leveleket a mellékletekkel együtt a rendszer beolvassa a szervezői felületre, ahol 12 hónap után automatikusan törlődnek. A postafiókokból a 12 hónapnál régebbi levelek (a beérkezettek és az elküldöttek is) hetente automatikusan véglegesen törlődnek. A rendszerből kiküldött levelek (visszaigazolások, értesítések, a szervezők levelei) másolata a bennük lévő személyes linkek nélkül a szervezői felületre kerül, ahol a jogosult szervezők látják; 12 hónap után automatikusan törlődik.
+Időtartam: a leveleket a mellékletekkel együtt a rendszer beolvassa a szervezői felületre, ahol 12 hónap után automatikusan törlődnek. A postafiókokból a 12 hónapnál régebbi levelek (a beérkezettek és az elküldöttek is) hetente automatikusan véglegesen törlődnek. A rendszerből kiküldött levelek (visszaigazolások, értesítések, a szervezők levelei) másolata a bennük lévő személyes linkek nélkül a szervezői felületre kerül, ahol a jogosult szervezők látják; az eseményekhez kapcsolódó visszaigazolásoké az esemény után 2 héttel, a többié 12 hónap után automatikusan törlődik.
 
 ### 4.8. Üzenetek a szervezőktől
 

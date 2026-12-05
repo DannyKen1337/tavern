@@ -208,7 +208,7 @@ async function handle(request) {
     const evts = await eventsOf(db, same);
     const again = [];
     for (const r of same) if (evts.get(r.tournamentId)) again.push({ event: evts.get(r.tournamentId), isQueue: r.status === 'Várólista', queuePosition: await queuePosition(db, r) });
-    try { await sendMail({ account: 'op', to: email, ...confirmMail(request, { firstName: waiting.firstName, results: again, token: waiting.confirmToken, place }) }); } catch (e) { await logSystemError('prerelease confirm mail', e); }
+    try { await sendMail({ account: 'op', eventDate: lastEventDate(again), to: email, ...confirmMail(request, { firstName: waiting.firstName, results: again, token: waiting.confirmToken, place }) }); } catch (e) { await logSystemError('prerelease confirm mail', e); }
     return err('Erre már jelentkeztél, csak még nem erősítetted meg. A megerősítő levelet most újra elküldtük.', 'You have already registered but not confirmed yet. We have just sent the confirmation email again.', 409, { code: 'PENDING' });
   }
   if (ids.some(id => mineIds.has(id))) return err('Erre az időpontra már jelentkeztél ezzel az e-mail címmel.', 'You have already registered for this date with this email.', 400, { field: 'events' });
@@ -233,7 +233,7 @@ async function handle(request) {
   let mailSent = false;
   if (okResults.length && isMailConfigured()) {
     try {
-      await sendMail({ account: 'op', to: email, ...confirmMail(request, { firstName, results: okResults, token: confirmToken, place }) });
+      await sendMail({ account: 'op', eventDate: lastEventDate(okResults), to: email, ...confirmMail(request, { firstName, results: okResults, token: confirmToken, place }) });
       mailSent = true;
     } catch (e) {
       // levél nélkül nem tudná megerősíteni: a helyek rögtön felszabadulnak
@@ -270,4 +270,9 @@ export async function POST(request) {
     await logSystemError('prerelease', error);
     return err('Most nem sikerült. Próbáld újra később.', 'Something went wrong. Please try again later.', 500);
   }
+}
+
+// a visszaigazolás másolata a legkésőbbi esemény után 2 héttel törlődik (lib/sentMail.js)
+function lastEventDate(results) {
+  return (results || []).map(r => r.event?.date).filter(Boolean).sort().at(-1) || null;
 }

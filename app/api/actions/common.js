@@ -192,7 +192,7 @@ export async function sendPromotedMail(request, db, tournament, reg) {
         <p>Ha mégsem tudsz jönni, iratkozz le, hogy a helyed másé lehessen. / If you can't come, please unregister so someone else can have your place.</p>
         ${mailButton(cancelLink(request, token), 'Leiratkozás / Unregister')}
       `);
-      await sendMail({ to: reg.email, subject: `Bejutottál / You got a place: ${tournament.name}`, html: pre, account: 'op' });
+      await sendMail({ to: reg.email, subject: `Bejutottál / You got a place: ${tournament.name}`, html: pre, account: 'op', eventDate: tournament.date });
       await db.collection('registrations').updateOne({ _id: reg._id }, { $set: { promotedMailAt: new Date() } });
       return;
     }
@@ -205,7 +205,7 @@ export async function sendPromotedMail(request, db, tournament, reg) {
       <p>Ha mégsem tudsz jönni, kérlek, iratkozz le, hogy a helyedet más kaphassa meg:</p>
       ${mailButton(cancelLink(request, token), 'Leiratkozás')}
     `);
-    await sendMail({ to: reg.email, subject: `Felkerültél: ${tournament.name}`, html, account: 'op' });
+    await sendMail({ to: reg.email, subject: `Felkerültél: ${tournament.name}`, html, account: 'op', eventDate: tournament.date });
     await db.collection('registrations').updateOne({ _id: reg._id }, { $set: { promotedMailAt: new Date() } });
   } catch (err) {
     console.error('promoted mail error:', err);
@@ -309,14 +309,14 @@ export async function sendJoinMail(request, { email, name, tournament, isQueue, 
     <p>Ha mégsem tudsz jönni, vagy nem te jelentkeztél, itt leiratkozhatsz:</p>
     ${mailButton(cancelLink(request, token), 'Leiratkozás')}
   `);
-  await sendMail({ to: email, subject: `Jelentkezés: ${tournament.name}`, html, account: 'op' });
+  await sendMail({ to: email, subject: `Jelentkezés: ${tournament.name}`, html, account: 'op', eventDate: tournament.date });
 }
 
-export async function sendUnsubscribeMail(request, { email, reg, token }) {
+export async function sendUnsubscribeMail(request, { email, reg, token, eventDate = null }) {
   const html = mailLayout('Leiratkozás megerősítése', `
     <p>Leiratkozást kértek erről az e-mail címről a(z) <b>${escapeHtml(reg.tournamentName)}</b> eseményről.</p>
     <p>A leiratkozáshoz kattints az alábbi gombra. Ha nem te kérted, hagyd figyelmen kívül ezt a levelet – a jelentkezésed megmarad.</p>
     ${mailButton(cancelLink(request, token), 'Leiratkozás megerősítése')}
   `);
-  await sendMail({ to: email, subject: `Leiratkozás megerősítése: ${reg.tournamentName}`, html, account: 'op' });
+  await sendMail({ to: email, subject: `Leiratkozás megerősítése: ${reg.tournamentName}`, html, account: 'op', eventDate });
 }

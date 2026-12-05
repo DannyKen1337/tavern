@@ -189,7 +189,7 @@ export default function InboxAdmin() {
     <>
       {!sent && data.status && !data.status.on && <Alert type="info" showIcon className="mb-4" title="A postafiók olvasása nincs beállítva" description="Az SMTP-s (Gmail) e-mail beállítás kell hozzá. Más postafióknál az IMAP_HOST is." />}
       {!sent && data.status?.on && data.status.error && <Alert type="warning" showIcon className="mb-4" title="A postafiókot most nem sikerült megnézni" description={data.status.error} />}
-      <p style={{ color: '#9a8a8c', marginTop: 0 }}>{sent ? 'A rendszerből kiment levelek (visszaigazolások, értesítések, a szervezők üzenetei és válaszai). Egy év után maguktól törlődnek.' : <>A rendszer postafiókjába érkezett levelek. Egy levelet megnyitva válaszolni is tudsz rá{data.status?.at ? ` · utoljára megnézve: ${when(data.status.at)}` : ''}.</>}</p>
+      <p style={{ color: '#9a8a8c', marginTop: 0 }}>{sent ? 'A rendszerből kiment levelek (visszaigazolások, értesítések, a szervezők üzenetei és válaszai). Egy év után maguktól törlődnek, az események visszaigazolásai már az esemény után 2 héttel.' : <>A rendszer postafiókjába érkezett levelek. Egy levelet megnyitva válaszolni is tudsz rá{data.status?.at ? ` · utoljára megnézve: ${when(data.status.at)}` : ''}.</>}</p>
       {tabs}
       <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className={openId ? 'hidden lg:block' : ''}>{list}</div>
