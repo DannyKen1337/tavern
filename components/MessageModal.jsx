@@ -59,7 +59,8 @@ export default function MessageModal({ target, status, onClose, onSent }) {
             <span style={{ display: 'block', color: '#E0D6C8', marginBottom: 4 }}>Tárgy</span>
             <Input value={subject} onChange={e => setSubject(e.target.value)} maxLength={120} placeholder={target ? `Tavern: ${target.context}` : ''} />
           </label>
-          <label style={{ display: 'block' }}>
+          {/* a karakterszámláló (0 / 4000) a mező alatt lóg: hely kell neki, különben a gombokra csúszik (2026-12-05) */}
+          <label style={{ display: 'block', marginBottom: 26 }}>
             <span style={{ display: 'block', color: '#E0D6C8', marginBottom: 4 }}>Üzenet</span>
             <Input.TextArea ref={textRef} value={text} onChange={e => { setText(e.target.value); if (error) setError(''); }} rows={6} maxLength={4000} showCount status={error ? 'error' : ''} aria-invalid={!!error} placeholder="Szia! …" />
           </label>
