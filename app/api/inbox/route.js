@@ -9,12 +9,15 @@ import { contactRecipient } from '@/lib/contactMail';
 import { replyRecipient, buildReply, fromNameFor, REPLY_MAX } from '@/lib/inboxReply';
 import { INBOX, syncMailbox, mailboxStatus } from '@/lib/mailboxSync';
 import { isUnreadInbox } from '@/lib/inboxUnread';
+import { SENT } from '@/lib/sentMail';
+import { ObjectId } from 'mongodb';
 
 export const dynamic = 'force-dynamic';
 
 // Beérkezett levelek: a rendszer postafiókjába érkezett összes levél (lib/mailboxSync.js tölti).
 // Csak a „Beérkezett levelek” joggal (és a tulajdonosnak). GET: a legutóbbi 200 levél fejadatai és egy rövid kivonat;
 // ?id=<Message-ID>: egy levél teljes szövege. A háttérben megnézi a postafiókot az új levelekért (legfeljebb percenként).
+// ?elkuldott=1 (2026-12-06): a rendszer elküldött levelei (lib/sentMail.js), a legutóbbi 200; ?elkuldott=1&id=<azonosító>: egy levél.
 export async function GET(request) {
   try {
     const session = await verifyAdmin();
@@ -22,7 +25,18 @@ export async function GET(request) {
     if (!hasFeature(session, 'mailbox')) return NextResponse.json({ error: 'Nincs jogosultságod a beérkezett levelekhez. A tulajdonos adhat hozzáférést.' }, { status: 403 });
     const db = await getTavernDb();
     const col = db.collection(INBOX);
-    const id = new URL(request.url).searchParams.get('id');
+    const sp = new URL(request.url).searchParams;
+    const id = sp.get('id');
+    if (sp.get('elkuldott')) {
+      const sent = db.collection(SENT);
+      if (id) {
+        const m = ObjectId.isValid(id) ? await sent.findOne({ _id: new ObjectId(id) }) : null;
+        if (!m) return NextResponse.json({ error: 'A levél nem található.' }, { status: 404 });
+        return NextResponse.json({ mail: publicSent(m, true) });
+      }
+      const list = await sent.find({}, { projection: { text: { $substrCP: ['$text', 0, 160] }, to: 1, subject: 1, at: 1, from: 1, fromName: 1, account: 1 } }).sort({ at: -1 }).limit(200).toArray();
+      return NextResponse.json({ mails: list.map(m => publicSent(m, false)), me: session.displayName || session.username });
+    }
     if (id) {
       const m = await col.findOne({ _id: id });
       if (!m) return NextResponse.json({ error: 'A levél nem található.' }, { status: 404 });
@@ -31,7 +45,7 @@ export async function GET(request) {
       return NextResponse.json({ mail: { ...publicMail(m, true), replyTo: m.replyTo || null, replyToAddress: replyRecipient(m, ownAddresses())?.address || null, canSend: isMailConfigured(), replies: (m.replies || []).map(r => ({ at: r.at, by: r.byName || r.by, to: r.to, text: r.text })) } });
     }
     after(() => syncMailbox(db, appUrl(request), { minGapMs: 30000 }).catch(() => {}));
-    const mails = await col.find({}, { projection: { text: { $substrCP: ['$text', 0, 160] }, box: 1, from: 1, to: 1, subject: 1, date: 1, attachments: 1, tooBig: 1, threadId: 1, storedAt: 1, readBy: 1, replies: { $size: { $ifNull: ['$replies', []] } } } }).sort({ date: -1 }).limit(200).toArray();
+    const mails = await col.find({}, { projection: { text: { $substrCP: ['$text', 0, 160] }, box: 1, spam: 1, from: 1, to: 1, subject: 1, date: 1, attachments: 1, tooBig: 1, threadId: 1, storedAt: 1, readBy: 1, replies: { $size: { $ifNull: ['$replies', []] } } } }).sort({ date: -1 }).limit(200).toArray();
     return NextResponse.json({ mails: mails.map(m => ({ ...publicMail(m, false), unread: isUnreadInbox(m, session.id) })), status: await mailboxStatus(db), me: session.displayName || session.username });
   } catch (error) {
     console.error('inbox GET error:', error);
@@ -82,6 +96,12 @@ export async function POST(request) {
 // box: melyik postafiókba jött (csak ha több van), a címe
 const publicMail = (m, full) => ({
   id: m._id, ...(mailAccounts().length > 1 && { box: mailAccount(m.box || 'info').user }), from: m.from || {}, to: m.to || [], subject: m.subject || '', date: m.date,
-  attachments: (m.attachments || []).map(({ filename, size }) => ({ filename, size })), tooBig: !!m.tooBig, reply: !!m.threadId, ...(!full && { answered: (m.replies || 0) > 0 }),
+  attachments: (m.attachments || []).map(({ filename, size }) => ({ filename, size })), tooBig: !!m.tooBig, reply: !!m.threadId, spam: !!m.spam, ...(!full && { answered: (m.replies || 0) > 0 }),
+  ...(full ? { text: m.text || '' } : { snippet: String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140) }),
+});
+
+// elküldött levél: ki küldte (a szervező neve, ha ő írta; különben a rendszer), melyik címről, kinek
+const publicSent = (m, full) => ({
+  id: String(m._id), to: m.to || '', subject: m.subject || '', date: m.at, from: m.from || '', by: m.fromName ? String(m.fromName).replace(/\s+–\s+Tavern$/, '') : null,
   ...(full ? { text: m.text || '' } : { snippet: String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140) }),
 });

@@ -149,7 +149,8 @@ export async function handle({ request, actionType, payload, session, db, getQue
           await db.collection('registrations').updateOne({ _id: reg._id }, { $set: { cancelToken: token } });
         }
         try {
-          await sendUnsubscribeMail(request, { email: normalizedEmail, reg, token });
+          const evDate = (await db.collection('tournaments').findOne(getQuery(String(tournamentId)), { projection: { date: 1 } }))?.date;
+          await sendUnsubscribeMail(request, { email: normalizedEmail, reg, token, eventDate: evDate });
         } catch (mailErr) {
           console.error('unsubscribe mail error:', mailErr);
           await logSystemError('unsubscribe mail', mailErr);
