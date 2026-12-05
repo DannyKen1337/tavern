@@ -19,7 +19,9 @@ try {
     const p = await page(b, null, w, h);
     await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }));
     await p.goto(`${BASE}/esemeny/${ev}`, { waitUntil: 'networkidle2', timeout: 240000 });
-    await p.waitForSelector('[data-app-sav]', { timeout: 30000 });
+    // az alsó menüsáv csak ott van, ahol az alkalmazás (PWA) már él; nélküle is mérünk
+    await p.waitForSelector('[data-app-sav]', { timeout: 15000 }).catch(() => {});
+    await p.waitForFunction(() => [...document.querySelectorAll('main button, main a')].some(x => /Jelentkez/.test(x.textContent)), { timeout: 30000 });
     await wait(600);
     const r = await p.evaluate(() => {
       const box = (el) => el && el.getBoundingClientRect().toJSON();
