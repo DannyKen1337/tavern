@@ -110,7 +110,7 @@ async function confirm(request, token) {
   }
   results.sort((a, b) => String(a.event.date).localeCompare(String(b.event.date)));
   if (changed.modifiedCount && results.length && isMailConfigured()) {
-    try { await sendMail({ account: 'op', to: mine[0].email, ...registerMail(request, { firstName: mine[0].firstName, results, code: mine[0].prereleaseCode, place: cityOfStore(results[0].event.store) }) }); } catch (e) { await logSystemError('prerelease mail', e); }
+    try { await sendMail({ account: 'op', record: false /* lemondó kód van benne: nem kerül az elküldött levelek közé */, to: mine[0].email, ...registerMail(request, { firstName: mine[0].firstName, results, code: mine[0].prereleaseCode, place: cityOfStore(results[0].event.store) }) }); } catch (e) { await logSystemError('prerelease mail', e); }
   }
   return json({ success: true, results: results.map(r => ({ id: String(r.event._id), name: r.event.name, date: r.event.date, price: validPrice(r.event.price) ? r.event.price : null, isQueue: r.isQueue, queuePosition: r.queuePosition })) });
 }
@@ -152,7 +152,7 @@ async function handle(request) {
       const code = await ensureCode(db, email, upcomingIds);
       const name = has.firstName || String(has.name || '').split(' ').slice(-1)[0] || '';
       try {
-        await sendMail({ account: 'op', to: email, subject: 'Lemondó kód / Cancellation code – Prerelease', html: mailLayout('Lemondó kód / Cancellation code', `
+        await sendMail({ account: 'op', record: false /* lemondó kód van benne: nem kerül az elküldött levelek közé */, to: email, subject: 'Lemondó kód / Cancellation code – Prerelease', html: mailLayout('Lemondó kód / Cancellation code', `
           <p>Kedves ${escapeHtml(name)}! / Dear ${escapeHtml(name)}!</p>
           <p>A lemondó kódod / Your cancellation code: <b style="font-size:20px;letter-spacing:2px">${escapeHtml(code)}</b></p>`) });
       } catch (e) { await logSystemError('prerelease resend code', e); }
