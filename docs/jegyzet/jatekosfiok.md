@@ -51,3 +51,27 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - a 12 hónapos megőrzést.
   
   A tulajdonosoknak át kell nézniük.
+
+## Audit (2026-12-06, a felhasználó kérése)
+- **Lighthouse** (éles build helyben, `/fiok`, belépve és kilépve, mobil és asztal): teljesítmény 99–100, akadálymentesség 100, bevált gyakorlatok 100.
+  - Egy hiba volt: a következő esemény kártyáján a halvány szöveg kontrasztja 4.24:1 volt. A javítás: `.next .rowSub` (`PlayerAccountPage.module.css`).
+  - A SEO 63–66, mert az oldal szándékosan `noindex`. A bf-cache azért nem működik, mert az oldal szándékosan `no-store`. Ez a kettő marad így.
+  - Választható javítás: a játéklogók kisebb változata (kb. 15 KiB megtakarítás).
+- **Biztonsági próbák**, mind rendben:
+  - másik oldalról küldött POST: 403;
+  - nincs nyílt átirányítás;
+  - hiányzó state esetén `hiba=lejart`;
+  - a `javascript:` visszatérési cím nem kerül az oldalra;
+  - a hamisított (`alg=none`) süti nem érvényes;
+  - játékossütivel az admin 401-et ad;
+  - hibás leiratkozási token: 404;
+  - `no-store` a `/api/fiok`-on;
+  - a `tavern_oauth` süti `HttpOnly`, `Secure`, `SameSite=lax`, és 10 percig él.
+- **Kis kockázatok, maradhatnak:**
+  - A Discord `prompt=none` miatt a belépés kérdés nélkül megtörténik. Ez csak a saját fiókot kapcsolja be.
+  - A `POST /api/fiok` nincs korlátozva. Javasolt, még nem készült el.
+  - A Google id_token aláírását nem ellenőrizzük. Ez az OIDC 3.1.3.7 szerint rendben van, mert közvetlenül a token végponttól jön TLS-en.
+  - Az ellenőrzött e-mail cím alapján a fiókok automatikusan összekapcsolódnak.
+- **npm audit:**
+  - A `cross-spawn`-t (kritikus, csak Windowson; a `@vercel/blob` hozza be) az `npm audit fix` frissítette 7.1.2-re. Az éles függőségekben most 0 hiba van.
+  - Két hiba maradt, a `basic-ftp` és az `extract-zip`. Mindkettőt csak a tesztekhez használt `puppeteer-core` hozza be, ezért nem kerül ki a szerverre.
