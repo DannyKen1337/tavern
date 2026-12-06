@@ -59,6 +59,9 @@ export async function GET(request) {
 // A rendszer saját címei: ezekre nem megy válasz (pl. az előrendelő oldal kérdéseit a rendszer küldi magának, ott a Reply-To a kérdezőé)
 const ownAddresses = () => [process.env.SMTP_USER, process.env.SMTP_INFO_USER, process.env.SMTP_OP_USER, contactRecipient(), (String(process.env.MAIL_FROM || '').match(/<([^<>]+)>/) || [])[1] || process.env.MAIL_FROM];
 
+// A régi (2026-12-06-án kivett) Gmail-fiók leveleinél a címzett is a rendszer saját címe volt: arra se menjen válasz
+const legacyOwn = (m) => (m.box === 'gmail' ? (m.to || []).map(t => t?.address).filter(Boolean) : []);
+
 // Válasz egy levélre: a rendszer postafiókjából, a belépett felhasználó aláírásával; a levélnél megjegyezzük (replies)
 export async function POST(request) {
   try {
@@ -78,7 +81,7 @@ export async function POST(request) {
     const col = db.collection(INBOX);
     const m = await col.findOne({ _id: String(body.id ?? '') });
     if (!m) return NextResponse.json({ error: 'A levél nem található.' }, { status: 404 });
-    const to = replyRecipient(m, ownAddresses());
+    const to = replyRecipient(m, [...ownAddresses(), ...legacyOwn(m)]);
     if (!to) return NextResponse.json({ error: 'Erre a levélre nem lehet válaszolni (nincs külső feladója).' }, { status: 400 });
 
     const signer = session.displayName || session.username; // a teljes név, ha meg van adva
@@ -97,7 +100,7 @@ export async function POST(request) {
 
 // box: melyik postafiókba jött (csak ha több van), a címe
 const publicMail = (m, full) => ({
-  id: m._id, ...(mailAccounts().length > 1 && { box: mailAccount(m.box || 'info').user }), from: m.from || {}, to: m.to || [], subject: m.subject || '', date: m.date,
+  id: m._id, ...(mailAccounts().length > 1 && { box: m.box === 'gmail' ? 'régi Gmail' : mailAccount(m.box || 'info').user }), from: m.from || {}, to: m.to || [], subject: m.subject || '', date: m.date,
   attachments: (m.attachments || []).map(({ filename, size }) => ({ filename, size })), tooBig: !!m.tooBig, reply: !!m.threadId, spam: !!m.spam, ...(!full && { answered: (m.replies || 0) > 0 }),
   ...(full ? { text: m.text || '' } : { snippet: String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140) }),
 });
