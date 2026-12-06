@@ -182,7 +182,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
   return shell(
     <>
       {header}
-      <AccountStrip account={account} providers={providers} embed={embed} back={`/jelentkezes/${encodeURIComponent(eventId)}`} text="Lépj be Google- vagy Discord-fiókkal: kitöltjük helyetted, és a fiókodban látod a jelentkezéseidet." />
+      <AccountStrip account={account} providers={providers} embed={embed} back={`/jelentkezes/${encodeURIComponent(eventId)}`} text="Belépve kitöltjük helyetted." />
       <form onSubmit={submit} noValidate className={`${s.panel} ${s.form}`}>
         <div className={s.capacity}>
           <div className={s.capRow}>

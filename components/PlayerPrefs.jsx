@@ -83,14 +83,14 @@ export default function PlayerPrefs({ account, onSaved, onboarding = false, back
           <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} data-mod="push" />
           <span><b>Push értesítés a telefonon vagy a böngészőben</b><small>A mentéskor a böngésző engedélyt kér. iPhone-on a kezdőképernyőre tett Tavern alkalmazásban működik.</small></span>
         </label>
-        {nothing && <p className={s.hint}>Ha egyiket sem jelölöd be, nem küldünk értesítést. Az érdeklődésedet attól még megjegyezzük.</p>}
+        {nothing && <p className={s.hint}>Így nem küldünk értesítést.</p>}
       </fieldset>
       {note && <p className={note.error ? s.error : s.good} role="status" data-ertesites-uzenet>{note.text}</p>}
       <div className={s.actions}>
         <button type="submit" className={s.primary} disabled={!!busy || !stores.length} data-ertesites-mentes>{busy === 'save' ? 'Mentés…' : onboarding ? 'Mentés és tovább' : 'Mentés'}</button>
         {onboarding && <button type="button" className={s.ghost} disabled={!!busy} onClick={skip} data-ertesites-kesobb>Most nem</button>}
       </div>
-      <p className={s.small}>Bármikor módosíthatod vagy kikapcsolhatod itt, a Fiókom oldalon. Minden levél alján egy kattintással le is iratkozhatsz.</p>
+      <p className={s.small}>Bármikor módosíthatod. Minden levél alján le is iratkozhatsz.</p>
     </form>
   );
 }

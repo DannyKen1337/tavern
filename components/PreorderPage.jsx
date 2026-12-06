@@ -281,7 +281,7 @@ export default function PreorderPage({ products = [], focusId = null, game = nul
 
         <section className={`${s.panel} ${s.fields}`} aria-labelledby="elo-2">
           <h2 id="elo-2" className={s.h2}>{!(embed && focused) && <span className={s.step}>2</span>}Elérhetőségeid</h2>
-          <AccountStrip account={account} providers={providers} embed={embed} text="Lépj be Google- vagy Discord-fiókkal: kitöltjük helyetted, és a fiókodban látod az előrendeléseidet." />
+          <AccountStrip account={account} providers={providers} embed={embed} text="Belépve kitöltjük helyetted." />
           <Field id="elo-name" label="Teljes név" icon={ICONS.user} value={values.name} onChange={set('name')} onBlur={leave('name')}
             error={errorOf('name')} ok={okOf('name')} maxLength={120} autoComplete="name" enterKeyHint="next" />
           <Field id="elo-email" label="E-mail cím" icon={ICONS.mail} type="email" inputMode="email" value={values.email} onChange={set('email')} onBlur={leave('email')}

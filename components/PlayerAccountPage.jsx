@@ -39,15 +39,14 @@ function SignedOut({ providers, error, back, notice }) {
       {error && <p className={s.error} role="alert" data-fiok-hiba>{error}</p>}
       {providers.length ? (
         <>
-          <p className={s.p}>Új jelszót nem kell kitalálnod, és mi sem tárolunk jelszót: a belépésed biztonságára a Google, illetve a Discord vigyáz.</p>
           <LoginButtons providers={providers} back={back || '/fiok'} />
           <ul className={s.perks}>
-            <li>A jelentkezésnél és az előrendelésnél kitöltjük helyetted az adataidat.</li>
-            <li>Egy helyen látod a jelentkezéseidet és az előrendeléseidet, és le is mondhatod őket.</li>
+            <li>Gyorsabb jelentkezés és előrendelés</li>
+            <li>Minden foglalásod egy helyen</li>
           </ul>
-          <p className={s.small}>Fiók nélkül is ugyanúgy jelentkezhetsz, mint eddig. Az első belépéskor a nevedet és az e-mail-címedet kapjuk meg a Google-től, illetve a Discordtól. <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelési tájékoztató</a></p>
+          <p className={s.small}>Fiók nélkül is jelentkezhetsz. <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelés</a></p>
         </>
-      ) : <p className={s.p}>A belépés most nem érhető el. Fiók nélkül is ugyanúgy jelentkezhetsz, mint eddig.</p>}
+      ) : <p className={s.p}>A belépés most nem érhető el. Fiók nélkül is jelentkezhetsz.</p>}
       {back && <p className={s.small}><a href={back}>‹ Vissza</a></p>}
     </section>
   );
@@ -120,7 +119,7 @@ function Profile({ account, onSaved }) {
     <form className={s.form} onSubmit={save} noValidate data-fiok-adatok>
       <Field id="fiok-nick" label="Felhasználónév" icon={ICONS.badge} hint="Ez jelenik meg nyilvánosan a jelentkezők között." value={values.nick} onChange={set('nick')} error={errors.nick} maxLength={24} autoComplete="nickname" autoCapitalize="none" />
       <Field id="fiok-name" label="Teljes név" icon={ICONS.user} hint="Csak a szervezők látják." value={values.name} onChange={set('name')} error={errors.name} maxLength={120} autoComplete="name" />
-      <p className={s.small}>E-mail-cím: <b data-fiok-email>{account.email || 'nincs'}</b>. {account.email ? 'A Google- vagy a Discord-fiókodból jön, ide kapod a visszaigazolásokat.' : 'A Discord-fiókodban nincs megerősített e-mail-cím, ezért jelentkezéskor add meg.'}</p>
+      <p className={s.small}>E-mail-cím: <b data-fiok-email>{account.email || 'nincs'}</b>. {account.email ? 'Ide kapod a visszaigazolásokat.' : 'Jelentkezéskor add meg.'}</p>
       {state && state !== 'busy' && state !== 'saved' && <p className={s.error} role="alert">{state}</p>}
       <div className={s.actions}>
         <button type="submit" className={s.primary} disabled={!dirty || state === 'busy'}>{state === 'busy' ? 'Mentés…' : 'Mentés'}</button>
@@ -159,7 +158,7 @@ function Logins({ account, providers, onChange }) {
         })}
       </ul>
       {msg && <p className={s.error} role="alert">{msg}</p>}
-      <p className={s.small}>Ha mindkettőt összekötöd, bármelyikkel beléphetsz ugyanebbe a fiókba.</p>
+      <p className={s.small}>Bármelyikkel beléphetsz ugyanebbe a fiókba.</p>
     </>
   );
 }
@@ -181,7 +180,7 @@ function Danger({ account }) {
       {step === 'confirm' && (
         <div className={s.confirm} role="alertdialog" aria-labelledby="torles-cim">
           <p id="torles-cim" className={s.p}><b>Biztosan törlöd a fiókodat{account.nick ? ` (${account.nick})` : ''}?</b></p>
-          <p className={s.small}>A fiókod adatai azonnal törlődnek. A már leadott jelentkezéseid és előrendeléseid megmaradnak (azokat a levélben kapott linkkel tudod lemondani), és a megszokott idő után törlődnek.</p>
+          <p className={s.small}>A fiók azonnal törlődik. A leadott jelentkezéseid és előrendeléseid megmaradnak, a levélben kapott linkkel lemondhatod őket.</p>
           <div className={s.actions}>
             <button type="button" className={s.dangerBtn} onClick={() => go('DELETE')} data-torles-igen>Igen, törlöm</button>
             <button type="button" className={s.ghost} onClick={() => setStep('')}>Mégse</button>
@@ -200,19 +199,19 @@ export default function PlayerAccountPage({ account: initial, providers = [], da
     <main className={s.page}>
       <div className={s.wrap}>
         <header className={s.head}>
-          <h1 className={s.title}>{signedIn ? (account.nick ? `Szia, ${account.nick}!` : 'Szia!') : 'Belépés a Tavernbe'}</h1>
-          <p className={s.sub}>{signedIn ? 'Itt látod a jelentkezéseidet és az előrendeléseidet.' : 'Google- vagy Discord-fiókkal, jelszó nélkül.'}</p>
+          <h1 className={s.title}>{signedIn ? (account.nick ? `Szia, ${account.nick}!` : 'Szia!') : 'Belépés'}</h1>
+          {!signedIn && <p className={s.sub}>Google- vagy Discord-fiókkal.</p>}
         </header>
 
         {!signedIn ? <SignedOut providers={providers} error={error} back={back} notice={notice} /> : (
           <>
-            {notice && <p className={s.notice} role="status" data-fiok-uzenet>{notice === 'new' ? 'Kész a fiókod! Mostantól a jelentkezésnél és az előrendelésnél kitöltjük helyetted az adataidat.' : `A ${LABEL[notice]}-fiókodat összekötöttük: mostantól azzal is beléphetsz.`}</p>}
+            {notice && <p className={s.notice} role="status" data-fiok-uzenet>{notice === 'new' ? 'Kész a fiókod!' : `A ${LABEL[notice]}-fiókodat összekötöttük: mostantól azzal is beléphetsz.`}</p>}
             {error && <p className={s.error} role="alert" data-fiok-hiba>{error}</p>}
             {/* az első belépés után: mi érdekli, és hogyan értesítsünk (lib/playerPrefs.js) */}
             {!account.prefs && (
               <section className={`${s.card} ${s.first}`} aria-labelledby="fiok-elso" data-fiok-elso>
                 <h2 id="fiok-elso" className={s.h2}>Mi érdekel?</h2>
-                <p className={s.p}>Válaszd ki, melyik boltok és játékok érdekelnek, és szóljunk-e a versenyekről, az előrendelésekről és a hírekről.</p>
+                <p className={s.p}>Jelöld be, és szólunk, ha van újdonság.</p>
                 <PlayerPrefs account={account} onSaved={setAccount} onboarding back={back} />
               </section>
             )}
