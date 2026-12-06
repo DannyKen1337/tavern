@@ -6,6 +6,7 @@ import EmbedBridge from '@/components/EmbedBridge';
 import { Field, ErrorSummary, SubmitButton, Success, ICONS } from '@/components/FormKit';
 import s from './RegistrationPage.module.css';
 import EventImage from '@/components/EventImage';
+import { AccountStrip } from '@/components/PlayerLogin';
 // az adatkezelési tájékoztató (a weboldalon: /adatkezeles; NEXT_PUBLIC_PRIVACY_URL felülírhatja)
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
 // a kis jogi linkek is legalább 44 px magasan koppinthatók (a szöveg sorában)
@@ -40,9 +41,11 @@ function check(field, value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Érvényes e-mail címet adj meg (pl. nev@pelda.hu).';
 }
 
-export default function RegistrationPage({ event, embed = false, maintenance = false }) {
+// account / providers: a belépett játékos (lib/playerAccount.js publicAccount) és az elérhető belépési módok; belépve az
+// űrlap ki van töltve a fiók adataival (átírható), a jelentkezés a fiókhoz kerül
+export default function RegistrationPage({ event, embed = false, maintenance = false, account = null, providers = [] }) {
   const theme = getGameTheme(event?.category);
-  const [values, setValues] = useState({ username: '', name: '', email: '' });
+  const [values, setValues] = useState({ username: account?.nick || '', name: account?.name || '', email: account?.email || '' });
   const [touched, setTouched] = useState({}); // a már elhagyott mezők (azok hibája látszik)
   const [serverErrors, setServerErrors] = useState({});
   const [tries, setTries] = useState(0); // beküldési kísérletek (a hibaösszesítőhöz)
@@ -142,6 +145,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
             {result.isQueue && <p className={s.muted}>Ha felszabadul egy hely, automatikusan előlépsz, és erről e-mailt kapsz.</p>}
             {result.mailSent && <p className={s.muted}>A visszaigazolást elküldtük e-mailben.</p>}
             <a className={s.cta} href={`/api/export?event=${encodeURIComponent(eventId)}`}>Mentés a naptárba</a>
+            {account && <p className={s.muted}><a style={{ ...TAP, color: 'var(--accent)' }} href="/fiok" {...(embed ? { target: '_top' } : {})} data-fiok-link>A jelentkezéseidet a fiókodban is látod ›</a></p>}
           </Success>
         </div>
         {backLinks}
@@ -178,6 +182,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
   return shell(
     <>
       {header}
+      <AccountStrip account={account} providers={providers} embed={embed} back={`/jelentkezes/${encodeURIComponent(eventId)}`} text="Lépj be Google- vagy Discord-fiókkal: kitöltjük helyetted, és a fiókodban látod a jelentkezéseidet." />
       <form onSubmit={submit} noValidate className={`${s.panel} ${s.form}`}>
         <div className={s.capacity}>
           <div className={s.capRow}>

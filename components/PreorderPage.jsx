@@ -5,6 +5,7 @@ import { getGameConfig, getGameColor } from '@/lib/gameConfig';
 import { groupByGame, maxSelectable, formatPrice, storesText, pickupOptions, storeLabel } from '@/lib/preorders';
 import { Field, Progress, ErrorSummary, SubmitButton, Success, ICONS } from '@/components/FormKit';
 import PreorderContact from '@/components/PreorderContact';
+import { AccountStrip } from '@/components/PlayerLogin';
 import s from './PreorderPage.module.css';
 // a jogi oldalak (a weboldalon: /adatkezeles, /aszf; NEXT_PUBLIC_PRIVACY_URL / NEXT_PUBLIC_TERMS_URL felülírhatja)
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
@@ -69,11 +70,12 @@ const Header = ({ subtitle, game, storeName, showAll, embed, contact }) => (embe
 
 // game: játék-link (?jatek=) esetén a játék neve; store / storeName: bolt-link (?bolt=) esetén a bolt; ilyenkor és
 // termék-linknél „Összes előrendelés” link az összesítőre
-export default function PreorderPage({ products = [], focusId = null, game = null, store = null, storeName = null, maintenance = false, loadError = false, embed = false }) {
+// account / providers: a belépett játékos és az elérhető belépési módok (lib/playerAccount.js); belépve a név és az e-mail ki van töltve
+export default function PreorderPage({ products = [], focusId = null, game = null, store = null, storeName = null, maintenance = false, loadError = false, embed = false, account = null, providers = [] }) {
   const focused = focusId ? products.find(p => p.id === focusId) : null;
   const shown = focused ? [focused] : products;
   const [selected, setSelected] = useState(() => (focused && maxSelectable(focused, focused.remaining) > 0 ? { [focused.id]: 1 } : {}));
-  const [values, setValues] = useState({ name: '', email: '', phone: '', website: '' });
+  const [values, setValues] = useState({ name: account?.name || '', email: account?.email || '', phone: '', website: '' });
   const [touched, setTouched] = useState({});
   const [serverErrors, setServerErrors] = useState({});
   const [tries, setTries] = useState(0);
@@ -279,6 +281,7 @@ export default function PreorderPage({ products = [], focusId = null, game = nul
 
         <section className={`${s.panel} ${s.fields}`} aria-labelledby="elo-2">
           <h2 id="elo-2" className={s.h2}>{!(embed && focused) && <span className={s.step}>2</span>}Elérhetőségeid</h2>
+          <AccountStrip account={account} providers={providers} embed={embed} text="Lépj be Google- vagy Discord-fiókkal: kitöltjük helyetted, és a fiókodban látod az előrendeléseidet." />
           <Field id="elo-name" label="Teljes név" icon={ICONS.user} value={values.name} onChange={set('name')} onBlur={leave('name')}
             error={errorOf('name')} ok={okOf('name')} maxLength={120} autoComplete="name" enterKeyHint="next" />
           <Field id="elo-email" label="E-mail cím" icon={ICONS.mail} type="email" inputMode="email" value={values.email} onChange={set('email')} onBlur={leave('email')}

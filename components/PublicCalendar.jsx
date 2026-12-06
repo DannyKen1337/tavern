@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { useState } from 'react';
 import { Grid, ConfigProvider, Drawer } from 'antd';
-import { SearchOutlined, CloseCircleFilled, CloseOutlined, DownOutlined, TrophyOutlined } from '@ant-design/icons';
+import { SearchOutlined, CloseCircleFilled, CloseOutlined, DownOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useCalendar } from '@/app/useCalendar';
 import { EventList } from '@/components/calendar/EventList';
 import { PublicModals } from '@/components/calendar/PublicModals';
@@ -19,6 +19,7 @@ import { dayOccupancy, eventDay } from '@/lib/occupancy';
 import EmbedBridge from '@/components/EmbedBridge';
 import BoosterLoading from '@/components/BoosterLoading';
 import InstallApp from '@/components/InstallApp';
+import { usePlayerAccount } from '@/components/PlayerLogin';
 import s from './PublicCalendar.module.css';
 
 // Ugyanabban a városban lévő boltok: játékszűrésnél egymás minden eseménye látszik (halványan)
@@ -53,6 +54,8 @@ function PublicCalendarView({ app, embed, fixedStore }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
+  // játékosfiók (lib/playerAccount.js): a fejlécben „Fiókom” vagy „Belépés” (csak ha van belépési mód; beágyazva nem)
+  const player = usePlayerAccount();
   const [view, setView] = useState(() => {
     if (typeof window === 'undefined') return 'month';
     const saved = window.localStorage.getItem(VIEW_KEY);
@@ -183,7 +186,16 @@ function PublicCalendarView({ app, embed, fixedStore }) {
           <div className={s.headRow}>
             <h1 className={s.title}>{currentStore?.name}</h1>
             {/* a ligák ranglistái (2026-12-01: kikerültek az „árnyékból”); a beágyazott naptárban nincs */}
-            {!embed && <Link className={s.leagues} href="/liga" data-ligak-link><TrophyOutlined aria-hidden="true" /><span>Ligák</span></Link>}
+            {!embed && (
+              <div className={s.headLinks}>
+                {player.loaded && (player.account || player.providers.length > 0) && (
+                  <a className={`${s.leagues} ${s.account}`} href="/fiok" aria-label={player.account ? 'Fiókom' : 'Belépés a fiókodba'} data-fiok-fejlec>
+                    <UserOutlined aria-hidden="true" /><span>{player.account ? 'Fiókom' : 'Belépés'}</span>
+                  </a>
+                )}
+                <Link className={s.leagues} href="/liga" data-ligak-link><TrophyOutlined aria-hidden="true" /><span>Ligák</span></Link>
+              </div>
+            )}
           </div>
           <p className={s.sub}>Eseménynaptár{hoursText}</p>
         </header>

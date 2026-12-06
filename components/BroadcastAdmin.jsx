@@ -4,6 +4,7 @@ import { Button, Input, Popconfirm, Select } from 'antd';
 import { SendOutlined, MobileOutlined } from '@ant-design/icons';
 import { STORE_NAMES } from '@/lib/permissions';
 import { isPokemonPrerelease } from '@/lib/eventTypes';
+import { TOPICS, topicOfUrl } from '@/lib/playerPrefs';
 import s from './BroadcastAdmin.module.css';
 
 const TITLE_MAX = 50, BODY_MAX = 160; // ugyanaz, mint a szerveren (lib/broadcast.js)
@@ -28,6 +29,9 @@ export default function BroadcastAdmin({ app }) {
   const [url, setUrl] = useState('/');
   const [stores, setStores] = useState([]);
   const [game, setGame] = useState(null);
+  // miről szól (a játékosfiókok témái): alapból a linkből, a szervező átállíthatja
+  const [topic, setTopic] = useState(null);
+  const shownTopic = topic || topicOfUrl(url);
   const [reach, setReach] = useState(null); // { key, count }
   const [busy, setBusy] = useState('');
   const [id, setId] = useState(newId);
@@ -35,16 +39,19 @@ export default function BroadcastAdmin({ app }) {
   const load = useCallback(() => call().then((d) => { setData(d); setStores(v => (v.length ? v : d.stores)); }).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
 
-  const key = `${[...stores].sort().join()}|${game || ''}`;
+  const key = `${[...stores].sort().join()}|${game || ''}|${shownTopic}`;
   useEffect(() => {
     if (!stores.length) return undefined;
     let alive = true;
-    call({ action: 'count', stores, game }).then((r) => { if (alive) setReach({ key, count: r.count }); }).catch(() => {});
+    call({ action: 'count', stores, game, topic: shownTopic }).then((r) => { if (alive) setReach({ key, count: r.count, devices: r.devices, mails: r.mails }); }).catch(() => {});
     return () => { alive = false; };
     // a key a stores és a game együttese
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const count = !stores.length ? 0 : reach?.key === key ? reach.count : null;
+  const mails = reach?.key === key ? reach.mails || 0 : 0;
+  // „3 készülék” vagy „3 készülék és 2 e-mail-cím” (a fiókkal rendelkező játékosok, akik e-mailt kértek)
+  const whom = (n) => (mails ? `${n - mails} készülék és ${mails} e-mail-cím` : `${n} készülék`);
 
   // ahová koppintáskor visz: az oldalak, és a közelgő események (a prerelease linkjét a szervezők osztják meg, azok kimaradnak)
   const targets = useMemo(() => {
@@ -57,12 +64,12 @@ export default function BroadcastAdmin({ app }) {
     setBusy(name);
     try { await work(); } catch (e) { app.messageApi?.error(e.message); } finally { setBusy(''); }
   };
-  const draft = { title, body, url, stores, game };
+  const draft = { title, body, url, stores, game, topic: shownTopic };
   const test = act('test', async () => { await call({ action: 'test', ...draft }); app.messageApi?.success('Elküldtük a saját telefonodra.'); });
   const send = act('send', async () => {
     const r = await call({ action: 'send', id, ...draft });
-    app.messageApi?.success(`Elindult ${r.target} készülékre.`);
-    setTitle(''); setBody(''); setUrl('/'); setGame(null); setId(newId());
+    app.messageApi?.success(`Elindult: ${r.target} címzett.`);
+    setTitle(''); setBody(''); setUrl('/'); setGame(null); setTopic(null); setId(newId());
     await load();
     setTimeout(load, 5000);
   });
@@ -83,6 +90,10 @@ export default function BroadcastAdmin({ app }) {
             <div className={s.chips} role="group" aria-label="Boltok">{data.stores.map(x => <button key={x} type="button" aria-pressed={stores.includes(x)} onClick={() => setStores(v => flip(v, x))} data-bolt={x}>{STORE_NAMES[x]}</button>)}</div>
           </div>
         )}
+        <div className={s.field}><span>Miről szól?</span>
+          <div className={s.chips} role="group" aria-label="Téma">{TOPICS.map(([v, label]) => <button key={v} type="button" aria-pressed={shownTopic === v} onClick={() => setTopic(v)} data-tema={v}>{label}</button>)}</div>
+          <small>A fiókkal rendelkező játékosok közül csak az kapja meg, akit ez érdekel.</small>
+        </div>
         <div className={s.field}><span id="ertesites-jatek">Melyik játékról szól?</span><Select size="large" value={game || ''} onChange={(v) => setGame(v || null)} options={[{ value: '', label: 'Mindenkinek szól' }, ...data.games.map(g => ({ value: g, label: g }))]} aria-labelledby="ertesites-jatek" data-jatek /></div>
       </section>
 
@@ -93,8 +104,8 @@ export default function BroadcastAdmin({ app }) {
           <div><b data-elonezet-cim>{title.trim() || 'Az értesítés címe'}</b><span data-elonezet-szoveg>{body.trim() || 'Ide kerül a szöveg.'}</span></div>
           <time>most</time>
         </div>
-        <p className={s.reach} data-elerheto={count ?? ''}><b>{count ?? '…'}</b> készülék kapja meg</p>
-        <Popconfirm title={`Elküldöd ${count} készülékre?`} description="A kiküldött értesítés nem vonható vissza." okText="Küldés" cancelText="Mégse" onConfirm={send} disabled={!ready || !count}>
+        <p className={s.reach} data-elerheto={count ?? ''}>{count === null ? <><b>…</b> készülék kapja meg</> : <><b>{whom(count)}</b> kapja meg</>}</p>
+        <Popconfirm title={mails ? `Elküldöd ${count - mails} készülékre és ${mails} e-mail-címre?` : `Elküldöd ${count} készülékre?`} description="A kiküldött értesítés nem vonható vissza." okText="Küldés" cancelText="Mégse" onConfirm={send} disabled={!ready || !count}>
           <Button type="primary" size="large" block icon={<SendOutlined />} loading={busy === 'send'} disabled={!ready || !count} data-kuldes>Küldés</Button>
         </Popconfirm>
         <Button size="large" block icon={<MobileOutlined />} loading={busy === 'test'} disabled={!ready || !data.devices} onClick={test} data-proba>Próba a saját telefonomra</Button>
@@ -108,7 +119,7 @@ export default function BroadcastAdmin({ app }) {
           <ul>{data.history.map(h => (
             <li key={h.id} data-kuldve={h.status}>
               <b>{h.title}</b><p>{h.body}</p>
-              <small>{when(h.at)}, {h.by}. {h.status === 'done' ? `${h.sent} készülékre ment ki` : h.status === 'test' ? 'Tesztkörnyezet, nem ment ki' : 'Küldés folyamatban…'}. {h.stores.map(x => STORE_NAMES[x]).join(', ')}{h.game ? `, ${h.game}` : ''}</small>
+              <small>{when(h.at)}, {h.by}. {h.status === 'done' ? `${h.sent} készülékre${h.mailSent ? ` és ${h.mailSent} e-mail-címre` : ''} ment ki` : h.status === 'test' ? 'Tesztkörnyezet, nem ment ki' : 'Küldés folyamatban…'}. {h.stores.map(x => STORE_NAMES[x]).join(', ')}{h.game ? `, ${h.game}` : ''}</small>
             </li>
           ))}</ul>
         ) : <p className={s.empty}>Még nem ment ki értesítés.</p>}

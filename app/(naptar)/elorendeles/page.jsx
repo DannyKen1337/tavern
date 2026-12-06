@@ -3,6 +3,8 @@ import { getOpenPreorderProducts } from '@/lib/preorderData';
 import PreorderPage from '@/components/PreorderPage';
 import { formatPrice, availableInStore, storeLabel, PREORDER_STORES } from '@/lib/preorders';
 import { categoryFromSlug } from '@/lib/leagues';
+import { getPlayerAccount, publicAccount } from '@/lib/playerAccount';
+import { enabledProviders } from '@/lib/playerOAuth';
 
 const DEFAULT_META = {
   title: 'Előrendelés – Tavern',
@@ -33,10 +35,12 @@ export default async function Page({ searchParams }) {
   if (await isMaintenanceOn().catch(() => false)) return <PreorderPage maintenance embed={embed} />;
   const products = await getOpenPreorderProducts().catch((err) => { console.error('preorder page error:', err); return null; });
   if (!products) return <PreorderPage loadError embed={embed} />;
+  // belépett játékos: a név és az e-mail a fiókból (lib/playerAccount.js)
+  const who = { account: publicAccount(await getPlayerAccount()), providers: enabledProviders() };
   const focusId = typeof termek === 'string' ? termek : null;
   const focused = focusId ? products.find(p => p.id === focusId) : null;
   // Termék-linknél csak az az egy termék kerül le a böngészőbe
-  if (focused) return <PreorderPage products={[focused]} focusId={focusId} embed={embed} />;
+  if (focused) return <PreorderPage products={[focused]} focusId={focusId} embed={embed} {...who} />;
   // Bolt-link: csak annak a boltnak a termékei (ismeretlen boltnál az összes). Ha a boltnak nincs nyitott előrendelése,
   // azt írja ki (nem az összes bolt termékeit, hogy a helyi közösség ne rendeljen elő máshol átvehetőt).
   const store = !focusId && typeof bolt === 'string' && PREORDER_STORES.includes(bolt) ? bolt : null;
@@ -45,6 +49,6 @@ export default async function Page({ searchParams }) {
   const game = !focusId && typeof jatek === 'string' ? categoryFromSlug(jatek) : null;
   const ofGame = game ? inStore.filter(p => p.category === game) : [];
   const storeName = store ? storeLabel(store) : null;
-  if (ofGame.length) return <PreorderPage products={ofGame} game={game} store={store} storeName={storeName} embed={embed} />;
-  return <PreorderPage products={inStore} focusId={focusId} store={store} storeName={storeName} embed={embed} />;
+  if (ofGame.length) return <PreorderPage products={ofGame} game={game} store={store} storeName={storeName} embed={embed} {...who} />;
+  return <PreorderPage products={inStore} focusId={focusId} store={store} storeName={storeName} embed={embed} {...who} />;
 }

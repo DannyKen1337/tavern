@@ -4,11 +4,13 @@ import { logSystemError } from '@/lib/systemLog';
 import { consumeRateLimit } from '@/lib/rateLimit';
 import { validSubscription, vapidKeys } from '@/lib/push';
 import { cleanTopics, PUBLIC_SUBS } from '@/lib/broadcast';
+import { getPlayerAccount } from '@/lib/playerAccount';
+import { cleanPrefs } from '@/lib/playerPrefs';
 
 export const dynamic = 'force-dynamic';
 
 // A látogatók értesítései (lib/broadcast.js, components/Notifications.jsx). Belépés nincs: a készülék értesítési címe maga a
-// titkos azonosító, csak az módosíthatja a választását, aki ismeri. POST: { action: 'read' | 'save' | 'remove', subscription, stores, games }
+// titkos azonosító, csak az módosíthatja a választását, aki ismeri. POST: { action: 'read' | 'save' | 'remove', subscription, stores, games, account? }
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 const noStore = { headers: { 'Cache-Control': 'no-store' } };
 
@@ -40,8 +42,17 @@ export async function POST(request) {
       return NextResponse.json({ success: true });
     }
     if (body.action === 'save') {
+      // a „Fiókom” oldalról (account: true): a készülék a játékosfiókhoz kötődik, a fiók boltjai, játékai és témái
+      // érvényesek rá, és a fiók beállításainak változásakor vele együtt frissül (app/api/fiok PREFS)
+      const acc = body.account === true ? await getPlayerAccount() : null;
+      if (acc) {
+        const prefs = cleanPrefs(acc.prefs || {});
+        const linked = { stores: prefs.stores, games: prefs.games, topics: prefs.topics, accountId: String(acc._id) };
+        await subs.updateOne({ _id: sub.endpoint }, { $set: { keys: sub.keys, ...linked, updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+        return NextResponse.json({ success: true, stores: linked.stores, games: linked.games });
+      }
       const topics = cleanTopics(body);
-      await subs.updateOne({ _id: sub.endpoint }, { $set: { keys: sub.keys, ...topics, updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+      await subs.updateOne({ _id: sub.endpoint }, { $set: { keys: sub.keys, ...topics, updatedAt: new Date() }, $unset: { accountId: '', topics: '' }, $setOnInsert: { createdAt: new Date() } }, { upsert: true });
       return NextResponse.json({ success: true, ...topics });
     }
     return bad('Ismeretlen művelet.');

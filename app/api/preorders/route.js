@@ -9,6 +9,7 @@ import { isMailConfigured, sendMail, appUrl } from '@/lib/mailer';
 import { newPreorderToken, preorderCancelLink } from '@/lib/preorderCancel';
 import { preorderMail } from '@/lib/preorderMail';
 import { refreshPublic, TAG } from '@/lib/publicCache';
+import { getPlayerAccount } from '@/lib/playerAccount';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,10 +113,13 @@ async function handlePOST(request) {
     const now = new Date();
     let updated = 0;
     const written = [];
+    // belépett játékos (lib/playerAccount.js): az előrendelés a fiókjához kerül (a „Saját” oldalon látszik)
+    const account = await getPlayerAccount();
+    const accountSet = account ? { accountId: String(account._id) } : {};
     for (const p of products) {
       const upsert = () => orders.findOneAndUpdate(
         { productId: String(p._id), email },
-        { $set: { name, phone, phoneKey: pKey, quantity: items.get(String(p._id)), ...(asksPickup(p) && pickup.store ? { pickupStore: pickup.store } : {}), updatedAt: now, termsAcceptedAt: now, ...(buyNow ? { checkoutAt: now } : {}) }, $setOnInsert: { productId: String(p._id), email, date: now, cancelToken: newPreorderToken() } },
+        { $set: { name, phone, phoneKey: pKey, quantity: items.get(String(p._id)), ...(asksPickup(p) && pickup.store ? { pickupStore: pickup.store } : {}), updatedAt: now, termsAcceptedAt: now, ...(buyNow ? { checkoutAt: now } : {}), ...accountSet }, $setOnInsert: { productId: String(p._id), email, date: now, cancelToken: newPreorderToken() } },
         { upsert: true, returnDocument: 'before' }
       );
       // Két párhuzamos beküldésnél (dupla kattintás) az egyedi index miatt az egyik upsert ütközhet: ilyenkor még egyszer próbáljuk, akkor már frissít

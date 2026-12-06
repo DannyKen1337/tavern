@@ -56,6 +56,7 @@ const nextConfig: NextConfig = {
       { source: "/admin/:path*", headers: noFraming },
       { source: "/weblapteszt/admin", headers: noFraming },
       { source: "/leiratkozas", headers: noFraming },
+      { source: "/fiok", headers: noFraming },
     ];
   },
 };

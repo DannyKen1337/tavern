@@ -3,6 +3,7 @@ import { toObjectId } from '@/lib/preorderData';
 import { validToken, cancelBlockReason } from '@/lib/preorderCancel';
 import { storeLabel } from '@/lib/preorders';
 import PreorderCancelConfirm from '@/components/PreorderCancelConfirm';
+import { getPlayerAccount } from '@/lib/playerAccount';
 
 export const metadata = { title: 'Előrendelés lemondása – Tavern', robots: { index: false } };
 
@@ -22,6 +23,8 @@ export default async function PreorderCancelPage({ searchParams }) {
     }
   }
   const blocked = row && cancelBlockReason(row);
+  // belépett játékos: vissza a fiókjába (onnan is ide visz a lemondás)
+  const signedIn = !!(await getPlayerAccount());
   return (
     <main className="min-h-screen bg-[#121212] flex items-center justify-center p-4">
       <div className="bg-[#1a1012] p-8 rounded-2xl border-2 border-[#4A2E33] shadow-xl w-full max-w-lg text-center" data-lemondas>
@@ -33,7 +36,7 @@ export default async function PreorderCancelPage({ searchParams }) {
         ) : (
           <PreorderCancelConfirm token={token} productName={product?.name || 'a termék'} quantity={row.quantity} store={row.pickupStore ? storeLabel(row.pickupStore) : ''} />
         )}
-        <p className="mt-6"><a href="/elorendeles" className="text-[#E5B15D] inline-flex items-center min-h-[44px]">Előrendelések</a></p>
+        <p className="mt-6 flex justify-center gap-6"><a href="/elorendeles" className="text-[#E5B15D] inline-flex items-center min-h-[44px]">Előrendelések</a>{signedIn && <a href="/fiok" className="text-[#E5B15D] inline-flex items-center min-h-[44px]" data-fiok-link>Fiókom</a>}</p>
       </div>
     </main>
   );

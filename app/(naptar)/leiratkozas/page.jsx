@@ -1,6 +1,7 @@
 import { getTavernDb } from '@/lib/mongodb';
 import { publicName, queuePosition } from '@/lib/attendance';
 import UnsubscribeConfirm from '@/components/UnsubscribeConfirm';
+import { getPlayerAccount } from '@/lib/playerAccount';
 
 export const metadata = { title: 'Leiratkozás – Tavern', robots: { index: false } };
 
@@ -20,6 +21,8 @@ export default async function UnsubscribePage({ searchParams }) {
     }
   }
 
+  // belépett játékos: vissza a fiókjába (onnan is ide visz a lemondás)
+  const signedIn = !!(await getPlayerAccount());
   return (
     <main className="min-h-screen bg-[#121212] flex items-center justify-center p-4">
       <div className="bg-[#1a1012] p-8 rounded-2xl border-2 border-[#4A2E33] shadow-xl w-full max-w-lg text-center">
@@ -32,6 +35,7 @@ export default async function UnsubscribePage({ searchParams }) {
         ) : (
           <p className="text-[#E0D6C8]">Ez a link már nem érvényes – lehet, hogy már leiratkoztál, vagy az esemény törlésre került.</p>
         )}
+        {signedIn && <p className="mt-6"><a href="/fiok" className="text-[#E5B15D] inline-flex items-center min-h-[44px]" data-fiok-link>Vissza a fiókodba</a></p>}
       </div>
     </main>
   );

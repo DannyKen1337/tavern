@@ -11,6 +11,7 @@ import { normalizeUsername, queuePosition } from '@/lib/attendance';
 import { syncRgnEvent } from '@/lib/rgnSync';
 import { rgnEventId } from '@/lib/rgn';
 import { addLog, removeRegistration, newCancelToken, sendJoinMail, sendUnsubscribeMail, seatRegistration } from '../common';
+import { getPlayerAccount } from '@/lib/playerAccount';
 
 export async function handle({ request, actionType, payload, session, db, getQuery, noPermission }) {
   // --- PUBLIKUS AKCIÓK (JELENTKEZŐKNEK) ---
@@ -66,15 +67,22 @@ export async function handle({ request, actionType, payload, session, db, getQue
     if (nameTaken) return NextResponse.json({ error: 'Ez a felhasználónév már foglalt ennél az eseménynél. Válassz másikat!', field: 'username' }, { status: 400 });
 
     const cancelToken = newCancelToken();
+    // belépett játékos (lib/playerAccount.js): a jelentkezés a fiókjához kerül (a „Saját” oldalon látszik)
+    const account = await getPlayerAccount();
     const seat = await seatRegistration(db, tQuery, {
       tournamentId: String(tournamentId),
       username,
       name: displayName,
       email: normalizedEmail,
       cancelToken,
+      ...(account ? { accountId: String(account._id) } : {}),
     });
     if (seat.error) return NextResponse.json({ error: seat.error, ...(seat.code && { code: seat.code }) }, { status: seat.status });
     const { isQueue, tournament, insertedId } = seat;
+    // a fiókban még üres nevet megjegyezzük, hogy legközelebb ki legyen töltve
+    if (account && (!account.nick || !account.name)) {
+      await db.collection('player_accounts').updateOne({ _id: account._id }, { $set: { ...(!account.nick ? { nick: username } : {}), ...(!account.name ? { name: displayName } : {}) } }).catch(() => {});
+    }
 
     // várólistán: hányadik a sorban (a sikeroldalon és a levélben)
     const queuePos = isQueue ? await queuePosition(db, await db.collection('registrations').findOne({ _id: insertedId })) : null;
