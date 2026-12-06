@@ -187,7 +187,7 @@ export default function InboxAdmin() {
 
   return (
     <>
-      {!sent && data.status && !data.status.on && <Alert type="info" showIcon className="mb-4" title="A postafiók olvasása nincs beállítva" description="Az SMTP-s (Gmail) e-mail beállítás kell hozzá. Más postafióknál az IMAP_HOST is." />}
+      {!sent && data.status && !data.status.on && <Alert type="info" showIcon className="mb-4" title="A postafiók olvasása nincs beállítva" description="Az SMTP-s e-mail beállítás és az IMAP_HOST kell hozzá." />}
       {!sent && data.status?.on && data.status.error && <Alert type="warning" showIcon className="mb-4" title="A postafiókot most nem sikerült megnézni" description={data.status.error} />}
       <p style={{ color: '#9a8a8c', marginTop: 0 }}>{sent ? 'A rendszerből kiment levelek (visszaigazolások, értesítések, a szervezők üzenetei és válaszai). Egy év után maguktól törlődnek, az események visszaigazolásai már az esemény után 2 héttel.' : <>A rendszer postafiókjába érkezett levelek. Egy levelet megnyitva válaszolni is tudsz rá{data.status?.at ? ` · utoljára megnézve: ${when(data.status.at)}` : ''}.</>}</p>
       {tabs}
