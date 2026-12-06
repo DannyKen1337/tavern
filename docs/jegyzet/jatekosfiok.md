@@ -26,7 +26,13 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - Az e-mail a feliratkozott fiókoknak megy (`lib/playerMail.js`). Minden levél alján ott a leiratkozó link: `/fiok/leiratkozas`, megerősítő gombbal.
 - Teszt: `lib/playerOAuth.test.mjs`, `lib/playerPrefs.test.mjs`, e2e `jatekosfiok` (hamis OAuth-szerver a 25878-as porton, `OAUTH_TEST_BASE`; csak nem éles buildben működik).
 
-## Beállítás (a felhasználó teszi, még nincs kész)
+## Beállítás
+- **Kész a tesztkörnyezetben (2026-12-06):**
+  - Google: OAuth-kliens „Tavern weboldal” a TavernDB Cloud-projektben (Google Auth Platform, External, In production; a belépési képernyőn a név „Tavern”, az adatkezelés és az ÁSZF linkje beírva).
+  - Discord: alkalmazás „Tavern”.
+  - Mindkettőben megvan a helyi és az éles visszahívási cím; a kódok a `%APPDATA%\TavernTeszt\env`-ben vannak.
+  - A TavernDB projekt eddig csak a tavern.naptar@gmail.com fiókhoz tartozott: társtulajdonos lett a dannyken1337@gmail.com (a meghívót el kell fogadni). Enélkül a Gmail-fiók törlése a projektet és a Google-belépést is vinné.
+  - Élesítéskor a négy változót a Vercelbe is be kell írni.
 - Google Cloud: OAuth-kliens (webalkalmazás). Discord Developer Portal: alkalmazás, OAuth2. Visszahívási címek:
   - `http://localhost:3100/api/fiok/vissza/google`
   - `http://localhost:3100/api/fiok/vissza/discord`
