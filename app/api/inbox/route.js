@@ -4,7 +4,7 @@ import { getTavernDb } from '@/lib/mongodb';
 import { verifyAdmin } from '@/lib/auth';
 import { hasFeature } from '@/lib/permissions';
 import { consumeRateLimit } from '@/lib/rateLimit';
-import { appUrl, isMailConfigured, sendMail, mailAccount, mailAccounts } from '@/lib/mailer';
+import { appUrl, isMailConfigured, sendMail, mailAccount, mailAccounts, isOwnMailbox } from '@/lib/mailer';
 import { contactRecipient } from '@/lib/contactMail';
 import { replyRecipient, buildReply, fromNameFor, REPLY_MAX } from '@/lib/inboxReply';
 import { INBOX, syncMailbox, mailboxStatus } from '@/lib/mailboxSync';
@@ -34,8 +34,10 @@ export async function GET(request) {
         if (!m) return NextResponse.json({ error: 'A levél nem található.' }, { status: 404 });
         return NextResponse.json({ mail: publicSent(m, true) });
       }
-      const list = await sent.find({}, { projection: { text: { $substrCP: ['$text', 0, 160] }, to: 1, subject: 1, at: 1, from: 1, fromName: 1, account: 1 } }).sort({ at: -1 }).limit(200).toArray();
-      return NextResponse.json({ mails: list.map(m => publicSent(m, false)), me: session.displayName || session.username });
+      const list = await sent.find({}, { projection: { text: { $substrCP: ['$text', 0, 160] }, to: 1, subject: 1, at: 1, from: 1, fromName: 1, account: 1 } }).sort({ at: -1 }).limit(250).toArray();
+      // a saját postafiókba küldött levél (pl. az „Írj nekünk” kérdése) a Beérkezett levelek között van; a 2026-12-06 előtt
+      // így elmentettek se látszódjanak (az újak már nem kerülnek ide, lib/mailer.js isOwnMailbox)
+      return NextResponse.json({ mails: list.filter(m => !isOwnMailbox(m.to)).slice(0, 200).map(m => publicSent(m, false)), me: session.displayName || session.username });
     }
     if (id) {
       const m = await col.findOne({ _id: id });
