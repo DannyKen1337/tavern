@@ -24,22 +24,23 @@ try {
   ok((await post('/api/preorders/contact', { name: 'Kérdező Kata', email: 'kata@pelda.hu', message: 'Mikor jön az új doboz?', source: 'weboldal' })).status === 200, 'kérdés a weboldalról');
   const joinMail = await waitFor(async () => (await smtp.mails()).find(m => /Jelentkezés: Elküldött Kupa/.test(m.subject)));
   ok(!!joinMail, 'a jelentkezési levél kiment');
-  const saved = await waitFor(async () => { const n = await db.collection('sent_mails').countDocuments(); return n >= 2 ? n : null; });
-  ok(saved >= 2, `a kimenő levelek másolata elmentve (${saved})`);
+  const saved = await waitFor(async () => { const n = await db.collection('sent_mails').countDocuments(); return n >= 1 ? n : null; });
+  ok(saved >= 1, `a kimenő levél másolata elmentve (${saved})`);
   const join = await db.collection('sent_mails').findOne({ subject: /Jelentkezés: Elküldött Kupa/ });
   // ebben a körben egy postafiók van (bolt@teszt.hu): a versenyek levele is arról megy
   ok(join && join.to === 'ash@pelda.hu' && join.from === 'bolt@teszt.hu' && join.account === 'info' && !join.fromName, `a jelentkezési levél adatai: címzett, a küldő postafiók, automatikus (${join?.to}, ${join?.account}, ${join?.from})`);
   ok(join && !/token=/.test(join.text) && /\[személyes link\]/.test(join.text), 'a leiratkozó link (token) nincs a másolatban');
   const t = await db.collection('tournaments').findOne({ name: 'Elküldött Kupa' });
   ok(join?.expireAt && join.expireAt.getTime() === new Date(t.date).getTime() + 14 * 86400000, `a visszaigazolás az esemény után 2 héttel törlődik (${join?.expireAt?.toISOString?.()})`);
-  const question = await db.collection('sent_mails').findOne({ subject: /Üzenet a weboldalról/ });
-  ok(question && !question.expireAt, 'a nem eseményhez kötött levélnek nincs ilyen határideje (12 hónap)');
+  // az „Írj nekünk” kérdését a rendszer a saját postafiókjába küldi: az a Beérkezett levelek közé kerül, nem az elküldöttek közé
+  ok(!!(await waitFor(async () => (await smtp.mails()).find(m => /Üzenet a weboldalról/.test(m.subject)))), 'a weboldal kérdése kiment a bolt postafiókjába');
+  ok(!(await db.collection('sent_mails').findOne({ subject: /Üzenet a weboldalról/ })), 'a saját postafiókba küldött kérdés nincs az elküldöttek között');
   // a 12 hónapos törlés: TTL index (lib/mongodb.js); itt nem ellenőrizhető, mert a tesztkeret tesztenként üríti az adatbázist
 
   // --- jogosultság ---
   ok((await get('/api/inbox?elkuldott=1', tok.plain)).status === 403, 'a „Beérkezett levelek” jog nélkül nem látható');
   const list = await get('/api/inbox?elkuldott=1', tok.owner);
-  ok(list.status === 200 && list.data.mails.length >= 2 && list.data.mails.some(m => m.to === 'ash@pelda.hu'), 'a tulajdonos látja a listát');
+  ok(list.status === 200 && list.data.mails.length >= 1 && list.data.mails.some(m => m.to === 'ash@pelda.hu'), 'a tulajdonos látja a listát');
   const one = await get(`/api/inbox?elkuldott=1&id=${list.data.mails.find(m => m.to === 'ash@pelda.hu').id}`, tok.owner);
   ok(one.status === 200 && /Elküldött Kupa/.test(one.data.mail.text), 'egy levél teljes szövege');
   ok((await get('/api/inbox?elkuldott=1&id=nincsilyen', tok.owner)).status === 404, 'hibás azonosítóra 404');
