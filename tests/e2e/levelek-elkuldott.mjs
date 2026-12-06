@@ -38,9 +38,12 @@ try {
   // a 12 hónapos törlés: TTL index (lib/mongodb.js); itt nem ellenőrizhető, mert a tesztkeret tesztenként üríti az adatbázist
 
   // --- jogosultság ---
+  // a 2026-12-06 előtt elmentett, saját postafiókba küldött levél sem látszik a listában
+  await db.collection('sent_mails').insertOne({ at: new Date(), to: 'bolt@teszt.hu', subject: 'Régi kérdés a weboldalról', text: 'x', from: 'bolt@teszt.hu', fromName: null, account: 'info' });
   ok((await get('/api/inbox?elkuldott=1', tok.plain)).status === 403, 'a „Beérkezett levelek” jog nélkül nem látható');
   const list = await get('/api/inbox?elkuldott=1', tok.owner);
   ok(list.status === 200 && list.data.mails.length >= 1 && list.data.mails.some(m => m.to === 'ash@pelda.hu'), 'a tulajdonos látja a listát');
+  ok(!list.data.mails.some(m => m.subject === 'Régi kérdés a weboldalról'), 'a régi, saját postafiókba küldött levél nem látszik');
   const one = await get(`/api/inbox?elkuldott=1&id=${list.data.mails.find(m => m.to === 'ash@pelda.hu').id}`, tok.owner);
   ok(one.status === 200 && /Elküldött Kupa/.test(one.data.mail.text), 'egy levél teljes szövege');
   ok((await get('/api/inbox?elkuldott=1&id=nincsilyen', tok.owner)).status === 404, 'hibás azonosítóra 404');
