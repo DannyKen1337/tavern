@@ -67,3 +67,91 @@ a.rowTitle:hover { text-decoration: underline; }
 .primary:focus-visible, .ghost:focus-visible, .ghostDanger:focus-visible, .dangerBtn:focus-visible, .cancel:focus-visible, .back a:focus-visible, .rowTitle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .primary, .ghost, .ghostDanger, .dangerBtn, .cancel { transition: background 140ms ease, opacity 140ms ease; }
 @media (prefers-reduced-motion: reduce) { .primary, .ghost, .ghostDanger, .dangerBtn, .cancel { transition: none; } }
+
+/* Belépve (2026-12-06, a felhasználó kérése: „legyen kicsit telítettebb”): fejléc a fő tudnivalóval és a számokkal,
+   a következő esemény kártyája a játék képével és színével, alatta két oszlop (balra a foglalások, jobbra a beállítások). */
+.wide { max-width: 1120px; }
+.profile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px 16px; }
+.monogram { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-family: var(--font-cinzel), Georgia, serif; font-size: 26px; font-weight: 700; }
+.profileMain { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hello { margin: 0; font-family: var(--font-cinzel), Georgia, serif; font-size: clamp(26px, 20px + 1.6vw, 36px); font-weight: 700; line-height: 1.15; color: #ffffff; overflow-wrap: anywhere; }
+.lead { margin: 0; color: #e8e2d6; }
+.stats { grid-column: 1 / -1; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 18px; background: rgba(255, 255, 255, 0.04); }
+.stats > div { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stats > div + div { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08); }
+.stats dt { color: #b9b0a3; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.stats dd { margin: 0; display: flex; flex-direction: column; }
+.stats dd b { font-family: var(--font-cinzel), Georgia, serif; font-size: 30px; line-height: 1.1; color: #ffffff; font-variant-numeric: tabular-nums; }
+.stats dd small { color: var(--accent); font-size: 13px; font-weight: 800; }
+.statHot dd b { color: var(--accent); }
+
+.grid { display: grid; gap: 16px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.headLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 800; font-size: 14px; text-decoration: none; }
+.headLink:hover { text-decoration: underline; }
+.h3 { margin: 0; font-family: var(--font-cinzel), Georgia, serif; font-size: 18px; color: #ffffff; }
+.side { gap: 10px; }
+
+/* a következő esemény: a játék színe tölti ki a kártyát (sima, színátmenet nélküli tónus) */
+.next { --game: var(--accent); background: color-mix(in srgb, var(--game) 18%, #1a1012); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--game) 55%, transparent); gap: 14px; }
+.nextBody { display: flex; align-items: center; gap: 16px; }
+.nextDate { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; padding: 8px 0 10px; border-radius: 16px; background: rgba(0, 0, 0, 0.35); }
+.nextDate b { font-family: var(--font-cinzel), Georgia, serif; font-size: 40px; line-height: 1; color: #ffffff; font-variant-numeric: tabular-nums; }
+.nextDate span { color: var(--accent); font-weight: 800; font-size: 15px; }
+.nextMain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.label { color: #e8e2d6; font-size: 13px; font-weight: 800; }
+.nextTitle { margin: 0; font-family: var(--font-cinzel), Georgia, serif; font-size: clamp(20px, 17px + 1vw, 26px); line-height: 1.2; overflow-wrap: anywhere; }
+.next .nextTitle a { color: #ffffff; font-weight: 700; text-decoration: none; }
+.next .nextTitle a:hover { text-decoration: underline; }
+.nextMeta { color: #ffffff; font-weight: 700; }
+.nextLogo { flex: none; width: 96px; height: 96px; object-fit: contain; }
+.nextFoot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+.grow { flex: 1 1 auto; }
+.nextEmpty { background: var(--panel); }
+.emptyTitle { margin: 0; font-family: var(--font-cinzel), Georgia, serif; font-size: 20px; color: #ffffff; }
+
+/* a listák sorai: dátumlap a játék színével, előrendelésnél a játék képe */
+.tile { --game: var(--accent); flex: none; width: 48px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 3px 0 var(--game); color: #cfc6b8; }
+.tile b { font-family: var(--font-cinzel), Georgia, serif; font-size: 20px; line-height: 1.1; color: #ffffff; font-variant-numeric: tabular-nums; }
+.tile small { font-size: 12px; font-weight: 700; }
+.thumb { flex: none; width: 44px; height: 44px; object-fit: contain; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.list .row { justify-content: flex-start; }
+.list .rowMain { flex: 1 1 180px; }
+.ready { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 14px; padding-inline: 10px; border-top-color: transparent; }
+.ready + .row { border-top-color: transparent; }
+.price { color: #ffffff; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.facts { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+.facts dt { color: #9a9186; font-size: 14px; }
+.facts dd { margin: 0; color: #ffffff; font-size: 15px; overflow-wrap: anywhere; }
+.on { color: #95de64 !important; font-weight: 700; }
+.off { color: #b9b0a3 !important; }
+
+.more, .edit { display: flex; flex-direction: column; }
+.more summary, .edit summary { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: #e8e2d6; font-weight: 800; font-size: 14px; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker, .edit summary::-webkit-details-marker { display: none; }
+.more summary::after, .edit summary::after { content: ''; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 140ms ease; }
+.more[open] summary::after, .edit[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.more summary:hover, .edit summary:hover { background: rgba(255, 255, 255, 0.1); }
+.more summary:focus-visible, .edit summary:focus-visible, .headLink:focus-visible, .nextTitle a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.more[open] > ul, .edit[open] > form { margin-top: 12px; }
+.more[open] summary { margin-bottom: 4px; }
+
+@media (min-width: 720px) {
+  .profile { grid-template-columns: auto minmax(0, 1fr) minmax(320px, 400px); }
+  .stats { grid-column: auto; }
+}
+@media (min-width: 960px) {
+  .grid { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); }
+}
+@media (max-width: 480px) {
+  .nextBody { gap: 12px; align-items: flex-start; }
+  .nextLogo { width: 52px; height: 52px; }
+  .nextDate { width: 64px; }
+  .nextDate b { font-size: 34px; }
+  .stats dd b { font-size: 26px; }
+  .facts > div { grid-template-columns: 1fr; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .more summary::after, .edit summary::after { transition: none; } }

@@ -6,6 +6,11 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - A látogatók és a játékosok fiókot nyithatnak, **jelszó nélkül**: Google- vagy Discord-fiókkal lépnek be. A felhasználó így döntött, mert nem akart jelszavakkal és azok karbantartásával foglalkozni. Ez csak a tesztágon van, élesbe a felhasználó szavára mehet.
 - Fiók nélkül minden ugyanúgy megy, mint eddig. Belépve a jelentkezési és az előrendelési űrlapot az oldal kitölti, és a `/fiok` oldalon egy helyen látszanak a jelentkezések és az előrendelések. Lemondani a meglévő tokenes oldalakon lehet: `/leiratkozas`, `/elorendeles/lemondas`.
 - **Az első belépés után az oldal megkérdezi, mi érdekli a látogatót** (a felhasználó kérése). Megadhatja, melyik boltok és játékok érdeklik, miről szóljunk (versenyek, előrendelések, hírek), és hogyan: e-mailben vagy telefonos értesítéssel. Ezt a Fiókom oldalon bármikor átírhatja. Az e-mailes hozzájárulás soha nincs előre bejelölve.
+- **A Fiókom oldal (2026-12-06, a felhasználó kérése: „nagyon lineáris, legyen kicsit telítettebb”):**
+  - fejléc: monogram, a legfontosabb tudnivaló (átvehető előrendelés, különben a következő esemény) és egy számsor (esemény / várólista / előrendelés);
+  - a következő esemény kártyája a játék színével és képével (`lib/gameConfig.js`);
+  - asztali gépen két oszlop: balra a jelentkezések (dátumlappal) és az előrendelések (képpel, összeggel), jobbra az értesítések, az adatok, a belépési módok és a fiók;
+  - az értesítések és az adatok röviden látszanak, a szerkesztés egy kattintásra nyílik, a korábbi események is összecsukva.
 - A szövegek rövidek legyenek (a felhasználó szerint a belépési oldal első változata „cringe és fölöslegesen sok infó” volt).
 
 ## Működés
