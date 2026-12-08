@@ -88,7 +88,7 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 
 ## Fiókok és összekapcsolás az adatbázisban (2026-12-08, a felhasználó kérése)
 - Indexek a `player_accounts`-on (`lib/mongodb.js`): egyedi, részleges index a `google.id`, a `discord.id` és az `email` mezőn. Új: a `mailToken` (leiratkozó link) is egyedi indexet kapott, mert eszerint keres a leiratkozás.
-- Összekapcsolás: ha előbb Google-lel, majd Discorddal lép be valaki ugyanazzal az ellenőrzött e-mail-címmel, egy fiókja lesz. Nem ellenőrzött e-mail-címmel nem kapcsolódik össze, ilyenkor külön fiók jön létre e-mail nélkül (fiókátvétel ellen).
+- Összekapcsolás: 2026-12-08 óta nincs automatikus összekötés e-mail-cím alapján (lásd lent, „Összekötés csak a Fiókom oldalról”).
 - Javítva:
   - Ha egyszerre érkezett az első Google- és Discord-belépés, két fiók keletkezhetett. Most az ütközés után a meglévő fiókhoz köti.
   - Összekötéskor egy már bekötött szolgáltatót (pl. egy másik Discord-fiókot) csendben felülírt. Most `kotve` hibát ad, és előbb le kell választani. A mentés feltételes: csak akkor ír, ha ott még nincs ilyen szolgáltató, vagy ugyanaz van.
@@ -109,3 +109,22 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - A visszatérési cím alapja élesben az `APP_URL` (`oauthOrigin`, `lib/playerOAuth.js`; a Vercelen be van állítva). Ha a belépés más címen indul (pl. egy `*.vercel.app` címen), előbb átirányít az `APP_URL`-re, mert a süti címhez kötött. Nem éles buildben a kérés saját címe számít (`localhost:3100`). Preview deploy nincs (a tesztág nem települ), és a Google meg a Discord nem fogad el helyettesítő karakteres visszatérési címet.
 - `npx tsc --noEmit`: hibátlan. A projekt JS, `checkJs` nincs, ezért az ESLint is lefutott a módosított fájlokon: 0 hiba.
 - Teszt: `tests/e2e/jatekosfiok.mjs` (dupla kattintás, `access_denied`), `lib/playerOAuth.test.mjs` (`oauthOrigin`).
+
+## Összekötés csak a Fiókom oldalról (2026-12-08, a felhasználó döntése)
+- A felhasználó döntése: ha valaki külön belépéssel (nem a Fiókom oldalról) olyan e-mail-címmel jön, amely már egy másik fiókhoz tartozik, a kód nem köti össze a kettőt.
+  - Nem lép be, és nem jön létre második fiók.
+  - A `/fiok?hiba=letezik_google|letezik_discord` oldalon ez áll: „Ezzel az e-mail-címmel már van Tavern-fiókod. Lépj be Google-lel / Discorddal, utána a Fiókom oldalon kösd össze …”.
+  - Ha a meglévő fiókhoz egy másik, azonos típusú fiók van kötve: `letezik_mas`.
+  - Ez egyszerre érkező kéréseknél is így van, mert az e-mail egyedi indexe miatt csak az egyik kérés hozhat létre fiókot.
+- A felhasználó döntése: ha a Discord nem ad megerősített e-mail-címet, a játékos e-mail nélkül beléphet.
+  - A Fiókom oldalon sárga sáv jelenik meg (`data-fiok-nincs-email`): e-mailes értesítéshez erősítse meg a címét a Discordban, és lépjen be újra, vagy kössön be Google-fiókot.
+  - A következő belépéskor az e-mail-cím pótlódik, ha közben megerősítette, és nincs másik fiókon.
+- Indexek: `lib/playerIndexes.js` (`ensurePlayerIndexes`). A `getTavernDb` a háttérben indítja. A `loginWithProfile` meg is várja az első fióklétrehozás előtt, így egyedi index nélkül nem jöhet létre fiók. Ha nem sikerül létrehozni, a hibaösszesítőbe kerül.
+  - A tesztadatbázisban megvan a `google.id`, a `discord.id` és az `email` egyedi index, ismétlődés nincs.
+- Jogosultság: az összes `app/api` útvonalat átnéztem.
+  - Az admin útvonalak `verifyAdmin` / `verifyOwner` / jogellenőrzéssel indulnak.
+  - Az `/api/actions` csak három nyilvános műveletet enged belépés nélkül.
+  - A cron útvonalak titokkal védettek, a webhook aláírással.
+  - Ami ellenőrzés nélkül fut, az szándékosan nyilvános: naptárexport, a saját munkamenet, frissítésjelző, jelentkezés, CSP-jelentés.
+- Teszt: `lib/playerAccount.test.mjs` (9 eset), `tests/e2e/jatekosfiok.mjs` (38 ellenőrzés).
+- Az adatkezelési tájékoztató új pontjába ez is kerüljön bele: az e-mail-cím csak a fiók azonosítására szolgál, és nem köt össze fiókokat.

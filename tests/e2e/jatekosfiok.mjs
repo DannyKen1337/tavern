@@ -147,7 +147,6 @@ try {
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-fiok-belepes] [data-belepes="discord"]')]);
   ok(new URL(p.url()).pathname === '/fiok' && /Szia, ElekBa!/.test(await bodyText(p)) && (await accounts.countDocuments()) === 1, 'Discorddal belépve ugyanaz a fiók');
 
-  // 7. ugyanazzal az ellenőrzött e-mail-címmel a másik szolgáltató ugyanabba a fiókba lép
   users.discord = { id: 'd-3003', username: 'masik', global_name: 'Masik', email: 'kozos@pelda.hu', verified: true };
   users.google = { sub: 'g-4004', email: 'kozos@pelda.hu', email_verified: true, name: 'Közös Anna' };
   const ctx = await b.createBrowserContext();
@@ -157,14 +156,22 @@ try {
   await q.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
   await q.evaluate(() => fetch('/api/fiok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'LOGOUT' }) }));
   await q.goto(`${BASE}/api/fiok/belepes/google?vissza=/fiok`, { waitUntil: 'networkidle2' });
+  const sep = new URL(q.url());
+  const sepText = await q.$eval('[data-fiok-hiba]', e => e.textContent).catch(() => '');
+  ok(sep.pathname === '/fiok' && sep.searchParams.get('hiba') === 'letezik_discord' && sepText.includes('Lépj be Discorddal') && !(await accounts.findOne({ 'google.id': 'g-4004' })) && (await accounts.countDocuments()) === 2 && !(await q.cookies()).some(c => c.name === 'tavern_jatekos' && c.value), `külön Google-belépés ugyanazzal az e-mail-címmel: nem köti össze, magyarul kéri a Discordos belépést (${sepText})`);
+  await q.goto(`${BASE}/api/fiok/belepes/discord?vissza=/fiok`, { waitUntil: 'networkidle2' });
+  await q.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
+  await Promise.all([q.waitForNavigation({ waitUntil: 'networkidle2' }), q.click('[data-osszekotes="google"]')]);
   const both = await accounts.findOne({ 'discord.id': 'd-3003' });
-  ok(both?.google?.id === 'g-4004' && (await accounts.countDocuments()) === 2, 'az ellenőrzött e-mail-cím alapján a Google ugyanahhoz a fiókhoz kötődött');
+  ok(both?.google?.id === 'g-4004' && (await accounts.countDocuments()) === 2, 'a Fiókom oldalról indított összekötéssel a Google ugyanahhoz a fiókhoz kötődött');
   // egy nem ellenőrzött e-mail-cím nem köt össze semmit
   users.discord = { id: 'd-5005', username: 'ellenorizetlen', email: 'elek.teszt@gmail.com', verified: false };
   await q.evaluate(() => fetch('/api/fiok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'LOGOUT' }) }));
   await q.goto(`${BASE}/api/fiok/belepes/discord?vissza=/fiok`, { waitUntil: 'networkidle2' });
   const unverified = await accounts.findOne({ 'discord.id': 'd-5005' });
   ok(unverified && String(unverified._id) !== String(acc1._id) && unverified.email === null, 'nem ellenőrzött e-mail-címmel új fiók készül, e-mail nélkül');
+  await q.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
+  ok(((await q.$eval('[data-fiok-nincs-email]', e => e.textContent).catch(() => '')) || '').includes('Erősítsd meg a címed a Discordban'), 'e-mail nélküli fióknál a Fiókom oldalon magyar nyelvű tájékoztatás');
   ok((await fiokApi(`tavern_jatekos=${await q.cookies().then(cs => cs.find(c => c.name === 'tavern_jatekos')?.value)}`, { action: 'PREFS', prefs: { email: true, topics: ['hir'] } })).field === 'email', 'e-mail nélkül nem kérhető e-mailes értesítés');
   await ctx.close();
 

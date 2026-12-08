@@ -380,6 +380,11 @@ export default function PlayerAccountPage({ account: initial, providers = [], da
 
         {notice && <p className={s.notice} role="status" data-fiok-uzenet>{notice === 'new' ? 'Kész a fiókod!' : `A ${LABEL[notice]}-fiókodat összekötöttük: mostantól azzal is beléphetsz.`}</p>}
         {error && <p className={s.error} role="alert" data-fiok-hiba>{error}</p>}
+        {!account.email && (
+          <p className={s.hint} role="note" data-fiok-nincs-email>
+            Nincs megerősített e-mail-címed, ezért e-mailes értesítést nem kaphatsz. Erősítsd meg a címed a Discordban, és lépj be újra, vagy köss be Google-fiókot.
+          </p>
+        )}
         {/* az első belépés után: mi érdekli, és hogyan értesítsünk (lib/playerPrefs.js) */}
         {!account.prefs && (
           <section className={`${s.card} ${s.first}`} aria-labelledby="fiok-elso" data-fiok-elso>
