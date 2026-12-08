@@ -85,3 +85,19 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - Összekötés közben a visszatéréskor ellenőrzi, hogy még ugyanaz a játékos van-e belépve. Ha közben kilépett vagy fiókot váltott, `hiba=lejart` lesz az eredmény.
 - Engedélyek: Google `openid email profile`, Discord `identify email`. Ez a legkevesebb, ami a névhez és az ellenőrzött e-mail-címhez kell.
 - Tesztek: `lib/playerOAuth.test.mjs` (új nyílt átirányítási esetek, Discord PKCE, prompt) és `tests/e2e/jatekosfiok.mjs`. A hamis szolgáltató a Discordnál is ellenőrzi a PKCE-t.
+
+## Fiókok és összekapcsolás az adatbázisban (2026-12-08, a felhasználó kérése)
+- Indexek a `player_accounts`-on (`lib/mongodb.js`): egyedi, részleges index a `google.id`, a `discord.id` és az `email` mezőn. Új: a `mailToken` (leiratkozó link) is egyedi indexet kapott, mert eszerint keres a leiratkozás.
+- Összekapcsolás: ha előbb Google-lel, majd Discorddal lép be valaki ugyanazzal az ellenőrzött e-mail-címmel, egy fiókja lesz. Nem ellenőrzött e-mail-címmel nem kapcsolódik össze, ilyenkor külön fiók jön létre e-mail nélkül (fiókátvétel ellen).
+- Javítva:
+  - Ha egyszerre érkezett az első Google- és Discord-belépés, két fiók keletkezhetett. Most az ütközés után a meglévő fiókhoz köti.
+  - Összekötéskor egy már bekötött szolgáltatót (pl. egy másik Discord-fiókot) csendben felülírt. Most `kotve` hibát ad, és előbb le kell választani. A mentés feltételes: csak akkor ír, ha ott még nincs ilyen szolgáltató, vagy ugyanaz van.
+  - `cleanProfile` (`lib/playerOAuth.js`): a szolgáltatótól kapott adatokat a mentés előtt megtisztítja.
+    - Vezérlő- és irányjelző karakterek ki.
+    - Név legfeljebb 120, becenév és felhasználónév legfeljebb 32 karakter.
+    - Az e-mail-cím formáját ellenőrzi, rossz formánál `null`.
+    - Az azonosító csak betű, szám, `_` vagy `-` lehet.
+    - Más mezőt (pl. `role`) nem visz tovább.
+- Szerepkör: a játékosfióknak nincs szerepköre. A szervezői fiókok (`users`) külön gyűjteményben, külön sütivel és kulccsal vannak. A jogot a `verifyAdmin` / `verifyOwner` minden kérésnél az adatbázisból olvassa. Tulajdonosi szerepet az API-n át nem lehet adni. A `POST /api/fiok` csak a megnevezett mezőket írja (`nick`, `name`, a `cleanPrefs`-en átszűrt `prefs`), így nincs mass assignment.
+- Profilkép: nem tároljuk (adattakarékosság). A név és a becenév belépéskor csak akkor töltődik ki, ha üres, a játékos saját beállítását nem írja felül. A szolgáltatói adatok (`google.*`, `discord.*`) minden belépéskor frissülnek.
+- Teszt: `lib/playerAccount.test.mjs` (memóriabeli MongoDB).
