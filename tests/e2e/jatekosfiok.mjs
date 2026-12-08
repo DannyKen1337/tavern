@@ -161,6 +161,12 @@ try {
   await p.goto(`${BASE}/naptar`, { waitUntil: 'networkidle2' });
   await p.waitForSelector('[data-fiok-fejlec]', { timeout: 60000 });
   ok(!(await p.$('[data-vissza-fiokba]')), 'közvetlenül megnyitott naptárban nincs „Vissza a fiókomba” gomb');
+  await p.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
+  await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-fiok-kovetkezo] h2 a')]);
+  await p.waitForSelector('[data-vissza-fiokba]', { timeout: 60000 });
+  ok(new URL(p.url()).pathname === `/esemeny/${evId}`, 'a Fiókomból az esemény oldalára lépve is ott a „Vissza a fiókomba” gomb');
+  await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-vissza-fiokba]')]);
+  ok(new URL(p.url()).pathname === '/fiok' && !!(await p.$('[data-fiok-kovetkezo]')), 'az esemény oldaláról a gomb a Fiókom áttekintésére visz vissza');
   await p.goto(`${BASE}${row.cancel}`, { waitUntil: 'networkidle2' });
   ok(!!(await p.$('[data-fiok-link]')), 'a leiratkozó oldalon „Vissza a fiókodba” link');
 

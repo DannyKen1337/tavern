@@ -1,0 +1,7 @@
+/* „Vissza a fiókomba” (components/BackToAccount.jsx): fehér, kerek gomb, a naptár és az esemény oldalának tetején */
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 6px; padding: 0 18px 0 14px; border-radius: 999px; background: #ffffff; color: #0e0d0c; font-size: 15px; font-weight: 800; text-decoration: none; transition: background-color 160ms ease, transform 160ms ease; }
+.back span { font-size: 20px; line-height: 1; }
+.back:hover { background: #e6e1d8; color: #0e0d0c; }
+.back:active { transform: scale(0.97); }
+.back:focus-visible { outline: 3px solid #e5b15d; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .back { transition: none; } }

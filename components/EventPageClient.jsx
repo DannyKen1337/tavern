@@ -11,6 +11,7 @@ import { isSpecialEvent, getEventTypeConfig } from '@/lib/eventTypes';
 import { getGameColor } from '@/lib/gameConfig';
 import s from './EventPage.module.css';
 import EventImage from '@/components/EventImage';
+import BackToAccount from '@/components/BackToAccount';
 
 // Megosztható eseményoldal (/esemeny/[id]). A szerver által betöltött adatokkal azonnal megjelenik,
 // majd a naptár adataiból frissül (pl. jelentkezés után a létszám). A nyilvános naptár kinézete (sötét alap, arany,
@@ -78,6 +79,7 @@ export default function EventPageClient({ eventId, initialEvent, maintenance = f
     <ConfigProvider theme={tavernTheme}>
       {app.contextHolder}
       <Shell>
+        <BackToAccount />
         <Link href="/naptar" className={s.back}>‹ Vissza a naptárhoz</Link>
 
         <article className={s.card} style={{ boxShadow: `inset 0 0 0 1.5px ${special ? special.color : evt.isFeatured ? '#e5b15d' : '#241b1d'}` }}>

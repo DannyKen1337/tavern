@@ -69,14 +69,14 @@ function useView(initial) {
   return view;
 }
 
-// a naptárba vezető linkekre kattintva megjegyezzük, honnan jött (a naptár „Vissza a fiókomba” gombja: lib/fromAccount.js)
+// a naptárba és az eseményekhez vezető linkekre kattintva megjegyezzük, honnan jött (a naptár „Vissza a fiókomba” gombja: lib/fromAccount.js)
 function useMarkCalendarLinks(view) {
   useEffect(() => {
     const onClick = (e) => {
       const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
       if (!a) return;
       const url = new URL(a.href, window.location.href);
-      if (url.origin === window.location.origin && url.pathname.startsWith('/naptar')) markFromAccount(view);
+      if (url.origin === window.location.origin && (url.pathname.startsWith('/naptar') || url.pathname.startsWith('/esemeny/'))) markFromAccount(view);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);

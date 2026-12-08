@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Grid, ConfigProvider, Drawer } from 'antd';
 import { SearchOutlined, CloseCircleFilled, CloseOutlined, DownOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useCalendar } from '@/app/useCalendar';
@@ -20,9 +20,7 @@ import EmbedBridge from '@/components/EmbedBridge';
 import BoosterLoading from '@/components/BoosterLoading';
 import InstallApp from '@/components/InstallApp';
 import { usePlayerAccount } from '@/components/PlayerLogin';
-import { readFromAccount, rawFromAccount, clearFromAccount, accountBackHref } from '@/lib/fromAccount';
-
-const noSubscribe = () => () => {};
+import BackToAccount from '@/components/BackToAccount';
 import s from './PublicCalendar.module.css';
 
 // Ugyanabban a városban lévő boltok: játékszűrésnél egymás minden eseménye látszik (halványan)
@@ -59,8 +57,6 @@ function PublicCalendarView({ app, embed, fixedStore }) {
   const [gamesOpen, setGamesOpen] = useState(false);
   // játékosfiók (lib/playerAccount.js): a fejlécben „Fiókom” vagy „Belépés” (csak ha van belépési mód; beágyazva nem)
   const player = usePlayerAccount();
-  const fromAccountRaw = useSyncExternalStore(noSubscribe, rawFromAccount, () => '');
-  const fromAccount = embed ? null : readFromAccount(fromAccountRaw);
   const [view, setView] = useState(() => {
     if (typeof window === 'undefined') return 'month';
     const saved = window.localStorage.getItem(VIEW_KEY);
@@ -188,11 +184,7 @@ function PublicCalendarView({ app, embed, fixedStore }) {
         )}
 
         <header className={s.head}>
-          {!embed && fromAccount && player.account && (
-            <a className={s.backToAccount} href={accountBackHref(fromAccount)} onClick={clearFromAccount} data-vissza-fiokba>
-              <span aria-hidden="true">‹</span> Vissza a fiókomba
-            </a>
-          )}
+          <BackToAccount show={!embed && !!player.account} />
           <div className={s.headRow}>
             <h1 className={s.title}>{currentStore?.name}</h1>
             {/* a ligák ranglistái (2026-12-01: kikerültek az „árnyékból”); a beágyazott naptárban nincs */}
