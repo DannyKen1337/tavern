@@ -30,12 +30,53 @@ try {
   const a = await read(p);
   ok(!!a && /4 új teendő/.test(a.title), `nagy felhívás az admin tetején (${a?.title})`);
   ok(a?.rows.map(r => r.key).join(',') === 'foglalas,uzenet,level', `sorok: foglalás, üzenet, levél (${a?.rows.map(r => r.key).join(',')})`);
-  ok(/2 új asztalfoglalási kérés/.test(a?.rows[0]?.text) && /Új válasz az üzenetedre/.test(a?.rows[1]?.text) && /Új levél érkezett/.test(a?.rows[2]?.text), 'a darabszámok: 2 foglalás (az elfogadott nem), 1 válasz, 1 levél (a régi és a szál válasza nem)');
+  ok(/2 asztalfoglalási kérés vár döntésre/.test(a?.rows[0]?.text) && /1 új válasz az üzenetedre/.test(a?.rows[1]?.text) && /1 új levél/.test(a?.rows[2]?.text), 'a darabszámok: 2 foglalás (az elfogadott nem), 1 válasz, 1 levél (a régi és a szál válasza nem)');
   ok(a?.rows.every(r => r.h >= 44) && a.rows[1].href === '/admin/uzenetek' && a.rows[2].href === '/admin/levelek', 'az egész sor link, legalább 44 px');
   const top = await p.evaluate(() => { const r = document.querySelector('[data-felhivas]').getBoundingClientRect(); const first = document.querySelector('main').firstElementChild.getBoundingClientRect(); return { y: r.top, sameAsFirst: Math.abs(r.top - first.top) < 2 }; });
   ok(top.sameAsFirst, 'a tartalom tetején van (az események előtt)');
   ok((await p.evaluate(() => document.documentElement.scrollWidth)) === 402, 'telefonon nincs vízszintes görgetés');
   await p.screenshot({ path: `${SHOTS}admin-felhivas-telefon.jpg`, quality: 60 });
+  // telefonon (2026-12-08): a kártyán csak egy rövid sor (a nevek / a feladó), a részletek nem; az alsó sávban szám
+  const ph = await p.evaluate(() => ({
+    hint: document.querySelector('[data-felhivas-sor="foglalas"]')?.textContent || '', mailHint: document.querySelector('[data-felhivas-sor="level"]')?.textContent || '',
+    details: [...document.querySelectorAll('[data-felhivas-foglalas], [data-felhivas-level]')].some(e => e.getBoundingClientRect().height > 0),
+    tab: document.querySelector('[data-ful="foglalasok"] [data-ful-szam]')?.textContent, mailTab: document.querySelector('[data-ful="levelek"]')?.textContent || '',
+  }));
+  ok(/Foglaló Feri/.test(ph.hint) && /Foglaló Fanni/.test(ph.hint) && /Kérdező Kata/.test(ph.mailHint) && !ph.details, `telefonon rövid sor a nevekkel, részletek nélkül (${ph.hint})`);
+  ok(ph.tab === '2' && /Levelek\s*1/.test(ph.mailTab), `az alsó sávban a Foglalások és a Levelek száma (${ph.tab}, ${ph.mailTab})`);
+
+  // gépen (2026-12-08, a látványterv szerint): a kártyák egymás mellett, a foglalási kérések gombokkal, a levelek feladóval
+  const dp = await page(b, own, 1440, 900);
+  await dp.goto(`${BASE}/admin`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await dp.waitForSelector('[data-felhivas-foglalas]', { timeout: 60000 }).catch(() => {});
+  const d = await dp.evaluate(() => {
+    const box = (k) => document.querySelector(`[data-felhivas-kartya="${k}"]`)?.getBoundingClientRect();
+    const f = box('foglalas'), l = box('level'), u = box('uzenet');
+    const mail = document.querySelector('[data-felhivas-level]');
+    return {
+      side: !!f && !!l && !!u && Math.abs(f.top - l.top) < 2 && f.left < l.left && u.top >= Math.max(f.bottom, l.bottom) && u.width > f.width * 1.8,
+      rows: [...document.querySelectorAll('[data-felhivas-foglalas]')].map(r => ({ text: r.textContent, ok: !!r.querySelector('[data-felhivas-elfogad]'), no: !!r.querySelector('[data-felhivas-elutasit]') })),
+      mail: mail && { text: mail.textContent, href: mail.getAttribute('href') },
+      sideMail: [...document.querySelectorAll('[data-oldalsav] a')].find(a => a.getAttribute('href') === '/admin/levelek')?.textContent || '',
+      tab: document.querySelector('[data-ful="foglalasok"] [data-ful-szam]')?.textContent,
+      phoneTab: (() => { const t = document.querySelector('[data-ful="levelek"]'); return !t || t.getBoundingClientRect().height === 0; })(),
+    };
+  });
+  ok(d.side, 'gépen a két részletes kártya egymás mellett, a rövid alattuk teljes szélességben');
+  ok(d.rows.length === 2 && d.rows.every(r => r.ok && r.no) && /Foglaló Feri.*4 fő/.test(d.rows[0].text) && /Tavern Debrecen/.test(d.rows[0].text), `a foglalási kérések a kártyán, Elfogadom / Elutasítom gombbal (${d.rows.map(r => r.text).join(' | ')})`);
+  ok(!!d.mail && /Kérdező Kata/.test(d.mail.text) && /Lesz Commander szombaton\?/.test(d.mail.text) && d.mail.href === `/admin/levelek?level=${encodeURIComponent('<uj1@teszt>')}`, `az új levél feladóval, tárggyal, a levélre visz (${d.mail?.href})`);
+  ok(/Levelek\s*1/.test(d.sideMail) && d.tab === '2' && d.phoneTab, `az oldalsávban a Levelek és a Foglalások száma (${d.sideMail}, ${d.tab})`);
+  await dp.screenshot({ path: `${SHOTS}admin-felhivas-gep.jpg`, quality: 60 });
+  // Elfogadom: ugyanaz a szerkeszthető levél nyílik, mint a Foglalások fülön; elküldve a kérés eltűnik a kártyáról
+  await dp.click('[data-felhivas-foglalas] [data-felhivas-elfogad]');
+  await dp.waitForSelector('[data-foglalas-kuld]', { visible: true, timeout: 15000 }).catch(() => {});
+  ok(!!(await dp.$('[data-foglalas-level]')), 'az Elfogadom a döntés levelét nyitja');
+  await dp.click('[data-foglalas-kuld]');
+  for (let i = 0; i < 40 && (await dp.$$('[data-felhivas-foglalas]')).length !== 1; i++) await wait(250);
+  const accepted = await db.collection('table_bookings').findOne({ name: 'Foglaló Feri' });
+  ok(accepted?.status === 'accepted' && accepted.seats === 4 && (await dp.$$('[data-felhivas-foglalas]')).length === 1, `elfogadva a megadott létszámmal, a kártyán egy kérés maradt (${accepted?.status}, ${accepted?.seats})`);
+  console.log('  gépi böngészőhibák:', dp.errs.join(' | ') || 'nincs');
+  await dp.close();
 
   // a foglalás sora a Foglalások fülre visz (helyben), ott a foglalás sora nem kell
   await p.click('[data-felhivas-sor="foglalas"]');
@@ -54,7 +95,7 @@ try {
   ok(!(await p.$('[data-felhivas]')), 'újratöltve is rejtve marad (ugyanazok a teendők)');
   await db.collection('inbox_mails').insertOne({ _id: '<uj2@teszt>', from: { name: 'Új Ödön', address: 'o@pelda.hu' }, to: [], subject: 'Még egy kérdés', date: new Date(), storedAt: new Date(), text: 'Szia!', attachments: [] });
   await p.waitForSelector('[data-felhivas]', { timeout: 30000 }).catch(() => {});
-  ok(/2 új levél érkezett/.test((await read(p))?.rows.find(r => r.key === 'level')?.text || ''), 'egy újabb levél (a háttérfrissítéssel) újra megjeleníti');
+  ok(/2 új levél/.test((await read(p))?.rows.find(r => r.key === 'level')?.text || ''), 'egy újabb levél (a háttérfrissítéssel) újra megjeleníti');
 
   // a levél megnyitása után már nem új; a listában jelölve volt
   const lp = await page(b, own, 1280, 900);

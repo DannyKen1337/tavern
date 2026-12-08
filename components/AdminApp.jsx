@@ -27,6 +27,7 @@ import s from './AdminApp.module.css';
 import PushToggle from './PushToggle';
 import StaffMailModal from './StaffMailModal';
 import AdminAlerts from './AdminAlerts';
+import { BookingAlertDetails, MailAlertDetails, bookingDay } from './AdminAlertDetails';
 
 // Az admin felület (tulajdonos és szervezők): egyszerű és gyors, telefonra (iPhone, Safari web app) és gépre.
 // Fülek: Események (hónaponként, ez a kezdőoldal), Telítettség (napi telítettség, kézi helyfoglalás; a tulajdonosnak a modul
@@ -94,7 +95,8 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
   const has = (feature) => isOwner || app.hasFeature(feature);
   const occ = app.occupancy || { enabled: false, capacity: {} };
   const tabs = TABS.filter(t => (t[0] !== 'telitettseg' || isOwner || occ.enabled) && (t[0] !== 'foglalasok' || has('tableBookings')));
-  const pendingTables = (app.tableBookings || []).filter(b => b.status === 'pending').length;
+  const pendingList = (app.tableBookings || []).filter(b => b.status === 'pending').sort((a, b) => `${a.date}${a.from}`.localeCompare(`${b.date}${b.from}`));
+  const pendingTables = pendingList.length;
   const unreadMessages = app.messaging?.unread || 0; // olvasatlan válaszok a saját üzeneteimre
   const unreadInbox = app.inbox?.unread || 0; // új levelek a postafiókban (a „Beérkezett levelek” joggal)
   // A fülnek saját címe van (/admin?lap=foglalasok), így linkként is megnyitható; cím nélkül az utoljára nézett fül
@@ -561,17 +563,26 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
           {tabs.map(([key, label, Icon]) => (
             <a key={key} href={tabHref(key)} className={s.tabBtn} aria-current={tab === key ? 'page' : undefined} onClick={(ev) => onTabClick(ev, key)} data-ful={key}>
               <Icon className={s.tabIcon} aria-hidden="true" />
-              {label}{key === 'tovabbiak' && (unseenCount > 0 || unreadMessages > 0) && <i className={s.tabDot} aria-label={unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Új újdonság'} />}{key === 'foglalasok' && pendingTables > 0 && <i className={s.tabDot} aria-label={`${pendingTables} új foglalási kérés`} />}
+              {label}{key === 'tovabbiak' && (unseenCount > 0 || unreadMessages > 0) && <i className={s.tabDot} aria-label={unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Új újdonság'} />}{key === 'foglalasok' && pendingTables > 0 && <span className={`${s.tabCount} ${s.num}`} aria-label={`${pendingTables} új foglalási kérés`} data-ful-szam>{pendingTables}</span>}
             </a>
           ))}
+          {/* Telefonon az alsó sávban a Levelek is (a „Beérkezett levelek” joggal), az új levelek számával; gépen az oldalsávban van */}
+          {has('mailbox') && (
+            <Link href="/admin/levelek" className={`${s.tabBtn} ${s.phoneTab}`} data-ful="levelek">
+              <InboxOutlined className={s.tabIcon} aria-hidden="true" />
+              Levelek{unreadInbox > 0 && <span className={`${s.tabCount} ${s.num}`} aria-label={`${unreadInbox} új levél`}>{unreadInbox}</span>}
+            </Link>
+          )}
           {/* Gépen: gyors elérés a többi oldalhoz, mindegyik saját linkkel */}
           <div className={s.sideLinks} data-oldalsav>
             <span className={s.sideHead}>Gyors elérés</span>
-            {[...quickActionsFor(app).slice(0, 3), ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], ...quickActionsFor(app).slice(3)].map(([label, href, Icon, external, badge]) => {
-              const body = <><Icon className={s.sideIcon} aria-hidden="true" /><span>{label}</span>{badge > 0 && <span className={s.sideBadge} aria-label={`${badge} új`}>{badge}</span>}</>;
+            {/* elöl a levelezés (2026-12-08, a látványterv szerint): Levelek és Üzenetek az új darabszámmal */}
+            {(() => { const quick = quickActionsFor(app); const mail = quick.find(q => q[1] === '/admin/levelek'); return [mail && [...mail, false, unreadInbox], ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], ...quick.filter(q => q !== mail)].filter(Boolean); })().map(([label, href, Icon, external, badge]) => {
+              const body = <><Icon className={s.sideIcon} aria-hidden="true" /><span>{label}</span>{badge > 0 && <span className={`${s.sideBadge} ${s.num}`} aria-label={`${badge} új`}>{badge}</span>}</>;
+              const cls = `${s.sideLink} ${badge > 0 ? s.sideLinkNew : ''}`;
               return external
-                ? <a key={href} href={href} className={s.sideLink}>{body}</a>
-                : <Link key={href} href={href} className={s.sideLink}>{body}</Link>;
+                ? <a key={href} href={href} className={cls}>{body}</a>
+                : <Link key={href} href={href} className={cls}>{body}</Link>;
             })}
           </div>
           <span className={s.sideUser}>{app.userDisplayName || app.userName} · {isOwner ? 'tulajdonos' : 'szervező'}</span>
@@ -580,9 +591,11 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
         <main key={tab} className={`${s.main} admin-screen-in`}>
           {/* nagy felhívás, ha új dolog vár (a saját fülén a foglalás sora nem kell) */}
           <AdminAlerts items={[
-            { key: 'foglalas', count: tab === 'foglalasok' ? 0 : pendingTables, text: pendingTables === 1 ? 'Új asztalfoglalási kérés' : `${pendingTables} új asztalfoglalási kérés`, hint: 'Fogadd el vagy utasítsd el', href: tabHref('foglalasok'), onClick: () => goTab('foglalasok') },
-            { key: 'uzenet', count: unreadMessages, text: unreadMessages === 1 ? 'Új válasz az üzenetedre' : `${unreadMessages} új válasz az üzeneteidre`, hint: 'Üzenetek', href: '/admin/uzenetek' },
-            { key: 'level', count: unreadInbox, text: unreadInbox === 1 ? 'Új levél érkezett' : `${unreadInbox} új levél érkezett`, hint: 'Beérkezett levelek', href: '/admin/levelek', persistent: !!app.inbox?.persistent },
+            { key: 'foglalas', count: tab === 'foglalasok' ? 0 : pendingTables, text: 'asztalfoglalási kérés vár döntésre', hint: pendingList.slice(0, 3).map(b => `${b.name} (${bookingDay(b.date).replace(/^.*?, /, '')})`).join(', '), href: tabHref('foglalasok'), onClick: () => goTab('foglalasok'),
+              details: <BookingAlertDetails app={app} bookings={pendingList} todayKey={todayKey} moreHref={tabHref('foglalasok')} onMore={() => goTab('foglalasok')} /> },
+            { key: 'uzenet', count: unreadMessages, text: unreadMessages === 1 ? 'új válasz az üzenetedre' : 'új válasz az üzeneteidre', hint: 'Üzenetek', href: '/admin/uzenetek' },
+            { key: 'level', count: unreadInbox, text: 'új levél', hint: (app.inbox?.latest || []).map(m => m.from).filter(Boolean).join(', ') || 'Beérkezett levelek', href: '/admin/levelek', persistent: !!app.inbox?.persistent,
+              details: app.inbox?.latest?.length ? <MailAlertDetails mails={app.inbox.latest} total={unreadInbox} /> : null },
           ]} />
           {tab === 'esemenyek' && eventsView()}
           {tab === 'foglalasok' && (<><h1 className={s.title}>Asztalfoglalások</h1><TableBookingAdmin app={app} todayKey={todayKey} /></>)}

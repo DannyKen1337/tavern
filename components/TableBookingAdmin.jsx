@@ -5,21 +5,18 @@ import { eventDay } from '@/lib/occupancy';
 import TableBookingMailModal from '@/components/TableBookingMailModal';
 import s from './TableBookingAdmin.module.css';
 
-const DEFAULT_SEATS = 4;
+export const DEFAULT_SEATS = 4;
 const dayLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).replace(/^./, c => c.toUpperCase());
 const STATUS_LABELS = { accepted: 'Elfogadva', rejected: 'Elutasítva', cancelled: 'Lemondva' };
 
 // Asztalfoglalási kérések kezelése az admin felületen (jog: „Asztalfoglalás”, a szervező a saját boltjaiban).
 // Elfogadáskor a szervező dönti el, hány helyet foglal (alapból a megadott maximális létszám); a foglalás innentől a naptárban is látszik (lib/tableBookings.js).
-function BookingCard({ b, app, todayKey }) {
-  const [seats, setSeats] = useState(String(b.maxPeople || DEFAULT_SEATS));
+// A döntés (elfogadás, elutasítás, lemondás) a szerkeszthető levéllel: a Foglalások fül kártyája és az admin tetején a
+// felhívás (components/AdminAlertDetails.jsx) is ezt használja. seats: az elfogadáskor lefoglalt helyek száma.
+export function useBookingDecision(b, app, seats) {
   const [busy, setBusy] = useState(false);
   // a döntés előtt megnyíló, szerkeszthető levél (components/TableBookingMailModal.jsx): accept | reject | cancel | null
   const [mailFor, setMailFor] = useState(null);
-  const eventsThatDay = (app.tournaments || []).filter(e => (e.store || 'debrecen') === b.store && eventDay(e) === b.date).length;
-  const othersThatDay = (app.tableBookings || []).filter(o => o.status === 'accepted' && o.store === b.store && o.date === b.date && o.id !== b.id).length;
-  const past = b.date < todayKey;
-
   const decide = async (decision, mail) => {
     setBusy(true);
     try {
@@ -33,6 +30,19 @@ function BookingCard({ b, app, todayKey }) {
       setBusy(false);
     }
   };
+  const modal = mailFor && (
+    <TableBookingMailModal booking={b} decision={mailFor} seats={Number(seats)} signer={app.userDisplayName || app.userName} canSend={!!app.messaging?.send}
+      busy={busy} onClose={() => setMailFor(null)} onConfirm={(mail) => decide(mailFor, mail)} />
+  );
+  return { busy, setMailFor, modal };
+}
+
+function BookingCard({ b, app, todayKey }) {
+  const [seats, setSeats] = useState(String(b.maxPeople || DEFAULT_SEATS));
+  const { busy, setMailFor, modal } = useBookingDecision(b, app, seats);
+  const eventsThatDay = (app.tournaments || []).filter(e => (e.store || 'debrecen') === b.store && eventDay(e) === b.date).length;
+  const othersThatDay = (app.tableBookings || []).filter(o => o.status === 'accepted' && o.store === b.store && o.date === b.date && o.id !== b.id).length;
+  const past = b.date < todayKey;
 
   return (
     <article className={s.card}>
@@ -76,10 +86,7 @@ function BookingCard({ b, app, todayKey }) {
           <button type="button" className={s.reject} disabled={busy} onClick={() => setMailFor('cancel')} data-foglalas-lemond>Foglalás lemondása</button>
         </div>
       )}
-      {mailFor && (
-        <TableBookingMailModal booking={b} decision={mailFor} seats={Number(seats)} signer={app.userDisplayName || app.userName} canSend={!!app.messaging?.send}
-          busy={busy} onClose={() => setMailFor(null)} onConfirm={(mail) => decide(mailFor, mail)} />
-      )}
+      {modal}
     </article>
   );
 }
