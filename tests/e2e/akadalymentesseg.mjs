@@ -16,11 +16,12 @@ const pad = (n) => String(n).padStart(2, '0');
 const day = (o) => { const d = new Date(); d.setDate(d.getDate() + o); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const ev = String((await db.collection('tournaments').insertOne({ name: 'Akadálymentes Kupa', date: `${day(2)}T17:00`, category: 'Pokémon TCG', store: 'debrecen', max_players: 16, current_players: 1, is_open: true, description: 'Gyere el!', createdAt: new Date() })).insertedId);
 await db.collection('preorder_products').insertOne({ name: 'Próba doboz', category: 'Pokémon TCG', price: 19990, isOpen: true, createdAt: new Date() });
+await db.collection('registrations').insertOne({ tournamentId: ev, username: 'Kartyas Karcsi', email: 'karcsi@pelda.hu', status: 'registered', createdAt: new Date() });
 const owner = (await db.collection('users').insertOne({ username: 'AxeTulaj', email: 'axe@pelda.hu', password: 'x', role: 'owner', lastSeenChangelog: '9999' })).insertedId;
 const ownTok = await token(owner, 'AxeTulaj', 'owner');
 
-const PUBLIC = ['/', '/hirek', '/galeria', '/aszf', '/adatkezeles', '/impresszum', '/naptar', `/esemeny/${ev}`, `/jelentkezes/${ev}`, '/elorendeles', '/asztalfoglalas', '/liga', '/fiok', '/nincs-ilyen-oldal'];
-const ADMIN = ['/admin', '/admin/jatekosok', '/admin/jatekosfiokok', '/admin/elorendeles', '/admin/uzenetek', '/admin/levelek', '/admin/generator', '/admin/rendszer', '/weblapteszt/admin'];
+const PUBLIC = ['/', '/hirek', '/galeria', '/aszf', '/adatkezeles', '/impresszum', '/naptar', `/esemeny/${ev}`, `/jelentkezes/${ev}`, '/elorendeles', '/asztalfoglalas', '/liga', '/fiok', '/nincs-ilyen-oldal', '/embed', '/elorendeles?embed=1', '/asztalfoglalas?embed=1', '/pokemon/prerelease-debrecen'];
+const ADMIN = ['/admin', '/admin?lap=foglalasok', '/admin?lap=tovabbiak', `/admin/checkin?event=${ev}`, '/admin/jatekosok', '/admin/jatekosfiokok', '/admin/elorendeles', '/admin/uzenetek', '/admin/levelek', '/admin/generator', '/admin/felhasznalok', '/admin/liga', '/admin/statisztika', '/admin/telitettseg', '/admin/prerelease', '/admin/ertesitesek', '/admin/rendszer', '/weblapteszt/admin'];
 
 const b = await browser();
 const bad = [];
@@ -122,7 +123,43 @@ try {
       }
     }
   }
-  ok(states.length >= 9, `a felugró ablakok és állapotok is átnézve (${states.join(', ')})`);
+  // A főoldal ablakai: a bolt térképe és az „Írj nekünk” űrlap (üresen beküldve is)
+  for (const [w, h] of [[1280, 900], [402, 874]]) {
+    const p = await open(null, w, h, '/');
+    const map = await p.$('[data-map]');
+    if (map) {
+      await map.evaluate(e => e.scrollIntoView({ block: 'center' }));
+      await map.click();
+      await wait(2500);
+      await audit(p, `${w} / – a bolt térképe`);
+      states.push(`térkép ${w}`);
+      await p.keyboard.press('Escape');
+      await wait(1500);
+    }
+    const ask = await p.$('[data-weboldal-kerdes] [data-kerdes-gomb]');
+    if (ask) {
+      await ask.evaluate(e => { e.scrollIntoView({ block: 'center' }); e.click(); });
+      await wait(1500);
+      await audit(p, `${w} / – Írj nekünk`);
+      const send = await p.$('[data-weboldal-kerdes] form button[type="submit"]');
+      if (send) { await send.click(); await wait(800); await audit(p, `${w} / – Írj nekünk, üresen beküldve`); }
+      states.push(`Írj nekünk ${w}`);
+    }
+    await p.close();
+  }
+  // Az admin „Új esemény” ablaka
+  {
+    const p = await open(ownTok, 1280, 900, '/admin');
+    const clicked = await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(e => e.textContent.includes('Új esemény') && e.offsetParent); x?.click(); return !!x; });
+    if (clicked) {
+      await p.waitForSelector('.ant-modal, [role="dialog"]', { visible: true, timeout: 10000 }).catch(() => {});
+      await wait(1000);
+      await audit(p, '1280 /admin – Új esemény');
+      states.push('új esemény');
+    }
+    await p.close();
+  }
+  ok(states.length >= 14, `a felugró ablakok és állapotok is átnézve (${states.join(', ')})`);
   ok(bad.length === 0, `nincs súlyos akadálymentességi hiba (${bad.join(', ') || 'egy sem'})`);
 } finally {
   await b.close();
