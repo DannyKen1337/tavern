@@ -12,7 +12,7 @@ import { budapestDateTime } from '@/lib/eventDates';
 import { normalizeOccupancy } from '@/lib/occupancy';
 import { THREADS, messagingStatus } from '@/lib/messages';
 import { syncMailbox } from '@/lib/mailboxSync';
-import { appUrl } from '@/lib/mailer';
+import { appUrl, mailAccount, mailAccounts } from '@/lib/mailer';
 import { unreadInboxFilter } from '@/lib/inboxUnread';
 import { ObjectId } from 'mongodb';
 const oid = (id) => (ObjectId.isValid(String(id)) && String(id).length === 24 ? new ObjectId(String(id)) : null);
@@ -104,8 +104,11 @@ export async function GET(request) {
         tableBookings,
         // az admin tetején a felhívás (components/AdminAlerts.jsx): az új levelek száma, a „Beérkezett levelek” joggal
         // persistent: a tulajdonos beállítása a fióknál (Felhasználók): a levelek felhívása nem rejthető el
+        // latest: a legfrissebb 3 új levél a felhívás kártyájára (feladó, tárgy, idő, melyik postafiókba jött)
         inbox: hasFeature(session, 'mailbox') ? {
           unread: await db.collection('inbox_mails').countDocuments(unreadInboxFilter(session.id)),
+          latest: (await db.collection('inbox_mails').find(unreadInboxFilter(session.id), { projection: { from: 1, subject: 1, date: 1, box: 1 } }).sort({ date: -1 }).limit(3).toArray())
+            .map(m => ({ id: String(m._id), from: m.from?.name || m.from?.address || '', subject: m.subject || '', date: m.date, ...(mailAccounts().length > 1 && m.box !== 'gmail' && { box: mailAccount(m.box || 'info').user }) })),
           persistent: !!(oid(session.id) && (await db.collection('users').findOne({ _id: oid(session.id) }, { projection: { mailAlertPersistent: 1 } }))?.mailAlertPersistent),
         } : null,
         serverTime: Date.now()

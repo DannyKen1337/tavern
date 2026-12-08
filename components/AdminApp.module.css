@@ -41,6 +41,8 @@
 .tabBtn[aria-current="page"] { color: #ffffff; }
 .tabBtn[aria-current="page"] .tabIcon { color: var(--gold); }
 .tabDot { position: absolute; top: 6px; left: calc(50% + 12px); width: 8px; height: 8px; border-radius: 999px; background: var(--red); display: inline-block; }
+/* új teendők száma a fülön (foglalási kérések, új levelek): arany, sötét számmal (2026-12-08, a látványterv szerint) */
+.tabCount { position: absolute; top: 3px; left: calc(50% + 4px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--gold); color: #120d0e; font-size: 11px; font-weight: 800; line-height: 1; display: inline-grid; place-items: center; }
 
 /* Cím, váltók */
 .titleRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -203,13 +205,17 @@ button.tool:hover, a.tool:hover { background: #1d1617; }
   .tabBtn:hover { color: #ffffff; }
   .tabBtn[aria-current="page"] { background: #1d1617; font-weight: 700; }
   .tabDot { position: static; margin-left: 4px; }
+  .tabCount { position: static; margin-left: auto; min-width: 22px; height: 20px; padding: 0 7px; font-size: 12px; }
+  .tabBtn:has(.tabCount) { color: var(--ink); font-weight: 700; }
+  .phoneTab { display: none; }
   .sideLinks { display: flex; flex-direction: column; gap: 1px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
   .sideHead { padding: 0 10px 6px; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
   .sideLink { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; }
   .sideLink:hover { background: #1d1617; color: #ffffff; }
   .sideLink:focus-visible, .tabBtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
   .sideIcon { font-size: 15px; color: var(--gold); }
-  .sideBadge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+  .sideBadge { margin-left: auto; min-width: 22px; height: 20px; box-sizing: border-box; padding: 0 7px; border-radius: 999px; background: var(--gold); color: #120d0e; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
+  .sideLinkNew { color: var(--ink); font-weight: 700; }
   .sideUser { display: block; margin-top: auto; padding: 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
   .onPhone { display: none; }
   .onDesk { display: block; }

@@ -1,22 +1,62 @@
-/* Az admin tetején a felhívás (components/AdminAlerts.jsx): arany keret és halvány arany háttér a sötét Tavern-felületen,
-   lüktető pont (csökkentett mozgásnál áll), soronként egész sorra kattintható link ikonnal, darabszámmal és nyíllal. */
-.box { position: relative; border: 1px solid rgba(229, 177, 93, 0.6); border-radius: 16px; padding: 14px 14px 10px; background: linear-gradient(135deg, rgba(229, 177, 93, 0.17), rgba(229, 177, 93, 0.05) 60%), #1a1314; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 0 4px rgba(229, 177, 93, 0.06); animation: alertIn 320ms cubic-bezier(0.22, 1, 0.36, 1); }
-.head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-.dot { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #e5b15d; }
+/* Az admin tetején a felhívás (components/AdminAlerts.jsx), a látványterv szerint (2026-12-08): teendőnként egy meleg arany
+   kártya (#231a10, arany keret), nagy arany darabszám, gépen a részletek (foglalási kérések gombokkal, új levelek), telefonon
+   csak a fejléc egy rövid sorral. A fejléc lüktető pontja csökkentett mozgásnál áll. */
+.box { display: flex; flex-direction: column; gap: 8px; animation: alertIn 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.head { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #e5b15d; }
 .dot::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid rgba(229, 177, 93, 0.55); animation: alertPulse 1.8s ease-out infinite; }
-.title { flex: 1; margin: 0; color: #f3ece3; font-size: 18px; font-weight: 800; line-height: 1.25; }
-.later { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #b8aca7; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.title { flex: 1; margin: 0; color: #f3ece3; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.later { flex: none; min-height: 44px; margin: -6px 0; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #b8aca7; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .later:hover { color: #f3ece3; background: rgba(255, 255, 255, 0.05); }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: 12px; background: rgba(15, 11, 12, 0.55); color: #f3ece3; text-decoration: none; transition: background-color 160ms ease, transform 120ms ease; }
-.row:hover { background: rgba(229, 177, 93, 0.14); color: #f3ece3; }
-.row:active { transform: scale(0.99); }
-.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #e5b15d; color: #120d0e; font-size: 19px; }
+
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.card { display: flex; flex-direction: column; border-radius: 14px; background: #231a10; box-shadow: inset 0 0 0 1px #5c4524; }
+.cardHead { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; border-radius: 14px; color: #f3ece3; text-decoration: none; transition: background-color 160ms ease; }
+.cardHead:hover { background: rgba(229, 177, 93, 0.08); color: #f3ece3; }
+.cardHead:active { transform: scale(0.995); }
+.num { font-variant-numeric: tabular-nums; }
+.count { flex: none; min-width: 22px; color: #e5b15d; font-size: 30px; font-weight: 800; line-height: 1; }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .text b { font-size: 16px; font-weight: 800; line-height: 1.25; }
-.text span { color: #b8aca7; font-size: 13px; line-height: 1.35; }
-.count { flex: none; min-width: 28px; height: 28px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px; background: #ef7b74; color: #1a0d0d; font-size: 14px; font-weight: 800; }
-.chev { flex: none; color: #e5b15d; font-size: 14px; }
+.text span { color: #c9b79c; font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chev { flex: none; color: #f0d6a6; font-size: 14px; }
+.details { display: none; }
+
+@media (min-width: 960px) {
+  .cardsMany { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .cardWide { grid-column: 1 / -1; order: 1; }
+  .cardWide .cardHead { min-height: 56px; padding: 8px 20px; }
+  .cardWide .count { font-size: 26px; }
+  .card { padding-bottom: 6px; }
+  .cardHead { min-height: 72px; padding: 12px 20px; }
+  .count { font-size: 34px; }
+  .text b { font-size: 17px; }
+  .hintPhone { display: none; }
+  .details { display: flex; flex-direction: column; padding: 0 20px; }
+}
+
+/* A részletek sorai (components/AdminAlertDetails.jsx) */
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid #3d2e1c; }
+.itemMain { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.itemMain b { font-size: 15px; }
+.meta { color: #c9b79c; font-size: 13px; }
+.note { color: #f3ece3; font-size: 13px; overflow-wrap: anywhere; }
+.buttons { display: flex; gap: 8px; }
+.accept, .reject { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.accept { background: #e5b15d; color: #120d0e; }
+.accept:hover { background: #f0c27a; }
+.reject { padding: 0 12px; background: transparent; color: #f3ece3; font-weight: 600; box-shadow: inset 0 0 0 1px #5c4524; }
+.reject:hover { box-shadow: inset 0 0 0 1px #e5b15d; }
+.accept:disabled, .reject:disabled { opacity: 0.5; cursor: default; }
+.mail { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #3d2e1c; color: #f3ece3; text-decoration: none; }
+.mail:hover { color: #ffffff; }
+.mail:hover .subject { text-decoration: underline; }
+.unreadDot { width: 8px; height: 8px; border-radius: 50%; background: #e5b15d; }
+.subject { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.when { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: #c9b79c; font-size: 12px; white-space: nowrap; }
+.more { padding: 10px 0 6px; border-top: 1px solid #3d2e1c; color: #f0d6a6; font-size: 13px; font-weight: 700; text-decoration: none; }
+.more:hover { color: #ffffff; }
+
 @keyframes alertPulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 @keyframes alertIn { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .box, .dot::after { animation: none; } .row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .box, .dot::after { animation: none; } .cardHead { transition: none; } }

@@ -1,17 +1,19 @@
 "use client";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarOutlined, MailOutlined, InboxOutlined, RightOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@ant-design/icons';
 import s from './AdminAlerts.module.css';
 
-// Az admin tetején nagy felhívás, ha új dolog vár (2026-11-30, a felhasználó kérése; UI UX Pro Max: ikon + szöveg, nem csak
-// szín; 44 px fölötti, egész soros linkek; nem lebeg a tartalom fölött; a felolvasónak teljes mondatban, aria-live):
-// új asztalfoglalási kérés (az „Asztalfoglalás” joggal), új válasz a saját üzeneteimre, új levél a postafiókban (a
-// „Beérkezett levelek” joggal). A „Később” elrejti, amíg nem jön újabb (a darabszámok szerint, böngészőlaponként).
-// persistent: ez a sor nem rejthető el (a tulajdonos beállítása a fióknál, pl. a levelekhez: amíg meg nem nyitja vagy
-// valaki nem válaszol rá); ha csak ilyen sor van, nincs „Később” gomb.
-// items: [{ key, count, text, hint, href, onClick?, persistent? }] – csak a count > 0 sorok látszanak.
-const ICONS = { foglalas: CalendarOutlined, uzenet: MailOutlined, level: InboxOutlined };
+// Az admin tetején a felhívás, ha új dolog vár (2026-11-30, a felhasználó kérése; 2026-12-08: a látványterv szerint
+// feltűnőbb, https://claude.ai/artifact/GNe84edhTG5JGChbLy8kdz): teendőnként egy meleg arany kártya nagy darabszámmal.
+// Gépen a kártyán a részletek is (az asztalfoglalási kérések Elfogadom / Elutasítom gombbal, az új levelek feladóval és
+// tárggyal: components/AdminAlertDetails.jsx), telefonon csak a fejléc és egy rövid sor (a nevek), koppintásra a helyére visz.
+// Teendők: új asztalfoglalási kérés (az „Asztalfoglalás” joggal), új válasz a saját üzeneteimre, új levél a postafiókban
+// (a „Beérkezett levelek” joggal). A „Később” elrejti, amíg nem jön újabb (a darabszámok szerint, böngészőlaponként).
+// persistent: ez a kártya nem rejthető el (a tulajdonos beállítása a fióknál, pl. a levelekhez: amíg meg nem nyitja vagy
+// valaki nem válaszol rá); ha csak ilyen van, nincs „Később” gomb.
+// items: [{ key, count, text, hint, href, onClick?, persistent?, details? }] – csak a count > 0 kártyák látszanak.
+// text: a darabszám utáni szöveg („asztalfoglalási kérés vár döntésre”), a szám elé kerül nagyban.
 const HIDE_KEY = 'tavern-felhivas-rejtve';
 
 export default function AdminAlerts({ items }) {
@@ -26,7 +28,7 @@ export default function AdminAlerts({ items }) {
   const dismissed = hidden !== null && sig !== '' && hidden === sig;
   const shown = dismissed ? active.filter(i => i.persistent) : active;
   const total = shown.reduce((n, i) => n + i.count, 0);
-  const summary = shown.map(i => i.text).join(', ');
+  const summary = shown.map(i => `${i.count} ${i.text}`).join(', ');
 
   const hide = () => { try { sessionStorage.setItem(HIDE_KEY, sig); } catch { /* */ } setHidden(sig); };
 
@@ -39,27 +41,20 @@ export default function AdminAlerts({ items }) {
             <h2 className={s.title}>{total === 1 ? 'Új teendő vár rád' : `${total} új teendő vár rád`}</h2>
             {!dismissed && hideable.length > 0 && <button type="button" className={s.later} onClick={hide} data-felhivas-kesobb>Később</button>}
           </header>
-          <ul className={s.list}>
-            {shown.map(i => {
-              const Icon = ICONS[i.key] || InboxOutlined;
-              const inner = (
-                <>
-                  <span className={s.icon} aria-hidden="true"><Icon /></span>
-                  <span className={s.text}><b>{i.text}</b>{i.hint && <span>{i.hint}</span>}</span>
-                  <span className={s.count} aria-hidden="true">{i.count}</span>
+          {/* gépen két oszlop; ha két részletes kártya van, azok kerülnek egymás mellé, a rövidek alájuk, teljes szélességben */}
+          <div className={`${s.cards} ${shown.length > 1 ? s.cardsMany : ''}`}>
+            {shown.map(i => (
+              <article key={i.key} className={`${s.card} ${!i.details && shown.filter(x => x.details).length >= 2 ? s.cardWide : ''}`} data-felhivas-kartya={i.key}>
+                <Link href={i.href} className={s.cardHead} data-felhivas-sor={i.key}
+                  onClick={i.onClick ? (ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; ev.preventDefault(); i.onClick(); } : undefined}>
+                  <span className={`${s.count} ${s.num}`}>{i.count}</span>{' '}
+                  <span className={s.text}><b>{i.text}</b>{i.hint && <span className={i.details ? s.hintPhone : undefined}>{i.hint}</span>}</span>
                   <RightOutlined className={s.chev} aria-hidden="true" />
-                </>
-              );
-              return (
-                <li key={i.key}>
-                  <Link href={i.href} className={s.row} data-felhivas-sor={i.key}
-                    onClick={i.onClick ? (ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; ev.preventDefault(); i.onClick(); } : undefined}>
-                    {inner}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                </Link>
+                {i.details && <div className={s.details}>{i.details}</div>}
+              </article>
+            ))}
+          </div>
         </section>
       )}
     </div>
