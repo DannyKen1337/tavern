@@ -64,6 +64,9 @@ try {
   const dc = await p.evaluate(() => { const d = document.querySelector('[data-discord]'); const c = document.querySelector('header [data-cal]'); if (!d || !c) return null; const dr = d.getBoundingClientRect(), cr = c.getBoundingClientRect(); return { right: dr.left >= cr.right, href: d.getAttribute('href'), target: d.target, rel: d.rel, bg: getComputedStyle(d).backgroundColor, label: d.getAttribute('aria-label'), h: dr.height }; });
   ok(dc && dc.right && dc.href === 'https://discord.com/invite/zQDWS2FXpP' && dc.target === '_blank' && /noopener/.test(dc.rel) && dc.bg === 'rgb(88, 101, 242)' && /Discord/.test(dc.label) && dc.h >= 44, `a Naptár gombtól jobbra a Discord gomb, a szerver linkjével, új lapon (${JSON.stringify(dc)})`);
 
+  // a játékosfiók: belépés / regisztráció a Naptár gomb előtt (belépés nélkül)
+  const acc = await p.evaluate(() => { const a = document.querySelector('header [data-fiok-gomb]'); const c = document.querySelector('header [data-cal]'); if (!a || !c) return null; const ar = a.getBoundingClientRect(), cr = c.getBoundingClientRect(); return { left: ar.right <= cr.left, href: a.getAttribute('href'), text: a.textContent.trim(), state: a.dataset.fiokGomb, h: ar.height }; });
+  ok(acc && acc.left && acc.href.endsWith('/fiok') && acc.text === 'Belépés / Regisztráció' && acc.state === '' && acc.h >= 44, `a fejlécben a Naptár előtt „Belépés / Regisztráció” gomb a fiók oldalára (${JSON.stringify(acc)})`);
   // gépen minden menüpont kifér: nincs „Több” gomb
   const deskNav = await p.evaluate(() => ({ links: [...document.querySelectorAll('header nav a')].filter(a => a.offsetParent).map(a => a.textContent), more: !!document.querySelector('[data-tobb]') }));
   ok(!deskNav.more && ['Program', 'Hírek', 'Boltok', 'Kapcsolat', 'Galéria'].every(t => deskNav.links.includes(t)), `gépen minden menüpont kint van, „Több” nélkül (${deskNav.links.join(', ')})`);

@@ -3,6 +3,7 @@
 export const SECTION_IDS = ['program', 'hirek', 'boltok', 'kapcsolat'];
 
 import { withBase } from '@/weblap/lib/basePath';
+import { CALENDAR_URL } from '@/weblap/lib/calendar';
 
 // A fejléc adatai a tartalomból (főoldal és aloldalak). base: '' élesben, '/elonezet' az előnézetben;
 // current: melyik külön oldalon vagyunk (pl. 'galeria'), hogy a menüpontja kiemelve legyen
@@ -15,5 +16,7 @@ export function navProps(content, { base = '', current = null } = {}) {
     extra: g.webshop ? [{ href: g.webshop, label: 'Webshop ↗' }] : [],
     cta: g.cta,
     logo: g.logo,
+    // a játékosfiók (belépés / regisztráció) a naptár alkalmazásban
+    accountHref: `${CALENDAR_URL}/fiok`,
   };
 }
