@@ -3,6 +3,14 @@ html, body { background: #0f0b0c; }
 /* a fejléc és a fülsáv saját maga kezeli a biztonsági sávokat */
 html > body { padding: 0; }
 
+/* Látható fókusz (2026-12-08, a fokusz teszt találta): Tabbal léptetve a böngésző a fókuszált elemet a ragadós fejléc
+   (52 px + biztonsági sáv) alá görgette, pl. a Rendszer oldalon a fül tartalma után a „Frissítés” gombot. A görgetés így
+   helyet hagy a fejlécnek, telefonon alul a fülsávnak is. */
+html { scroll-padding-top: calc(64px + env(safe-area-inset-top)); }
+@media (max-width: 959px) { html { scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom)); } }
+/* az antd saját fókuszkerete sötétbarna (colorPrimaryBorder), a sötét alapon alig látszik: az admin aranya legyen */
+[class^="ant-"]:focus-visible, [class*=" ant-"]:focus-visible { outline-color: #e5b15d !important; }
+
 /* Az esemény ablaka (AdminApp: EventDialog): a jobb felső X kerek háttérrel, hogy a görgetett tartalom fölött is látszódjon */
 .ant-modal-root .ant-modal.esemeny-ablak .ant-modal-close { top: 10px; right: 10px; z-index: 3; width: 40px; height: 40px; border-radius: 999px; background: #2a2022; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
 .ant-modal-root .ant-modal.esemeny-ablak .ant-modal-close:hover { background: #3a2d30; }

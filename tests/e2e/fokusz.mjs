@@ -50,21 +50,23 @@ try {
         if (done.has(key)) break; // körbeért
         done.add(key);
         if (d.w < 2 || d.h < 2 || d.y + d.h < 0 || d.y > 900 || d.x > 1280) continue; // nem látszik (pl. rejtett ugrólink)
-        // a kivágás a dokumentum koordinátáiban (a Puppeteer így várja), nem a látható részéiben
+        // a kivágás a dokumentum koordinátáiban (a Puppeteer így várja), nem a látható részéiben. captureBeyondViewport: false:
+        // különben a Chrome a kép idejére 1×1-esre méretezi a lapot, a naptár erre telefonos nézetre vált, újraépíti a
+        // keresőt, és a fókusz elvész (2026-12-08: emiatt jelzett hamisan a /naptar keresője és „Havi” gombja)
         const clip = { x: Math.max(0, d.x + d.sx - 6), y: Math.max(0, d.y + d.sy - 6), width: Math.min(1280, d.w + 12), height: Math.min(900, d.h + 12) };
-        const on = await p.screenshot({ clip, encoding: 'base64' });
+        const on = await p.screenshot({ clip, encoding: 'base64', captureBeyondViewport: false });
         await p.keyboard.down('Shift'); await p.keyboard.press('Tab'); await p.keyboard.up('Shift');
         await wait(150);
         // ha az előző elem fókusza elgörgetett, vissza ugyanoda (különben a két kép nem ugyanazt a helyet mutatja)
         await p.evaluate((sx, sy) => { document.documentElement.style.scrollBehavior = 'auto'; if (window.scrollX !== sx || window.scrollY !== sy) window.scrollTo(sx, sy); }, d.sx, d.sy);
         await wait(100);
-        const off = await p.screenshot({ clip, encoding: 'base64' });
+        const off = await p.screenshot({ clip, encoding: 'base64', captureBeyondViewport: false });
         await p.keyboard.press('Tab');
         await wait(150);
         seen++;
         if (on === off) {
           missing.push(`${name}: „${d.label}” (${d.where})`);
-          if (process.env.FOKUSZ_KEPEK) { const big = { x: Math.max(0, clip.x - 30), y: Math.max(0, clip.y - 30), width: clip.width + 60, height: clip.height + 60 }; await p.keyboard.press('Tab'); await wait(150); await p.screenshot({ path: `${SHOTS}fokusz-${missing.length}.png`, clip: big }); await p.keyboard.down('Shift'); await p.keyboard.press('Tab'); await p.keyboard.up('Shift'); await wait(100); }
+          if (process.env.FOKUSZ_KEPEK) { const big = { x: Math.max(0, clip.x - 30), y: Math.max(0, clip.y - 30), width: clip.width + 60, height: clip.height + 60 }; await p.keyboard.press('Tab'); await wait(150); await p.screenshot({ path: `${SHOTS}fokusz-${missing.length}.png`, clip: big, captureBeyondViewport: false }); await p.keyboard.down('Shift'); await p.keyboard.press('Tab'); await p.keyboard.up('Shift'); await wait(100); }
         }
       }
       await p.close();
