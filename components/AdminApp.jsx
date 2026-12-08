@@ -8,7 +8,7 @@ import {
   UnlockOutlined, DeleteOutlined, LinkOutlined, ShareAltOutlined, FormOutlined, SearchOutlined, CloseOutlined, HistoryOutlined,
   CalendarOutlined, PieChartOutlined, AppstoreOutlined, ScheduleOutlined, PlusOutlined, BarChartOutlined, GlobalOutlined,
   ShoppingOutlined, TrophyOutlined, ReadOutlined, TeamOutlined, ProfileOutlined, StopOutlined, ToolOutlined, DownloadOutlined,
-  NotificationOutlined, StarOutlined, LogoutOutlined, MailOutlined, InboxOutlined } from '@ant-design/icons';
+  NotificationOutlined, StarOutlined, LogoutOutlined, MailOutlined, InboxOutlined, IdcardOutlined } from '@ant-design/icons';
 import { AdminModals } from '@/components/calendar/AdminModals';
 import { STORES, AttendeeNames, checkinPageUrl, registrationPageUrl, eventShareUrl } from '@/components/calendar/shared';
 import { adminTheme } from '@/components/AdminPage';
@@ -478,6 +478,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
         {has('broadcast') && linkRow(NotificationOutlined, 'Értesítés küldése', 'Telefonos értesítés a látogatóknak', '/admin/ertesitesek')}
         {linkRow(MailOutlined, 'Üzenetek', unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Jelentkezőknek és előrendelőknek', '/admin/uzenetek')}
         {Object.keys(GAME_CONFIG).some(g => app.canManageGame(g)) && linkRow(TeamOutlined, 'Játékosok', 'Játékos bázis játékonként', '/admin/jatekosok')}
+        {has('personalData') && linkRow(IdcardOutlined, 'Játékosfiókok', 'Google- és Discord-belépéssel regisztrált játékosok', '/admin/jatekosfiokok')}
         {has('mailbox') && linkRow(InboxOutlined, 'Beérkezett levelek', 'A rendszer postafiókja', '/admin/levelek')}
         {has('mailbox') && buttonRow(MailOutlined, 'Levél a szervezőknek', 'Körlevél minden szervezőnek, a te aláírásoddal', () => setStaffMailOpen(true))}
         {linkRow(MobileOutlined, 'Check-in', null, '/admin/checkin')}

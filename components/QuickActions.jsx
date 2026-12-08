@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {
   CopyOutlined, MobileOutlined, ShoppingCartOutlined, TrophyOutlined, BarChartOutlined, TeamOutlined, StarOutlined,
-  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, NotificationOutlined } from '@ant-design/icons';
+  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, NotificationOutlined, IdcardOutlined } from '@ant-design/icons';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import s from './QuickActions.module.css';
 
@@ -18,6 +18,7 @@ export function quickActionsFor(app) {
     ['Generátor', '/admin/generator', CopyOutlined],
     ['Check-in', '/admin/checkin', MobileOutlined],
     Object.keys(GAME_CONFIG).some(g => owner || app.canManageGame?.(g)) && ['Játékosok', '/admin/jatekosok', ContactsOutlined],
+    has('personalData') && ['Játékosfiókok', '/admin/jatekosfiokok', IdcardOutlined],
     has('preorders') && ['Előrendelés', '/admin/elorendeles', ShoppingCartOutlined],
     app.canPrerelease && ['Pokémon prerelease', '/admin/prerelease', StarOutlined],
     has('broadcast') && ['Értesítés küldése', '/admin/ertesitesek', NotificationOutlined],
@@ -38,7 +39,7 @@ export function phoneSpan(i, n) {
   return 12 / (i < longer * (base + 1) ? base + 1 : base);
 }
 // a keskeny telefonos helyre rövidebb felirat
-const SHORT = { 'Pokémon prerelease': 'Prerelease', 'Felhasználók': 'Fiókok', 'Értesítés küldése': 'Értesítés' };
+const SHORT = { 'Pokémon prerelease': 'Prerelease', 'Felhasználók': 'Fiókok', 'Értesítés küldése': 'Értesítés', 'Játékosfiókok': 'Játékosfiók' };
 
 export default function QuickActions({ app }) {
   const items = quickActionsFor(app);

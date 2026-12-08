@@ -128,3 +128,22 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - Ami ellenőrzés nélkül fut, az szándékosan nyilvános: naptárexport, a saját munkamenet, frissítésjelző, jelentkezés, CSP-jelentés.
 - Teszt: `lib/playerAccount.test.mjs` (9 eset), `tests/e2e/jatekosfiok.mjs` (38 ellenőrzés).
 - Az adatkezelési tájékoztató új pontjába ez is kerüljön bele: az e-mail-cím csak a fiók azonosítására szolgál, és nem köt össze fiókokat.
+
+## Admin: Játékosfiókok nézet (2026-12-08, a felhasználó kérése)
+- Hol érhető el: `/admin/jatekosfiokok` (`components/PlayerAccountsAdmin.jsx`), API: `/api/admin-player-accounts`. A logika a `lib/playerAccountsAdmin.js`-ben, a kliensoldali szűrő a `lib/playerAccountFilter.js`-ben van (a kliens ne húzza be a `mongodb` csomagot).
+- Különválik a szervezők „Felhasználók” listájától: csak a `player_accounts` fiókokat mutatja.
+- Jogosultság:
+  - Csak a „Személyes adatok: 2. szint” (`personalData`) joggal érhető el, ezt csak a tulajdonos osztja ki. A tulajdonos mindig látja.
+  - A szerver minden kérésnél a `verifyAdmin()` segítségével az adatbázisból olvassa a jogot.
+  - Kijelentkeztetni minden eszközről (`sessionVersion` növelése) a 2. szinttel lehet. Fiókot törölni csak a tulajdonos tud.
+  - Mindkét művelet megerősítő ablakot kér, és bekerül a naplóba: `audit_logs`, `JÁTÉKOSFIÓK`, becenév és rövid azonosító, e-mail-cím nélkül.
+- A válasz egy engedélyezett mezőlistából épül (`accountRow`). Nincs benne a `mailToken`, a `sessionVersion`, a Google- és Discord-azonosító, és a részletekben a lemondó linkek (tokenek) sem.
+- A jelentkezések és előrendelések darabszáma `accountId` és ellenőrzött e-mail-cím alapján számolódik, kettős számolás nélkül. A részletnézet a Fiókom oldal adatbetöltőjét (`loadOwnData`) használja.
+- Felület:
+  - Keresés névre, becenévre, e-mail-címre és Discord-névre.
+  - Szűrő: Mind / Google / Discord / Nincs e-mail.
+  - Az e-mail nélküli fiókoknál narancs jelvény: „Nincs megerősített e-mail”.
+  - A részletek oldalsó panelen nyílnak (Drawer): adatok, belépési módok, értesítések (boltok, játékok, témák), jelentkezések, előrendelések.
+  - Gépen táblázat, telefonon kártyák.
+- Navigáció: gyors gomb (telefonon „Játékosfiók”), oldalsáv, Továbbiak › Események. Újdonságok-bejegyzés nem kell, mert csak a 2. szint birtokosait érinti.
+- Teszt: `lib/playerAccountsAdmin.test.mjs`, `tests/e2e/admin-jatekosfiokok.mjs` (a `run.mjs` első körében).
