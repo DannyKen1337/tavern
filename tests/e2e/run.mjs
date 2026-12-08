@@ -17,6 +17,8 @@ const ROUNDS = [
   { fake: false, tests: ['gombok'] },
   { fake: false, tests: ['gombok-admin'] },
   { fake: false, tests: ['gombok-admin2'] },
+  // a szerver UTC-ben (mint a Vercelen), a böngésző magyar időben: a szerveren és a böngészőben ugyanaz az idő látszik-e
+  { fake: false, env: { TZ: 'UTC' }, tests: ['utc-szerver'] },
   { fake: true, tests: ['weblap-javitasok', 'weblap-galeria', 'weblap-kepek', 'weblap-album-korlat'] },
   // rejtett admin: a szerver a titkos belépő címmel (ADMIN_PATH) fut
   // a boltok Facebook-posztjai a hamis Graph API-ból (a tesztfájl indítja a 25873-as porton)

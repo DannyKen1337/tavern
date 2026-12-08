@@ -31,17 +31,25 @@ const VIEW_IDS = VIEWS.map(([id]) => id);
 const TZ = 'Europe/Budapest';
 const STORE_LABELS = { debrecen: 'Tavern Debrecen', jatekceh: 'JátékCéh', miskolc: 'Tavern Miskolc' };
 const validDate = (value) => { const d = new Date(value); return isNaN(d.getTime()) ? null : d; };
+// Az esemény időpontja időzóna nélküli magyar idő ("2026-12-10T17:00"): falióraként kezeljük (UTC-ként beolvasva és
+// kiírva), így a szerveren (a Vercelen UTC) és a böngészőben ugyanaz; a valódi időbélyegek (Z-vel) Budapest szerint
+const NAIVE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+function when(value) {
+  const naive = typeof value === 'string' && NAIVE.test(value);
+  const d = validDate(naive ? `${value}Z` : value);
+  return d && { d, timeZone: naive ? 'UTC' : TZ };
+}
 function formatDate(value) {
-  const d = validDate(value);
-  return d ? d.toLocaleDateString('hu-HU', { timeZone: TZ, month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const w = when(value);
+  return w ? w.d.toLocaleDateString('hu-HU', { timeZone: w.timeZone, month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 }
 function dateParts(value) {
-  const d = validDate(value);
-  if (!d) return null;
-  const f = (o) => d.toLocaleString('hu-HU', { timeZone: TZ, ...o });
+  const w = when(value);
+  if (!w) return null;
+  const f = (o) => w.d.toLocaleString('hu-HU', { timeZone: w.timeZone, ...o });
   return { day: f({ day: 'numeric' }).replace('.', ''), month: f({ month: 'short' }).replace('.', ''), weekday: f({ weekday: 'long' }), time: f({ hour: '2-digit', minute: '2-digit' }) };
 }
-const dayKey = (value) => { const d = validDate(value); return d ? d.toLocaleDateString('sv-SE', { timeZone: TZ }) : ''; };
+const dayKey = (value) => { const w = when(value); return w ? w.d.toLocaleDateString('sv-SE', { timeZone: w.timeZone }) : ''; };
 const money = (n) => `${n.toLocaleString('hu-HU')} Ft`;
 const gameOf = (category) => getGameConfig(category || 'Egyéb');
 const eventHref = (r) => `/esemeny/${encodeURIComponent(r.eventId)}`;

@@ -70,6 +70,7 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - **Kis kockázatok, maradhatnak:**
   - Discord-belépésnél a `prompt=none` miatt nincs kérdés. Ez csak a saját fiókot léptetheti be. Összekötéskor `consent` van (lásd lent).
   - A `POST /api/fiok` módosításai (SAVE, PREFS, UNLINK) 2026-12-08 óta fiókonként óránként legfeljebb 60-szor mennek át (utána 429, magyar üzenettel); a kijelentkezés és a fiók törlése mindig működik. E2E: `jatekosfiok` 10b.
+  - Időzóna (2026-12-08): a Fiókom oldal az eseményidőt („2026-12-10T17:00”, magyar idő, időzóna nélkül) falióraként írja ki (`when()`), a valódi időbélyegeket Budapest szerint; korábban a Vercel UTC-s szerverén a verseny egy órával később látszott, amíg a böngésző ki nem javította (hydration-hiba). A `lib/playerData.js` „mai napja” (közelgő / lezajlott) is Budapest szerinti (korábban UTC: éjfél után 1–2 óráig a tegnapi verseny még közelgőnek látszott). E2E: `utc-szerver`.
   - A Google id_token aláírását nem ellenőrizzük. Ez az OIDC 3.1.3.7 szerint rendben van, mert közvetlenül a token végponttól jön TLS-en.
   - Az ellenőrzött e-mail cím alapján a fiókok automatikusan összekapcsolódnak.
 - **npm audit:**
