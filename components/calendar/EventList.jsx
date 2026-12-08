@@ -2,7 +2,7 @@
 import { Typography, Card, Button, Tag, List } from "antd";
 import { TeamOutlined, CalendarOutlined, LinkOutlined, UsergroupAddOutlined, StarFilled } from "@ant-design/icons";
 import { S } from '@/app/styles';
-import { getGameColor } from '@/lib/gameConfig';
+import { getGameColor, gameInk } from '@/lib/gameConfig';
 import { getEventTypeConfig, isSpecialEvent } from '@/lib/eventTypes';
 import { rgnEventId } from '@/lib/rgn';
 import { isPokemonPrerelease } from '@/lib/eventTypes';
@@ -45,7 +45,7 @@ export const EventList = ({ tournamentsData, app }) => {
                 <div>
                   <EventTypeTag evt={evt} />
                   {evt.isFeatured && <Tag icon={<StarFilled />} color="gold" style={{ marginBottom: 5, fontWeight: 'bold' }}>Kiemelt</Tag>}
-                  <Tag color={eventColor} style={{...S.eventTag, background: eventColor, color: '#fff', borderColor: eventColor}}>{evt.category || "Egyéb"}</Tag>
+                  <Tag color={eventColor} style={{...S.eventTag, background: eventColor, color: gameInk(eventColor), borderColor: eventColor}}>{evt.category || "Egyéb"}</Tag>
                   <OtherStoreTag evt={evt} />
                   <Title level={4} style={S.eventTitle}>{evt.name}</Title>
                   {evt.isOpenAttendance ? null : evt.external_url ? ( rgnEventId(evt.external_url) && evt.rgn?.syncedAt && evt.rgn?.ok !== false ? <><Text type="secondary" style={{color: '#baaaac'}}>Létszám: <Text strong style={{color: '#E0D6C8'}}>{evt.current_players}{evt.rgn.capacity ? ` / ${evt.rgn.capacity}` : ''}</Text></Text>{evt.queue_count > 0 && <Tag color="warning" style={S.queueTag}>Várólistán: {evt.queue_count}</Tag>}<Text type="secondary" style={S.extLinkText}><LinkOutlined style={S.linkIcon}/> Jelentkezés a Riftbound oldalán</Text></> : <Text type="secondary" style={S.extLinkText}><LinkOutlined style={S.linkIcon}/> Külső oldal</Text> ) : ( <><Text type="secondary" style={{color: '#baaaac'}}>Létszám: <Text strong style={{color: '#E0D6C8'}}>{evt.current_players} / {evt.max_players}</Text></Text>{evt.queue_count > 0 && <Tag color="warning" style={S.queueTag}>Várólistán: {evt.queue_count}</Tag>}<AttendeeNames attendees={evt.attendees} max={8} size="small" /></> )}

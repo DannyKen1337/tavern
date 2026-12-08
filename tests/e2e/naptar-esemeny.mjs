@@ -65,9 +65,9 @@ try {
   await dsk.goto(`${BASE}/naptar`, { waitUntil: 'networkidle2' });
   await dsk.waitForSelector('[aria-label="Előző hónap"]', { timeout: 30000 });
   await toEventMonth(dsk);
-  const strips = await dsk.evaluate(() => [...document.querySelectorAll('[data-day] button')].map(x => x.textContent).join(' | '));
+  const strips = await dsk.evaluate(() => [...document.querySelectorAll('[data-nap] button:not([data-napszam])')].map(x => x.textContent).join(' | '));
   ok(!EMOJI.test(strips) && !/Megjelenés|Különleges/.test(strips), `naptár: a különleges esemény sávján nincs kiírva a típus (${strips.slice(0, 60)})`);
-  const glow = await dsk.evaluate(() => { const x = [...document.querySelectorAll('[data-day] button')].find(b => b.textContent.includes('19:00')); const cs = x && getComputedStyle(x); return cs ? { anim: cs.animationName, border: cs.borderTopWidth } : null; });
+  const glow = await dsk.evaluate(() => { const x = [...document.querySelectorAll('[data-nap] button:not([data-napszam])')].find(b => b.textContent.includes('19:00')); const cs = x && getComputedStyle(x); return cs ? { anim: cs.animationName, border: cs.borderTopWidth } : null; });
   ok(glow && /specialGlow/.test(glow.anim) && glow.border === '2px', `naptár: a különleges esemény sávja világító kerettel (${JSON.stringify(glow)})`);
   // a nap listájában (telefon) is világító keret, felirat nélkül
   const ph = await page(b, null, 402, 874);

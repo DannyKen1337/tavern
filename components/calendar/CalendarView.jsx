@@ -3,7 +3,7 @@ import { Typography, Grid, Button, Tag, Modal, Divider, ConfigProvider } from "a
 import { useState } from "react";
 import { CalendarOutlined, CloseOutlined, LeftOutlined, RightOutlined, StarFilled } from "@ant-design/icons";
 import { S } from '@/app/styles';
-import { getGameColor } from '@/lib/gameConfig';
+import { getGameColor, gameInk } from '@/lib/gameConfig';
 import { getEventTypeConfig, isSpecialEvent } from '@/lib/eventTypes';
 import { AttendeeNames, EventTypeTag, OtherStoreTag, STORES, otherStore, tavernTheme, specialVars } from './shared';
 import { PublicModals } from './PublicModals';
@@ -117,7 +117,7 @@ export const CalendarView = ({ app, compact = false, weekly = false }) => {
                           const eventColor = getGameColor(evt);
                           const special = isSpecialEvent(evt) ? getEventTypeConfig(evt) : null;
                           return (
-                            <div key={String(evt._id || evt.id)} className={[special ? 'special-strip' : evt.isFeatured ? 'featured-strip' : '', evt._otherStore ? 'other-store' : ''].filter(Boolean).join(' ') || undefined} style={{...S.calEventStrip, ...(special ? { ...specialVars(evt), background: special.gradient } : { backgroundColor: eventColor }), color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }} onClick={(e) => { e.stopPropagation(); setSelectedEventDetails(evt); setIsEventDetailsModalOpen(true); }} title={`${getEventTime(evt.date)} ${special ? `${special.label}: ` : ''}${evt.name}${otherStore(evt) ? ` (${otherStore(evt).name})` : ''}`}>
+                            <div key={String(evt._id || evt.id)} className={[special ? 'special-strip' : evt.isFeatured ? 'featured-strip' : '', evt._otherStore ? 'other-store' : ''].filter(Boolean).join(' ') || undefined} style={{...S.calEventStrip, ...(special ? { ...specialVars(evt), background: special.gradient, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.5)' } : { backgroundColor: eventColor, color: gameInk(eventColor) }) }} onClick={(e) => { e.stopPropagation(); setSelectedEventDetails(evt); setIsEventDetailsModalOpen(true); }} title={`${getEventTime(evt.date)} ${special ? `${special.label}: ` : ''}${evt.name}${otherStore(evt) ? ` (${otherStore(evt).name})` : ''}`}>
                               {special ? `${special.short} · ` : evt.isFeatured ? '⭐ ' : ''}{getEventTime(evt.date)} {evt.category || 'Egyéb'}
                             </div>
                           );
@@ -152,7 +152,7 @@ export const CalendarView = ({ app, compact = false, weekly = false }) => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
                         <Text strong style={{ color: '#E5B15D', fontSize: '1.25rem' }}>{getEventTime(evt.date)}</Text>
                         <EventTypeTag evt={evt} />
-                        <Tag color={eventColor} style={{ background: eventColor, borderColor: eventColor, color: '#fff', fontSize: '13px', padding: '2px 10px', margin: 0 }}>{evt.category || 'Egyéb'}</Tag>
+                        <Tag color={eventColor} style={{ background: eventColor, borderColor: eventColor, color: gameInk(eventColor), fontSize: '13px', padding: '2px 10px', margin: 0 }}>{evt.category || 'Egyéb'}</Tag>
                         {evt.isFeatured && <Tag icon={<StarFilled />} color="gold" style={{ margin: 0, fontWeight: 'bold' }}>Kiemelt</Tag>}
                         <OtherStoreTag evt={evt} />
                       </div>

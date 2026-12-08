@@ -16,6 +16,7 @@ export const tavernTheme = {
     colorText: '#E0D6C8',          
     colorTextHeading: '#E5B15D',
     colorTextPlaceholder: '#a8999b',
+    colorError: '#ef7b74', // a sötét háttéren is olvasható piros (az alap #dc4446 kontrasztja kevés)
   },
   components: {
     Modal: { contentBg: '#1a1012', headerBg: '#1a1012', paddingMD: 24 },

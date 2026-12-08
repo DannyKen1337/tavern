@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Grid, Modal, ConfigProvider } from 'antd';
 import { LeftOutlined, RightOutlined, CloseOutlined } from '@ant-design/icons';
 import { tavernTheme, STORES } from '@/components/calendar/shared';
-import { getGameColor } from '@/lib/gameConfig';
+import { getGameColor, gameInk } from '@/lib/gameConfig';
 import { isSpecialEvent, getEventTypeConfig, isCommunityEvent } from '@/lib/eventTypes';
 import { STORE_HOURS } from '@/lib/storeHours';
 import { dayOccupancy, eventDay } from '@/lib/occupancy';
@@ -28,14 +28,6 @@ const MAX_STRIPS = 3;
 const pad = (n) => String(n).padStart(2, '0');
 const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const timeOf = (evt) => String(evt.date || '').slice(11, 16);
-// Sötét betű a világos játékszíneken (sárga, türkiz, narancs), világos a sötéteken
-const inkOn = (hex) => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-  if (!m) return '#ffffff';
-  const n = parseInt(m[1], 16);
-  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return l > 0.6 ? '#160f0b' : '#ffffff';
-};
 const hasCount = (e) => !e.isOpenAttendance && (!e.external_url || e.rgn?.syncedAt);
 const countText = (e) => (e.rgn?.syncedAt && e.external_url ? `${e.current_players || 0}${e.rgn.capacity ? `/${e.rgn.capacity}` : ''}` : `${e.current_players || 0}/${e.max_players}`);
 
@@ -129,7 +121,7 @@ export default function MonthCalendar({ app, store, storeEvents, occupancy, comp
     const label = `${!special && e.isFeatured ? '★ ' : ''}${timeOf(e)} ${SHORT[e.category] || e.category || 'Egyéb'}`;
     return (
       <button key={String(e._id || e.id)} type="button" className={`${s.strip} ${past ? s.stripPast : ''} ${other ? s.stripOther : ''} ${special ? 'special-strip' : ''}`}
-        style={special ? { background: special.gradient, color: '#ffffff', '--special-color': special.color } : { background: color, color: inkOn(color) }}
+        style={special ? { background: special.gradient, color: '#ffffff', '--special-color': special.color } : { background: color, color: gameInk(color) }}
         title={`${special ? `${special.label}: ` : ''}${timeOf(e)} ${e.name}${other ? ` (${other})` : ''}${hasCount(e) ? ` · ${countText(e)} jelentkező` : ''}`}
         onClick={(ev) => { ev.stopPropagation(); open(e); }}>
         <span className={s.stripText}>{label}</span>
@@ -266,11 +258,15 @@ export default function MonthCalendar({ app, store, storeEvents, occupancy, comp
             const past = key < todayKey;
             const o = occFor(key);
             return (
-              <div key={key} role="button" tabIndex={0} title="Napi események" data-day={fresh ? key : undefined} aria-label={fresh ? dayLabel(d, evs, key, o) : undefined}
+              // A cella egérrel bárhol nyitja a napot; billentyűzettel és felolvasóval a nap száma a gomb (gomb a gombban
+              // nem lehet: az események sávjai is gombok)
+              <div key={key} data-nap={key} title="Napi események"
                 className={`${s.cell} ${past ? s.cellPast : ''} ${key === todayKey ? s.cellToday : ''}`}
-                onClick={() => setDayModal(key)}
-                onKeyDown={(ev) => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); setDayModal(key); } }}>
-                <span className={s.dayNum}>{d.getDate()}{key === todayKey && <span style={{ fontSize: 12, fontWeight: 700 }}> · Ma</span>}</span>
+                onClick={() => setDayModal(key)}>
+                <button type="button" className={`${s.dayNum} ${s.dayBtn}`} data-napszam data-day={fresh ? key : undefined} aria-label={fresh ? dayLabel(d, evs, key, o) : `${d.getDate()}. nap`}
+                  onClick={(ev) => { ev.stopPropagation(); setDayModal(key); }}>
+                  {d.getDate()}{key === todayKey && <span style={{ fontSize: 12, fontWeight: 700 }}> · Ma</span>}
+                </button>
                 <span className={s.strips}>
                   {shown.map(e => strip(e, past))}
                   {ordered.length > MAX_STRIPS && (

@@ -3,7 +3,7 @@ import { isPokemonPrerelease } from '@/lib/eventTypes';
 import { formatFt } from '@/lib/prerelease';
 import { Typography, Button, Tag, Modal, Form, Input } from "antd";
 import { CloseOutlined, StarFilled } from "@ant-design/icons";
-import { getGameColor } from '@/lib/gameConfig';
+import { getGameColor, gameInk } from '@/lib/gameConfig';
 import { isSpecialEvent } from '@/lib/eventTypes';
 import { rgnEventId } from '@/lib/rgn';
 import { AttendeeNames, EventTypeTag, STORES, ShareEventButton, defaultLogoUrl, getCategoryImage } from './shared';
@@ -40,7 +40,7 @@ export const PublicModals = ({ app }) => {
             </div>
             <div className="text-center mb-6">
               <Title level={3} style={{ margin: '0 0 10px 0' }}>{selectedEventDetails.name}</Title>
-              <Tag color={detailsTagColor} style={{ background: detailsTagColor, borderColor: detailsTagColor, color: '#fff', fontSize: '14px', padding: '4px 12px' }}>{selectedEventDetails.category}</Tag>
+              <Tag color={detailsTagColor} style={{ background: detailsTagColor, borderColor: detailsTagColor, color: gameInk(detailsTagColor), fontSize: '14px', padding: '4px 12px' }}>{selectedEventDetails.category}</Tag>
               {selectedEventDetails.isFeatured && <Tag icon={<StarFilled />} color="gold" style={{ fontSize: '14px', padding: '4px 12px', fontWeight: 'bold', marginLeft: 8 }}>Kiemelt</Tag>}
               {isSpecialEvent(selectedEventDetails) && <div className="mt-2"><EventTypeTag evt={selectedEventDetails} size="large" /></div>}
             </div>

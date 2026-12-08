@@ -100,7 +100,7 @@ try {
   // gépen: a rács napjain belüli csíkokra a WCAG 24 px-es szabálya, minden másra 44 px
   const smallD = await d.evaluate(() => [...document.querySelectorAll('main button, main a, main input')]
     .filter(e => e.offsetParent && e.getBoundingClientRect().height > 1)
-    .filter(e => { const r = e.getBoundingClientRect(); const min = e.closest('[data-day]') ? 24 : 44; return r.height < min; })
+    .filter(e => { const r = e.getBoundingClientRect(); const min = e.closest('[data-day], [data-nap]') ? 24 : 44; return r.height < min; })
     .map(e => `${e.tagName}:${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 16)} ${Math.round(e.getBoundingClientRect().height)}`));
   ok(smallD.length === 0, `gép: minden vezérlő legalább 44 px (${smallD.slice(0, 5).join(' | ')})`);
   await d.screenshot({ path: `${SHOTS}t6-gep.jpg`, quality: 60 });
