@@ -1,26 +1,28 @@
-/* A játékosfiók érdeklődése és értesítései (components/PlayerPrefs.jsx), a /fiok oldal sötét témájában */
+/* A játékosfiók érdeklődése és értesítései (components/PlayerPrefs.jsx), a /fiok oldal sötét témájában. 2026-12-08: a kiválasztott
+   gomb fehér, fekete szöveggel (mint a fő gomb), az arany csak az adatokon marad. */
 .form { display: flex; flex-direction: column; gap: 16px; }
 .group { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.group legend { padding: 0; margin-bottom: 8px; font-weight: 800; color: #ffffff; }
+.group legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: #ffffff; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { position: relative; display: inline-flex; }
 .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: #cfc6b8; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); transition: background 140ms ease, color 140ms ease; }
-.chip input:checked + span { background: color-mix(in srgb, var(--accent, #e5b15d) 22%, transparent); color: #ffffff; box-shadow: inset 0 0 0 1.5px var(--accent, #e5b15d); }
-.chip input:checked + span::before { content: '✓'; margin-right: 6px; color: var(--accent, #e5b15d); }
-.chip input:focus-visible + span { outline: 3px solid var(--accent, #e5b15d); outline-offset: 2px; }
-.row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
-.row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--accent, #e5b15d); }
+.chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #232120; color: #c9c3ba; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px #3a3632; transition: background 140ms ease, color 140ms ease; }
+.chip span:hover { background: #2e2b29; color: #ffffff; }
+.chip input:checked + span { background: #ffffff; color: #0e0d0c; box-shadow: none; }
+.chip input:checked + span::before { content: ''; width: 9px; height: 5px; margin: -3px 9px 0 0; border-left: 2px solid #0e0d0c; border-bottom: 2px solid #0e0d0c; transform: rotate(-45deg); }
+.chip input:focus-visible + span { outline: 2px solid #ffffff; outline-offset: 2px; }
+.row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #232120; cursor: pointer; }
+.row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: #ffffff; }
 .row input:disabled { opacity: 0.4; }
 .row span { display: flex; flex-direction: column; }
 .row b { color: #ffffff; }
-.row small { color: #9a9186; font-size: 13px; overflow-wrap: anywhere; }
-.hint, .small { margin: 0; color: #9a9186; font-size: 13px; line-height: 1.6; }
-.good { margin: 0; padding: 12px 16px; border-radius: 14px; background: rgba(82, 196, 26, 0.12); color: #c8f5b0; font-size: 14px; }
+.row small { color: #a8a29a; font-size: 13px; overflow-wrap: anywhere; }
+.hint, .small { margin: 0; color: #949494; font-size: 13px; line-height: 1.6; }
+.good { margin: 0; padding: 12px 16px; border-radius: 14px; background: #162a1c; color: #c9f2d6; font-size: 14px; }
 .error { margin: 0; padding: 12px 16px; border-radius: 14px; background: rgba(250, 173, 20, 0.12); color: #ffe0a3; font-size: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.primary, .ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 800; cursor: pointer; }
-.primary { background: var(--accent, #e5b15d); color: #1a1012; }
+.primary, .ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.primary { background: #ffffff; color: #0e0d0c; }
 .primary:disabled, .ghost:disabled { opacity: 0.5; cursor: default; }
-.primary:focus-visible, .ghost:focus-visible, .row:focus-within { outline: 3px solid var(--accent, #e5b15d); outline-offset: 2px; }
-.ghost { background: rgba(255, 255, 255, 0.06); color: #e8e2d6; }
+.primary:focus-visible, .ghost:focus-visible, .row:focus-within { outline: 2px solid #ffffff; outline-offset: 2px; }
+.ghost { background: #232120; color: #ffffff; }

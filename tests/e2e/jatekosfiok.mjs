@@ -136,13 +136,28 @@ try {
   await p.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
   const row = await p.$eval(`[data-jelentkezes="${evId}"]`, el => ({ text: el.innerText, cancel: el.querySelector('[data-lemondas]')?.getAttribute('href') }));
   ok(/Fiókos kupa/.test(row.text) && /Hely biztosítva/.test(row.text) && row.cancel === `/leiratkozas?token=${encodeURIComponent(reg.cancelToken)}`, `a jelentkezés és a lemondó link (${row.text.replace(/\s+/g, ' ').slice(0, 80)})`);
-  ok(!(await p.$('[data-fiok-elso]')) && !!(await p.$('[data-fiok-ertesitesek=""]')), 'a kérdés eltűnt, az Értesítések rész szerkeszthető');
+  ok(await p.$eval('[data-fiok-kovetkezo]', el => el.innerText).then(t => /Fiókos kupa/.test(t) && /5 nap múlva/.test(t)), 'a következő esemény kártyáján a hátralévő napok');
+  ok(!!(await p.$(`[data-fiok-negyhet] a[href="/esemeny/${evId}"]`)), 'a négy hét naptárában az esemény napja az eseményre visz');
+  ok(!!(await p.$('nav[aria-label="Fiókom"] [data-nezet="attekintes"][aria-current="page"]')) && !(await p.$('[data-fiok-ertesitesek]')) && !(await p.$('[data-fiok-adatok]')), 'gépen bal oldali menü: az Áttekintés nézet látszik, a beállítások külön nézetben vannak');
   await p.screenshot({ path: `${SHOTS}jatekosfiok-oldal.png`, fullPage: true });
+  await p.click('[data-nezet="ertesitesek"]');
+  await p.waitForSelector('[data-fiok-ertesitesek=""]', { timeout: 10000 });
+  ok(new URL(p.url()).hash === '#ertesitesek' && !(await p.$('[data-fiok-elso]')) && !(await p.$('[data-fiok-kovetkezo]')), 'a kérdés eltűnt, az Értesítések nézet szerkeszthető (#ertesitesek)');
+  await p.click('[data-nezet="fiok"]');
+  await p.waitForSelector('[data-fiok-adatok]', { timeout: 10000 });
+  await p.click('#fiok-nick', { clickCount: 3 });
+  await p.type('#fiok-nick', 'Elek  Próba');
+  ok(/Elek Próba/.test(await p.$eval('[data-nev-elonezet]', el => el.innerText)), 'gépelés közben látszik, milyen névvel jelenik meg a naptárban');
+  await p.screenshot({ path: `${SHOTS}jatekosfiok-fiok-nezet.png`, fullPage: true });
+  await p.goBack();
+  await p.waitForSelector('[data-fiok-ertesitesek=""]', { timeout: 10000 });
+  ok(true, 'a böngésző Vissza gombja az előző nézetre visz');
   await p.goto(`${BASE}${row.cancel}`, { waitUntil: 'networkidle2' });
   ok(!!(await p.$('[data-fiok-link]')), 'a leiratkozó oldalon „Vissza a fiókodba” link');
 
   // 5. a Discord összekötése a fiók oldaláról
-  await p.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
+  await p.goto(`${BASE}/fiok#fiok`, { waitUntil: 'networkidle2' });
+  await p.waitForSelector('[data-osszekotes="discord"]', { timeout: 10000 });
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-osszekotes="discord"]')]);
   const linked = await accounts.findOne({ _id: acc1._id });
   ok(new URL(p.url()).searchParams.get('osszekotve') === 'discord' && linked.discord?.id === 'd-2002' && linked.email === 'elek.teszt@gmail.com' && (await accounts.countDocuments()) === 1, 'a Discord ugyanahhoz a fiókhoz kötődött (az e-mail-cím marad)');
@@ -169,7 +184,8 @@ try {
   const sepText = await q.$eval('[data-fiok-hiba]', e => e.textContent).catch(() => '');
   ok(sep.pathname === '/fiok' && sep.searchParams.get('hiba') === 'letezik_discord' && sepText.includes('Lépj be Discorddal') && !(await accounts.findOne({ 'google.id': 'g-4004' })) && (await accounts.countDocuments()) === 2 && !(await q.cookies()).some(c => c.name === 'tavern_jatekos' && c.value), `külön Google-belépés ugyanazzal az e-mail-címmel: nem köti össze, magyarul kéri a Discordos belépést (${sepText})`);
   await q.goto(`${BASE}/api/fiok/belepes/discord?vissza=/fiok`, { waitUntil: 'networkidle2' });
-  await q.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
+  await q.goto(`${BASE}/fiok#fiok`, { waitUntil: 'networkidle2' });
+  await q.waitForSelector('[data-osszekotes="google"]', { timeout: 10000 });
   await Promise.all([q.waitForNavigation({ waitUntil: 'networkidle2' }), q.click('[data-osszekotes="google"]')]);
   const both = await accounts.findOne({ 'discord.id': 'd-3003' });
   ok(both?.google?.id === 'g-4004' && (await accounts.countDocuments()) === 2, 'a Fiókom oldalról indított összekötéssel a Google ugyanahhoz a fiókhoz kötődött');
@@ -221,7 +237,8 @@ try {
   ok((await fetch(`${BASE}/fiok`)).headers.get('content-security-policy')?.includes("frame-ancestors 'none'"), 'a fiók oldala nem ágyazható be');
 
   // 11. a fiók törlése: a fiók eltűnik, a jelentkezés megmarad, de már nem kötődik hozzá
-  await p.goto(`${BASE}/fiok`, { waitUntil: 'networkidle2' });
+  await p.goto(`${BASE}/fiok#fiok`, { waitUntil: 'networkidle2' });
+  await p.waitForSelector('[data-fiok-torles]', { timeout: 10000 });
   await p.click('[data-fiok-torles]');
   await p.waitForSelector('[data-torles-igen]');
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-torles-igen]')]);

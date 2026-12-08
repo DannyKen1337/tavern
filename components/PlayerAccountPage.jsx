@@ -1,16 +1,16 @@
 "use client";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LoginButtons, GoogleIcon, DiscordIcon, loginHref, useOAuthStart } from '@/components/PlayerLogin';
-import { Field, ICONS } from '@/components/FormKit';
 import PlayerPrefs from '@/components/PlayerPrefs';
 import { getGameConfig } from '@/lib/gameConfig';
 import { topicLabel } from '@/lib/playerPrefs';
 import s from './PlayerAccountPage.module.css';
 
-// A játékos fiókja (/fiok, app/(naptar)/fiok/page.jsx). Belépés nélkül a belépés gombjai, belépve a jelentkezések,
-// az előrendelések, az adatok, a belépési módok és a fiók kezelése. A lemondás a levelekben is kiküldött linkekkel megy
-// (ugyanaz a megerősítő oldal: /leiratkozas, /elorendeles/lemondas).
+// A játékos fiókja (/fiok, app/(naptar)/fiok/page.jsx). Belépés nélkül a belépés gombjai. Belépve (2026-12-08, a felhasználó
+// kérése: gépen ne legyen lineáris) három nézet: Áttekintés (a következő esemény, a négy hét naptára, a jelentkezések és az
+// előrendelések), Értesítések, Fiók és belépés. Gépen bal oldali menü, telefonon fülek; a nézet a címben (#ertesitesek, #fiok).
+// A lemondás a levelekben is kiküldött linkekkel megy (ugyanaz a megerősítő oldal: /leiratkozas, /elorendeles/lemondas).
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
 const LABEL = { google: 'Google', discord: 'Discord' };
 const ICON = { google: <GoogleIcon />, discord: <DiscordIcon /> };
@@ -20,6 +20,12 @@ const PREORDER_STATUS = {
   fizetve: { text: 'Kifizetve', tone: 'ok' },
   atveve: { text: 'Átvéve', tone: 'done' },
 };
+const VIEWS = [
+  ['attekintes', 'Áttekintés'],
+  ['ertesitesek', 'Értesítések'],
+  ['fiok', 'Fiók és belépés'],
+];
+const VIEW_IDS = VIEWS.map(([id]) => id);
 
 const TZ = 'Europe/Budapest';
 const STORE_LABELS = { debrecen: 'Tavern Debrecen', jatekceh: 'JátékCéh', miskolc: 'Tavern Miskolc' };
@@ -28,15 +34,16 @@ function formatDate(value) {
   const d = validDate(value);
   return d ? d.toLocaleDateString('hu-HU', { timeZone: TZ, month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 }
-// a dátum lapja: nap, rövid hónap, a hét napja és az időpont külön (a listák és a következő esemény kártyája)
 function dateParts(value) {
   const d = validDate(value);
   if (!d) return null;
   const f = (o) => d.toLocaleString('hu-HU', { timeZone: TZ, ...o });
   return { day: f({ day: 'numeric' }).replace('.', ''), month: f({ month: 'short' }).replace('.', ''), weekday: f({ weekday: 'long' }), time: f({ hour: '2-digit', minute: '2-digit' }) };
 }
+const dayKey = (value) => { const d = validDate(value); return d ? d.toLocaleDateString('sv-SE', { timeZone: TZ }) : ''; };
 const money = (n) => `${n.toLocaleString('hu-HU')} Ft`;
 const gameOf = (category) => getGameConfig(category || 'Egyéb');
+const eventHref = (r) => `/esemeny/${encodeURIComponent(r.eventId)}`;
 
 async function post(body) {
   const res = await fetch('/api/fiok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -45,9 +52,25 @@ async function post(body) {
   return data;
 }
 
+// a nézet a cím # része: a vissza gomb és a könyvjelző is működik; a szerveren mindig az alapnézet
+function useView(initial) {
+  const [view, setView] = useState(initial);
+  useEffect(() => {
+    const read = () => {
+      const id = window.location.hash.slice(1);
+      if (VIEW_IDS.includes(id)) setView(id);
+      else if (!id) setView(initial);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [initial]);
+  return view;
+}
+
 function SignedOut({ providers, error, back, notice }) {
   return (
-    <section className={s.card} data-fiok-belepes aria-label="Belépés">
+    <section className={s.signin} data-fiok-belepes aria-label="Belépés">
       {notice === 'deleted' && <p className={s.notice} role="status" data-fiok-torolve>A fiókodat töröltük.</p>}
       {error && <p className={s.error} role="alert" data-fiok-hiba>{error}</p>}
       {providers.length ? (
@@ -72,51 +95,100 @@ function RegStatus({ r }) {
   return <span className={`${s.chip} ${s.ok}`}>Hely biztosítva</span>;
 }
 
-function DateTile({ value, color }) {
-  const d = dateParts(value);
-  if (!d) return <span className={s.tile} aria-hidden="true">–</span>;
-  return (
-    <span className={s.tile} style={{ '--game': color }} aria-hidden="true">
-      <b>{d.day}</b><small>{d.month}</small>
-    </span>
-  );
+function untilText(r, today) {
+  const k = dayKey(r.date);
+  if (!k || !today) return '';
+  const n = Math.round((Date.parse(`${k}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
+  return n <= 0 ? 'ma' : n === 1 ? 'holnap' : `${n} nap múlva`;
 }
 
-// A legközelebbi esemény: a képernyő első kérdése („mikor és hova megyek legközelebb?”)
-function NextEvent({ r }) {
+function NextEvent({ r, today }) {
   if (!r) {
     return (
-      <section className={`${s.card} ${s.next} ${s.nextEmpty}`} aria-labelledby="fiok-kov" data-fiok-kovetkezo="">
-        <p id="fiok-kov" className={s.emptyTitle}>Nincs közelgő eseményed.</p>
-        <p className={s.muted}>Nézd meg, mi lesz a héten a boltokban.</p>
-        <div className={s.actions}><a className={s.primary} href="/naptar">Naptár</a></div>
+      <section className={`${s.ticket} ${s.ticketEmpty}`} aria-labelledby="fiok-kov" data-fiok-kovetkezo="">
+        <h2 id="fiok-kov" className={s.ticketTitle}>Nincs közelgő eseményed</h2>
+        <p className={s.muted}>Nézd meg, mi lesz a héten a boltokban, és jelentkezz egy kattintással.</p>
+        <div className={s.actions}><a className={s.primary} href="/naptar">Naptár megnyitása</a></div>
       </section>
     );
   }
   const g = gameOf(r.category);
   const d = dateParts(r.date);
   return (
-    <section className={`${s.card} ${s.next}`} style={{ '--game': g.color }} aria-labelledby="fiok-kov" data-fiok-kovetkezo={r.eventId} data-jelentkezes={r.eventId}>
-      <div className={s.nextBody}>
+    <section className={s.ticket} style={{ '--game': g.color }} aria-labelledby="fiok-kov" data-fiok-kovetkezo={r.eventId} data-jelentkezes={r.eventId}>
+      <p className={s.ticketKicker}>Következő eseményed{untilText(r, today) && <b> · {untilText(r, today)}</b>}</p>
+      <div className={s.ticketBody}>
         {d && (
-          <div className={s.nextDate} aria-hidden="true">
+          <div className={s.ticketDate} aria-hidden="true">
             <b>{d.day}</b><span>{d.month}</span>
           </div>
         )}
-        <div className={s.nextMain}>
-          <span className={s.label}>Következő eseményed</span>
-          <h2 id="fiok-kov" className={s.nextTitle}><a href={`/esemeny/${encodeURIComponent(r.eventId)}`}>{r.name}</a></h2>
-          <span className={s.nextMeta}>{d ? `${d.weekday}, ${d.time}` : formatDate(r.date)}{r.store ? ` · ${r.store}` : ''}</span>
-          {r.username && <span className={s.rowSub}>{r.username} néven</span>}
+        <div className={s.ticketMain}>
+          <h2 id="fiok-kov" className={s.ticketTitle}><a href={eventHref(r)}>{r.name}</a></h2>
+          <p className={s.ticketMeta}>{d ? `${d.weekday}, ${d.time}` : formatDate(r.date)}{r.store ? ` · ${r.store}` : ''}</p>
+          {r.username && <p className={s.meta}>{r.username} néven jelentkeztél</p>}
         </div>
-        <img className={s.nextLogo} src={g.logo} alt={r.category || 'Esemény'} width="96" height="96" loading="eager" />
+        <img className={s.ticketLogo} src={g.logo} alt={r.category || 'Esemény'} width="112" height="112" loading="eager" />
       </div>
-      <div className={s.nextFoot}>
+      <div className={s.ticketFoot}>
         <RegStatus r={r} />
         <span className={s.grow} />
-        <a className={s.ghost} href={`/esemeny/${encodeURIComponent(r.eventId)}`}>Részletek</a>
-        {r.cancelUrl && <a className={s.cancel} href={r.cancelUrl} data-lemondas>Lemondás</a>}
+        <span className={s.actions}>
+          <a className={s.secondary} href={eventHref(r)}>Részletek</a>
+          {r.cancelUrl && <a className={s.cancel} href={r.cancelUrl} data-lemondas>Lemondás</a>}
+        </span>
       </div>
+    </section>
+  );
+}
+
+// A négy hét naptára: a hétfőtől induló négy hét napjai, a jelentkezések napján a játék színével (várólistán üres karika)
+function FourWeeks({ registrations, today }) {
+  const byDay = new Map();
+  for (const r of registrations) {
+    const k = dayKey(r.date);
+    if (k) byDay.set(k, [...(byDay.get(k) || []), r]);
+  }
+  const start = new Date(`${today}T12:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const days = Array.from({ length: 28 }, (_, i) => {
+    const d = new Date(start);
+    d.setUTCDate(start.getUTCDate() + i);
+    return d.toISOString().slice(0, 10);
+  });
+  const monthName = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'long', timeZone: 'UTC' });
+  const months = [...new Set(days.map(monthName))].join(' – ');
+  const count = days.reduce((n, k) => n + (k >= today ? (byDay.get(k) || []).length : 0), 0);
+  return (
+    <section className={s.weeks} aria-labelledby="fiok-negyhet" data-fiok-negyhet>
+      <div className={s.blockHead}>
+        <h2 id="fiok-negyhet" className={s.h2}>A következő négy hét</h2>
+        <span className={s.meta}>{months}</span>
+      </div>
+      <ol className={s.cal}>
+        {['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'].map(w => <li key={w} className={s.calHead} aria-hidden="true">{w}</li>)}
+        {days.map(k => {
+          const regs = byDay.get(k) || [];
+          const n = Number(k.slice(8));
+          const past = k < today;
+          const cls = [s.calDay, past && s.calPast, k === today && s.calToday, regs.length && s.calHas].filter(Boolean).join(' ');
+          const label = `${monthName(k)} ${n}.${k === today ? ' (ma)' : ''}${regs.length ? `: ${regs.map(r => `${r.name}${r.queue ? ' (várólista)' : ''}`).join(', ')}` : ''}`;
+          const marks = regs.slice(0, 3).map(r => <i key={r.eventId} className={r.queue || r.pending ? s.markOpen : s.mark} style={{ '--game': gameOf(r.category).color }} />);
+          return (
+            <li key={k} className={cls}>
+              {regs.length && !past
+                ? <a href={eventHref(regs[0])} aria-label={label}><span>{n}</span><span className={s.marks}>{marks}</span></a>
+                : <span className={s.calCell} aria-label={label}><span>{n}</span><span className={s.marks}>{marks}</span></span>}
+            </li>
+          );
+        })}
+      </ol>
+      <p className={s.calKey}>
+        <span><i className={s.mark} /> hely biztosítva</span>
+        <span><i className={s.markOpen} /> várólista</span>
+        <span className={s.grow} />
+        <span>{count ? `${count} jelentkezés` : 'Nincs jelentkezés'}</span>
+      </p>
     </section>
   );
 }
@@ -126,10 +198,10 @@ function RegRow({ r }) {
   const d = dateParts(r.date);
   return (
     <li className={`${s.row} ${r.upcoming ? '' : s.past}`} data-jelentkezes={r.eventId}>
-      <DateTile value={r.date} color={g.color} />
+      <img className={s.thumb} src={g.logo} alt="" width="40" height="40" loading="lazy" />
       <div className={s.rowMain}>
-        <a className={s.rowTitle} href={`/esemeny/${encodeURIComponent(r.eventId)}`}>{r.name}</a>
-        <span className={s.rowSub}>{d ? `${d.weekday}, ${d.time}` : formatDate(r.date)}{r.store ? ` · ${r.store}` : ''}{r.username ? ` · ${r.username} néven` : ''}</span>
+        <a className={s.rowTitle} href={eventHref(r)}>{r.name}</a>
+        <span className={s.rowSub}>{d ? `${d.month} ${d.day}., ${d.weekday}, ${d.time}` : formatDate(r.date)}{r.store ? ` · ${r.store}` : ''}</span>
       </div>
       <div className={s.rowSide}>
         <RegStatus r={r} />
@@ -139,74 +211,179 @@ function RegRow({ r }) {
   );
 }
 
-function Registrations({ upcoming, past }) {
+function Registrations({ upcoming, past, others }) {
   return (
-    <>
+    <section className={s.block} aria-labelledby="fiok-jel">
+      <div className={s.blockHead}>
+        <h2 id="fiok-jel" className={s.h2}>{others ? 'Többi jelentkezésed' : 'Jelentkezéseid'}</h2>
+        <a className={s.headLink} href="/naptar">Naptár ›</a>
+      </div>
       {upcoming.length ? <ul className={s.list} data-fiok-jelentkezesek>{upcoming.map(r => <RegRow key={r.eventId} r={r} />)}</ul>
-        : <p className={s.muted}>Más közelgő jelentkezésed nincs. <a href="/naptar">Naptár ›</a></p>}
+        : <p className={s.empty}>{others ? 'Más közelgő jelentkezésed nincs.' : 'Nincs közelgő jelentkezésed.'}</p>}
       {past.length > 0 && (
         <details className={s.more}>
           <summary>Korábbi események ({past.length})</summary>
           <ul className={s.list}>{past.map(r => <RegRow key={r.eventId} r={r} />)}</ul>
         </details>
       )}
-    </>
+    </section>
   );
 }
 
 function Preorders({ list }) {
-  if (!list.length) return <p className={s.muted}>Még nincs előrendelésed. <a href="/elorendeles">Előrendelés ›</a></p>;
   return (
-    <ul className={s.list} data-fiok-elorendelesek>
-      {list.map(o => {
-        const st = PREORDER_STATUS[o.status] || PREORDER_STATUS.varakozik;
-        const g = gameOf(o.category);
-        return (
-          <li key={o.productId} className={`${s.row} ${o.status === 'atveve' ? s.past : ''} ${o.status === 'megerkezett' ? s.ready : ''}`} data-elorendeles={o.productId}>
-            <img className={s.thumb} src={g.logo} alt="" width="44" height="44" loading="lazy" />
-            <div className={s.rowMain}>
-              <span className={s.rowTitle}>{o.name}</span>
-              <span className={s.rowSub}>{o.quantity} db{o.releaseDate ? ` · megjelenés: ${o.releaseDate}` : ''}{o.pickupStore ? ` · átvétel: ${o.pickupStore}` : ''}</span>
-            </div>
-            <div className={s.rowSide}>
-              {o.price !== null && <span className={s.price}>{money(o.price * o.quantity)}</span>}
-              <span className={`${s.chip} ${s[st.tone]}`}>{st.text}</span>
-              {o.cancelUrl && <a className={s.cancel} href={o.cancelUrl} data-lemondas>Lemondás</a>}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <section className={s.block} aria-labelledby="fiok-elo">
+      <div className={s.blockHead}>
+        <h2 id="fiok-elo" className={s.h2}>Előrendeléseid</h2>
+        <a className={s.headLink} href="/elorendeles">Új előrendelés ›</a>
+      </div>
+      {!list ? <p className={s.error}>Az előrendeléseidet most nem sikerült betölteni.</p>
+        : !list.length ? <p className={s.empty}>Még nincs előrendelésed.</p>
+          : (
+            <ul className={s.list} data-fiok-elorendelesek>
+              {list.map(o => {
+                const st = PREORDER_STATUS[o.status] || PREORDER_STATUS.varakozik;
+                const g = gameOf(o.category);
+                return (
+                  <li key={o.productId} className={`${s.row} ${o.status === 'atveve' ? s.past : ''}`} data-elorendeles={o.productId}>
+                    <img className={s.thumb} src={g.logo} alt="" width="40" height="40" loading="lazy" />
+                    <div className={s.rowMain}>
+                      <span className={s.rowTitle}>{o.name}</span>
+                      <span className={s.rowSub}>{o.quantity} db{o.price !== null ? ` · ${money(o.price * o.quantity)}` : ''}{o.pickupStore ? ` · ${o.pickupStore}` : ''}{o.releaseDate ? ` · megjelenés: ${o.releaseDate}` : ''}</span>
+                    </div>
+                    <div className={s.rowSide}>
+                      <span className={`${s.chip} ${s[st.tone]}`}>{st.text}</span>
+                      {o.cancelUrl && <a className={s.cancel} href={o.cancelUrl} data-lemondas>Lemondás</a>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+    </section>
   );
 }
 
-// Az értesítések röviden; a szerkesztő egy kattintásra nyílik (a mentés után is itt marad)
-function PrefsSummary({ account, onSaved }) {
-  const p = account.prefs;
-  const stores = (p.stores || []).map(id => STORE_LABELS[id]).filter(Boolean);
-  const games = p.games?.length ? p.games.join(', ') : 'Mindegyik';
-  const topics = (p.topics || []).map(topicLabel).filter(Boolean);
-  const channels = [p.email && 'e-mail', p.push && 'telefon'].filter(Boolean);
+// A fejléc sora: a legfontosabb tudnivaló (átvehető előrendelés, különben a következő esemény)
+function headline(data) {
+  if (!data) return '';
+  const ready = data.preorders.filter(o => o.status === 'megerkezett');
+  if (ready.length) return ready.length === 1 ? `Átveheted: ${ready[0].name}${ready[0].pickupStore ? `, ${ready[0].pickupStore}` : ''}.` : `${ready.length} előrendelésed megérkezett, átveheted őket.`;
+  const next = data.registrations.find(r => r.upcoming);
+  if (!next) return '';
+  const d = dateParts(next.date);
+  return `Következő: ${d ? `${d.weekday} ${d.time}` : formatDate(next.date)}${next.store ? `, ${next.store}` : ''}.`;
+}
+
+function Stats({ data }) {
+  const up = data.registrations.filter(r => r.upcoming);
+  const active = data.preorders.filter(o => o.status !== 'atveve');
+  const ready = data.preorders.filter(o => o.status === 'megerkezett').length;
+  const items = [
+    ['Esemény', up.filter(r => !r.queue && !r.pending).length, ''],
+    ['Várólista', up.filter(r => r.queue).length, ''],
+    ['Előrendelés', active.length, ready ? `${ready} átvehető` : ''],
+  ];
+  return (
+    <dl className={s.stats} data-fiok-szamok>
+      {items.map(([label, n, note]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd><b>{n}</b>{note && <small>{note}</small>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Overview({ account, data, setAccount, back, today }) {
+  const upcoming = data ? data.registrations.filter(r => r.upcoming) : [];
+  const past = data ? data.registrations.filter(r => !r.upcoming) : [];
+  const shownName = account.nick || account.name || 'Játékos';
+  const via = Object.keys(account.providers || {}).map(p => LABEL[p]).join(' és ');
   return (
     <>
-      <dl className={s.facts}>
-        <div><dt>Boltok</dt><dd>{stores.length ? stores.join(', ') : '–'}</dd></div>
-        <div><dt>Játékok</dt><dd>{games}</dd></div>
-        <div><dt>Miről</dt><dd>{topics.length ? topics.join(', ') : '–'}</dd></div>
-        <div><dt>Hogyan</dt><dd className={channels.length ? s.on : s.off}>{channels.length ? channels.join(' és ') : 'nem kérsz értesítést'}</dd></div>
-      </dl>
-      <details className={s.edit}>
-        <summary>Módosítás</summary>
-        <PlayerPrefs key={JSON.stringify(p)} account={account} onSaved={onSaved} />
-      </details>
+      <div className={s.titleRow}>
+        <div className={s.titleMain}>
+          <h1 className={s.h1}>Szia, {shownName}!</h1>
+          <p className={s.lead} data-fiok-fo>{headline(data) || (via ? `Belépve ${via}-fiókkal.` : '')}</p>
+        </div>
+        {data && <Stats data={data} />}
+      </div>
+      {!account.prefs && (
+        <section className={s.first} aria-labelledby="fiok-elso" data-fiok-elso>
+          <h2 id="fiok-elso" className={s.h2}>Mi érdekel?</h2>
+          <p className={s.p}>Jelöld be, és szólunk, ha van újdonság.</p>
+          <PlayerPrefs account={account} onSaved={setAccount} onboarding back={back} />
+        </section>
+      )}
+      {data ? (
+        <>
+          <div className={s.lead2}>
+            <NextEvent r={upcoming[0]} today={today} />
+            <FourWeeks registrations={upcoming} today={today} />
+          </div>
+          <div className={s.split}>
+            <Registrations upcoming={upcoming.slice(1)} past={past} others={upcoming.length > 0} />
+            <Preorders list={data.preorders} />
+          </div>
+        </>
+      ) : <p className={s.error}>A jelentkezéseidet és az előrendeléseidet most nem sikerült betölteni. Frissítsd az oldalt.</p>}
     </>
   );
 }
 
+// Beállítások két oszlopban: balra a rész címe, leírása és a mostani állapota, jobbra a szerkesztő
+function SettingRow({ id, title, desc, aside, children, danger = false }) {
+  return (
+    <section className={`${s.setting} ${danger ? s.settingDanger : ''}`} aria-labelledby={id}>
+      <div className={s.settingLabel}>
+        <h2 id={id} className={s.h2}>{title}</h2>
+        {desc && <p className={s.muted}>{desc}</p>}
+        {aside}
+      </div>
+      <div className={s.panel}>{children}</div>
+    </section>
+  );
+}
+
+function PrefsAside({ prefs }) {
+  if (!prefs) return <p className={s.meta}>Még nem állítottad be.</p>;
+  const stores = (prefs.stores || []).map(id => STORE_LABELS[id]).filter(Boolean);
+  const topics = (prefs.topics || []).map(topicLabel).filter(Boolean);
+  const channels = [prefs.email && 'e-mailben', prefs.push && 'a telefonodon'].filter(Boolean);
+  return (
+    <dl className={s.facts}>
+      <div><dt>Boltok</dt><dd>{stores.length === 3 ? 'Mindegyik' : stores.join(', ') || '–'}</dd></div>
+      <div><dt>Játékok</dt><dd>{prefs.games?.length ? prefs.games.join(', ') : 'Mindegyik (az újak is)'}</dd></div>
+      <div><dt>Miről</dt><dd>{topics.join(', ') || '–'}</dd></div>
+      <div><dt>Hogyan</dt><dd className={channels.length ? s.on : ''}>{channels.length ? channels.join(' és ') : 'nem kérsz értesítést'}</dd></div>
+    </dl>
+  );
+}
+
+function NotificationsView({ account, setAccount }) {
+  return (
+    <>
+      <div className={s.titleRow}>
+        <div className={s.titleMain}>
+          <h1 className={s.h1}>Értesítések</h1>
+          <p className={s.lead}>Szólunk az új versenyekről és termékekről, de csak arról, ami érdekel.</p>
+        </div>
+      </div>
+      <SettingRow id="fiok-ert" title="Mi érdekel, és hogyan szóljunk" desc="Most ez van beállítva:" aside={<PrefsAside prefs={account.prefs} />}>
+        <PlayerPrefs key={JSON.stringify(account.prefs)} account={account} onSaved={setAccount} />
+      </SettingRow>
+    </>
+  );
+}
+
+const shownFallback = (account) => account.name || 'a jelentkezéskor megadott név';
+
 function Profile({ account, onSaved }) {
   const [values, setValues] = useState({ nick: account.nick, name: account.name });
   const [errors, setErrors] = useState({});
-  const [state, setState] = useState(''); // '' | busy | saved | error szöveg
+  const [state, setState] = useState('');
   const dirty = values.nick !== account.nick || values.name !== account.name;
   const save = async (e) => {
     e.preventDefault();
@@ -220,27 +397,29 @@ function Profile({ account, onSaved }) {
     }
   };
   const set = (f) => (e) => { setValues(v => ({ ...v, [f]: e.target.value })); if (state === 'saved') setState(''); };
+  const field = (id, key, label, hint, rest) => (
+    <div className={s.field}>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className={s.input} value={values[key]} onChange={set(key)} aria-invalid={errors[key] ? 'true' : undefined} aria-describedby={`${id}-sugo`} {...rest} />
+      <span id={`${id}-sugo`} className={errors[key] ? s.fieldError : s.meta}>{errors[key] || hint}</span>
+    </div>
+  );
   return (
-    <>
-    <dl className={s.facts}>
-      <div><dt>Felhasználónév</dt><dd>{account.nick || '–'}</dd></div>
-      <div><dt>Teljes név</dt><dd>{account.name || '–'}</dd></div>
-      <div><dt>E-mail</dt><dd data-fiok-email>{account.email || 'nincs'}</dd></div>
-    </dl>
-    <details className={s.edit}>
-    <summary>Szerkesztés</summary>
     <form className={s.form} onSubmit={save} noValidate data-fiok-adatok>
-      <Field id="fiok-nick" label="Felhasználónév" icon={ICONS.badge} hint="Ez jelenik meg nyilvánosan a jelentkezők között." value={values.nick} onChange={set('nick')} error={errors.nick} maxLength={24} autoComplete="nickname" autoCapitalize="none" />
-      <Field id="fiok-name" label="Teljes név" icon={ICONS.user} hint="Csak a szervezők látják." value={values.name} onChange={set('name')} error={errors.name} maxLength={120} autoComplete="name" />
-      <p className={s.small}>{account.email ? 'A visszaigazolásokat az e-mail-címedre küldjük.' : 'Nincs e-mail-címed: jelentkezéskor add meg.'}</p>
+      {field('fiok-nick', 'nick', 'Felhasználónév', '2–24 karakter: betű, szám, szóköz, pont, aláhúzás vagy kötőjel.', { maxLength: 24, autoComplete: 'nickname', autoCapitalize: 'none' })}
+      <p className={s.namePreview} aria-live="polite" data-nev-elonezet>Így látszol a jelentkezők között: <b>{values.nick.trim().replace(/\s+/g, ' ') || shownFallback(account)}</b></p>
+      {field('fiok-name', 'name', 'Teljes név', 'Csak a szervezők látják.', { maxLength: 120, autoComplete: 'name' })}
+      <div className={s.field}>
+        <span className={s.fieldLabel}>E-mail-cím</span>
+        <span className={s.readonly} data-fiok-email>{account.email || 'nincs'}</span>
+        <span className={s.meta}>{account.email ? 'Ide küldjük a visszaigazolásokat. A belépési módod adja, itt nem írható át.' : 'Nincs e-mail-címed: jelentkezéskor add meg.'}</span>
+      </div>
       {state && state !== 'busy' && state !== 'saved' && <p className={s.error} role="alert">{state}</p>}
-      <div className={s.actions}>
-        <button type="submit" className={s.primary} disabled={!dirty || state === 'busy'}>{state === 'busy' ? 'Mentés…' : 'Mentés'}</button>
+      <div className={s.formFoot}>
         {state === 'saved' && <span className={s.saved} role="status">Elmentve.</span>}
+        <button type="submit" className={s.primary} disabled={!dirty || state === 'busy'}>{state === 'busy' ? 'Mentés…' : 'Mentés'}</button>
       </div>
     </form>
-    </details>
-    </>
   );
 }
 
@@ -268,9 +447,9 @@ function Logins({ account, providers, onChange }) {
                 <span className={s.rowSub}>{info ? (p === 'google' ? info.email || info.name : info.nick || info.username) || 'Összekötve' : 'Nincs összekötve'}</span>
               </span>
               {info
-                ? linked.length > 1 && <button type="button" className={s.ghost} disabled={!!busy} onClick={() => unlink(p)}>{busy === p ? 'Leválasztás…' : 'Leválasztás'}</button>
+                ? linked.length > 1 && <button type="button" className={s.secondary} disabled={!!busy} onClick={() => unlink(p)}>{busy === p ? 'Leválasztás…' : 'Leválasztás'}</button>
                 : providers.includes(p) && (
-                  <a className={s.ghost} href={loginHref(p, '/fiok', { link: true })} data-osszekotes={p} aria-disabled={leaving ? 'true' : undefined} aria-busy={leaving === p ? 'true' : undefined} onClick={(e) => start(e, p)}>
+                  <a className={s.secondary} href={loginHref(p, '/fiok', { link: true })} data-osszekotes={p} aria-disabled={leaving ? 'true' : undefined} aria-busy={leaving === p ? 'true' : undefined} onClick={(e) => start(e, p)}>
                     {leaving === p ? 'Átirányítás…' : 'Összekötés'}
                   </a>
                 )}
@@ -279,174 +458,159 @@ function Logins({ account, providers, onChange }) {
         })}
       </ul>
       {msg && <p className={s.error} role="alert">{msg}</p>}
-      <p className={s.small}>Bármelyikkel beléphetsz ugyanebbe a fiókba.</p>
     </>
   );
 }
 
-function Danger({ account }) {
-  const [step, setStep] = useState(''); // '' | confirm | busy
+async function leave(action, setMsg) {
+  try { await post({ action }); window.location.href = action === 'DELETE' ? '/fiok?torolve=1' : '/fiok'; return true; } catch (err) { setMsg(err.message); return false; }
+}
+
+function Sessions() {
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const go = async (action) => {
-    setStep('busy'); setMsg('');
-    try { await post({ action }); window.location.href = action === 'DELETE' ? '/fiok?torolve=1' : '/fiok'; } catch (err) { setMsg(err.message); setStep(''); }
-  };
+  const go = async (action) => { setBusy(true); setMsg(''); if (!(await leave(action, setMsg))) setBusy(false); };
   return (
-    <div className={s.danger}>
+    <>
       <div className={s.actions}>
-        <button type="button" className={s.ghost} disabled={step === 'busy'} onClick={() => go('LOGOUT')} data-kilepes>Kilépés</button>
-        <button type="button" className={s.ghost} disabled={step === 'busy'} onClick={() => go('LOGOUT_ALL')}>Kilépés minden eszközről</button>
-        {step !== 'confirm' && <button type="button" className={s.ghostDanger} disabled={step === 'busy'} onClick={() => setStep('confirm')} data-fiok-torles>Fiók törlése</button>}
+        <button type="button" className={s.secondary} disabled={busy} onClick={() => go('LOGOUT')} data-kilepes-itt>Kilépés</button>
+        <button type="button" className={s.secondary} disabled={busy} onClick={() => go('LOGOUT_ALL')} data-kilepes-mind>Kilépés minden eszközről</button>
       </div>
+      {msg && <p className={s.error} role="alert">{msg}</p>}
+    </>
+  );
+}
+
+function DeleteAccount({ account }) {
+  const [step, setStep] = useState('');
+  const [msg, setMsg] = useState('');
+  const go = async () => { setStep('busy'); setMsg(''); if (!(await leave('DELETE', setMsg))) setStep(''); };
+  return (
+    <>
+      {step !== 'confirm' && <div className={s.actions}><button type="button" className={s.ghostDanger} disabled={step === 'busy'} onClick={() => setStep('confirm')} data-fiok-torles>Fiók törlése</button></div>}
       {step === 'confirm' && (
         <div className={s.confirm} role="alertdialog" aria-labelledby="torles-cim">
           <p id="torles-cim" className={s.p}><b>Biztosan törlöd a fiókodat{account.nick ? ` (${account.nick})` : ''}?</b></p>
-          <p className={s.small}>A fiók azonnal törlődik. A leadott jelentkezéseid és előrendeléseid megmaradnak, a levélben kapott linkkel lemondhatod őket.</p>
+          <p className={s.muted}>Ez nem vonható vissza.</p>
           <div className={s.actions}>
-            <button type="button" className={s.dangerBtn} onClick={() => go('DELETE')} data-torles-igen>Igen, törlöm</button>
-            <button type="button" className={s.ghost} onClick={() => setStep('')}>Mégse</button>
+            <button type="button" className={s.dangerBtn} onClick={go} data-torles-igen>Igen, törlöm</button>
+            <button type="button" className={s.secondary} onClick={() => setStep('')}>Mégse</button>
           </div>
         </div>
       )}
       {msg && <p className={s.error} role="alert">{msg}</p>}
-    </div>
+    </>
   );
 }
 
-// A fejléc sora: a legfontosabb tudnivaló (átvehető előrendelés, különben a következő esemény)
-function headline(data) {
-  if (!data) return '';
-  const ready = data.preorders.filter(o => o.status === 'megerkezett');
-  if (ready.length) return ready.length === 1 ? `Átveheted: ${ready[0].name}${ready[0].pickupStore ? `, ${ready[0].pickupStore}` : ''}.` : `${ready.length} előrendelésed megérkezett, átveheted őket.`;
-  const next = data.registrations.find(r => r.upcoming);
-  if (!next) return '';
-  const d = dateParts(next.date);
-  return `Következő: ${d ? `${d.weekday} ${d.time}` : formatDate(next.date)}${next.store ? `, ${next.store}` : ''}.`;
+function AccountView({ account, providers, setAccount }) {
+  const created = validDate(account.createdAt);
+  return (
+    <>
+      <div className={s.titleRow}>
+        <div className={s.titleMain}>
+          <h1 className={s.h1}>Fiók és belépés</h1>
+          <p className={s.lead}>{created ? `A fiókod ${created.toLocaleDateString('hu-HU', { timeZone: TZ, year: 'numeric', month: 'long', day: 'numeric' })} óta van meg.` : 'Az adataid és a belépési módjaid.'}</p>
+        </div>
+      </div>
+      <SettingRow id="fiok-adat" title="Adataid" desc="A felhasználóneved minden jelentkezésednél ugyanígy jelenik meg a naptárban.">
+        <Profile account={account} onSaved={setAccount} />
+      </SettingRow>
+      <SettingRow id="fiok-mod" title="Belépési módok" desc="Bármelyikkel beléphetsz ugyanebbe a fiókba. Legalább egynek maradnia kell.">
+        <Logins account={account} providers={providers} onChange={setAccount} />
+      </SettingRow>
+      <SettingRow id="fiok-kilep" title="Kilépés" desc="Ha egy közös gépen vagy idegen telefonon léptél be, lépj ki minden eszközről.">
+        <Sessions />
+      </SettingRow>
+      <SettingRow id="fiok-torles-cim" title="Fiók törlése" danger
+        desc="A fiók azonnal törlődik. A leadott jelentkezéseid és előrendeléseid megmaradnak, a levélben kapott linkkel lemondhatod őket."
+        aside={<p className={s.meta}><a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelési tájékoztató</a></p>}>
+        <DeleteAccount account={account} />
+      </SettingRow>
+    </>
+  );
 }
 
-function Stats({ data }) {
-  const up = data.registrations.filter(r => r.upcoming);
-  const active = data.preorders.filter(o => o.status !== 'atveve');
-  const ready = data.preorders.filter(o => o.status === 'megerkezett').length;
-  const items = [
-    ['Esemény', up.filter(r => !r.queue && !r.pending).length, ''],
-    ['Várólista', up.filter(r => r.queue).length, ''],
-    ['Előrendelés', active.length, ready ? `${ready} átvehető` : ''],
-  ];
+function SideLogout() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
   return (
-    <dl className={s.stats} data-fiok-szamok>
-      {items.map(([label, n, note]) => (
-        <div key={label} className={note ? s.statHot : ''}>
-          <dt>{label}</dt>
-          <dd><b>{n}</b>{note && <small>{note}</small>}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <button type="button" className={s.navItem} disabled={busy} onClick={async () => { setBusy(true); setMsg(''); if (!(await leave('LOGOUT', setMsg))) setBusy(false); }} data-kilepes>{busy ? 'Kilépés…' : 'Kilépés'}</button>
+      {msg && <p className={s.fieldError} role="alert">{msg}</p>}
+    </>
   );
 }
 
 export default function PlayerAccountPage({ account: initial, providers = [], data, error = '', back = '', notice = '' }) {
   const [account, setAccount] = useState(initial);
-  const signedIn = !!account;
-  if (!signedIn) {
+  const [today] = useState(() => dayKey(Date.now()));
+  const view = useView(isProviderNotice(notice) ? 'fiok' : 'attekintes');
+  if (!account) {
     return (
       <main className={s.page}>
-        <div className={s.wrap}>
-          <header className={s.head}>
-            <h1 className={s.title}>Belépés</h1>
-            <p className={s.sub}>Google- vagy Discord-fiókkal.</p>
+        <div className={s.signinWrap}>
+          <header className={s.signinHead}>
+            <h1 className={s.signinTitle}>Belépés</h1>
+            <p className={s.muted}>Google- vagy Discord-fiókkal.</p>
           </header>
           <SignedOut providers={providers} error={error} back={back} notice={notice} />
-          <BackNav />
+          <nav className={s.back} aria-label="Tovább">
+            <Link href="/naptar">‹ Naptár</Link>
+            <Link href="/elorendeles">Előrendelés</Link>
+            <Link href="/">Főoldal</Link>
+          </nav>
         </div>
       </main>
     );
   }
-  const upcoming = data ? data.registrations.filter(r => r.upcoming) : [];
-  const past = data ? data.registrations.filter(r => !r.upcoming) : [];
-  const via = Object.keys(account.providers || {}).map(p => LABEL[p]).join(' és ');
   const shownName = account.nick || account.name || 'Játékos';
+  const nav = VIEWS.map(([id, label]) => (
+    <a key={id} href={`#${id}`} className={s.navItem} aria-current={view === id ? 'page' : undefined} data-nezet={id}>{label}</a>
+  ));
   return (
-    <main className={s.page}>
-      <div className={`${s.wrap} ${s.wide}`}>
-        <header className={s.profile}>
+    <div className={s.app}>
+      <header className={s.top}>
+        <Link className={s.brand} href="/">Tavern</Link>
+        <span className={s.crumb}>Fiókom</span>
+        <span className={s.grow} />
+        <nav className={s.topLinks} aria-label="Tavern">
+          <Link href="/naptar">Naptár</Link>
+          <Link href="/elorendeles">Előrendelés</Link>
+          <Link href="/">Főoldal</Link>
+        </nav>
+        <span className={s.who}>
           <span className={s.monogram} aria-hidden="true">{shownName.trim().charAt(0).toUpperCase()}</span>
-          <div className={s.profileMain}>
-            <h1 className={s.hello}>Szia, {shownName}!</h1>
-            <p className={s.lead} data-fiok-fo>{headline(data) || (via ? `Belépve ${via}-fiókkal.` : '')}</p>
-          </div>
-          {data && <Stats data={data} />}
-        </header>
-
-        {notice && <p className={s.notice} role="status" data-fiok-uzenet>{notice === 'new' ? 'Kész a fiókod!' : `A ${LABEL[notice]}-fiókodat összekötöttük: mostantól azzal is beléphetsz.`}</p>}
+          <span className={s.whoName}>{shownName}</span>
+        </span>
+      </header>
+      <aside className={s.side}>
+        <nav className={s.nav} aria-label="Fiókom">{nav}</nav>
+        <div className={s.sideFoot}>
+          <SideLogout />
+          <a className={s.navItem} href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelés</a>
+        </div>
+      </aside>
+      <main className={s.main}>
+        {notice && notice !== 'deleted' && <p className={s.notice} role="status" data-fiok-uzenet>{notice === 'new' ? 'Kész a fiókod!' : `A ${LABEL[notice]}-fiókodat összekötöttük: mostantól azzal is beléphetsz.`}</p>}
         {error && <p className={s.error} role="alert" data-fiok-hiba>{error}</p>}
         {!account.email && (
           <p className={s.hint} role="note" data-fiok-nincs-email>
             Nincs megerősített e-mail-címed, ezért e-mailes értesítést nem kaphatsz. Erősítsd meg a címed a Discordban, és lépj be újra, vagy köss be Google-fiókot.
           </p>
         )}
-        {/* az első belépés után: mi érdekli, és hogyan értesítsünk (lib/playerPrefs.js) */}
-        {!account.prefs && (
-          <section className={`${s.card} ${s.first}`} aria-labelledby="fiok-elso" data-fiok-elso>
-            <h2 id="fiok-elso" className={s.h2}>Mi érdekel?</h2>
-            <p className={s.p}>Jelöld be, és szólunk, ha van újdonság.</p>
-            <PlayerPrefs account={account} onSaved={setAccount} onboarding back={back} />
-          </section>
-        )}
-        {back && account.prefs && <p className={s.small}><a href={back} data-vissza>‹ Vissza oda, ahol jártál</a></p>}
-
-        <div className={s.grid}>
-          <div className={s.col}>
-            {data ? <NextEvent r={upcoming[0]} /> : <p className={s.error}>A jelentkezéseidet most nem sikerült betölteni.</p>}
-            {data && (
-              <section className={s.card} aria-labelledby="fiok-jel">
-                <h2 id="fiok-jel" className={s.h2}>Jelentkezéseid</h2>
-                <Registrations upcoming={upcoming.slice(1)} past={past} />
-              </section>
-            )}
-            <section className={s.card} aria-labelledby="fiok-elo">
-              <div className={s.cardHead}>
-                <h2 id="fiok-elo" className={s.h2}>Előrendeléseid</h2>
-                <a className={s.headLink} href="/elorendeles">Új előrendelés ›</a>
-              </div>
-              {data ? <Preorders list={data.preorders} /> : <p className={s.error}>Az előrendeléseidet most nem sikerült betölteni.</p>}
-            </section>
-          </div>
-
-          <aside className={s.col} aria-label="Beállítások">
-            {account.prefs && (
-              <section className={`${s.card} ${s.side}`} aria-labelledby="fiok-ert">
-                <h2 id="fiok-ert" className={s.h3}>Értesítések</h2>
-                <PrefsSummary account={account} onSaved={setAccount} />
-              </section>
-            )}
-            <section className={`${s.card} ${s.side}`} aria-labelledby="fiok-adat">
-              <h2 id="fiok-adat" className={s.h3}>Adataid</h2>
-              <Profile account={account} onSaved={setAccount} />
-            </section>
-            <section className={`${s.card} ${s.side}`} aria-labelledby="fiok-mod">
-              <h2 id="fiok-mod" className={s.h3}>Belépési módok</h2>
-              <Logins account={account} providers={providers} onChange={setAccount} />
-            </section>
-            <section className={`${s.card} ${s.side}`} aria-labelledby="fiok-kezeles">
-              <h2 id="fiok-kezeles" className={s.h3}>Fiók</h2>
-              <Danger account={account} />
-              <p className={s.small}><a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelési tájékoztató</a></p>
-            </section>
-          </aside>
-        </div>
-        <BackNav />
-      </div>
-    </main>
+        {back && account.prefs && <p className={s.meta}><a href={back} data-vissza>‹ Vissza oda, ahol jártál</a></p>}
+        {view === 'attekintes' && <Overview account={account} data={data} setAccount={setAccount} back={back} today={today} />}
+        {view === 'ertesitesek' && <NotificationsView account={account} setAccount={setAccount} />}
+        {view === 'fiok' && <AccountView account={account} providers={providers} setAccount={setAccount} />}
+        <nav className={s.back} aria-label="Tovább">
+          <Link href="/naptar">‹ Naptár</Link>
+          <Link href="/elorendeles">Előrendelés</Link>
+          <Link href="/">Főoldal</Link>
+        </nav>
+      </main>
+    </div>
   );
 }
 
-function BackNav() {
-  return (
-    <nav className={s.back} aria-label="Tovább">
-      <Link href="/naptar">‹ Naptár</Link>
-      <Link href="/elorendeles">Előrendelés</Link>
-      <Link href="/">Főoldal</Link>
-    </nav>
-  );
-}
+function isProviderNotice(notice) { return notice === 'google' || notice === 'discord'; }

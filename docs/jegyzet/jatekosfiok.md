@@ -147,3 +147,23 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - Gépen táblázat, telefonon kártyák.
 - Navigáció: gyors gomb (telefonon „Játékosfiók”), oldalsáv, Továbbiak › Események. Újdonságok-bejegyzés nem kell, mert csak a 2. szint birtokosait érinti.
 - Teszt: `lib/playerAccountsAdmin.test.mjs`, `tests/e2e/admin-jatekosfiokok.mjs` (a `run.mjs` első körében).
+- **A tulajdonos szerkesztheti a játékos adatait (2026-12-08, a felhasználó kérése):**
+  - Mi írható: becenév, teljes név, e-mail-cím (a részletek panel „Szerkesztés” gombja, csak a tulajdonosnál: `canEdit`).
+  - A „Mentés” után jelszót kér. Csak helyes tulajdonosi jelszóval megy át minden változtatás, egyetlen `updateOne`-nal; hibás jelszónál semmi nem változik.
+  - Korlát: 10 próbálkozás 15 percenként. Napló: `Adatok módosítva: <címke> – <mezők>`.
+  - E-mail-cserénél az e-mailes értesítés kikapcsol, a `mailToken` és az `emailConsentAt` törlődik (a hozzájárulás a régi címre szólt). Másik fiók címe nem adható meg (409).
+  - A jelszóablak `zIndex` 1100: a részletek panele (Drawer) fölött kell nyílnia, különben a panel takarója elkapja a kattintást (a felhasználó jelezte, javítva).
+  - Az üres játéklista azt jelenti: minden játék („Mindegyik (az újak is)”).
+
+## A Fiókom oldal elrendezése (2026-12-08, a felhasználó kérése: „gépen nagyon lineáris”)
+- A taste skill app-szabályai szerint készült (true-black-flat stílus, Tavern-színekkel). A UI UX Pro Max skill nincs telepítve, ezért az nem futott.
+- **Nézetek** (`components/PlayerAccountPage.jsx`), a cím `#` részében (vissza gomb, könyvjelző):
+  - Áttekintés: elöl a következő esemény (hány nap múlva) és „A következő négy hét” mini naptár. A jelentkezések napján pont jelöli a játék színével, várólistán üres karika, és a nap az eseményre visz. Alatta két oszlopban a többi jelentkezés és az előrendelések.
+  - Értesítések (`#ertesitesek`).
+  - Fiók és belépés (`#fiok`): adatok, belépési módok, kilépés, végül a fiók törlése.
+  - Összekötés után (`?osszekotve=`) magától a Fiók nézet nyílik.
+- **Keret:** fent 56 px-es sáv (Tavern, Fiókom, Naptár / Előrendelés / Főoldal, a játékos neve). Gépen bal oldali menü (Kilépés és Adatkezelés alul). 980 px alatt a menü fülekké válik a sáv alatt.
+- **Színek:** meleg, majdnem fekete alap (#0e0d0c), a kártyák egy tónussal világosabbak, keret és árnyék nélkül. Az arany csak az adatokon van, a fő gomb fehér, fekete szöveggel. Ugyanez a `PlayerPrefs.module.css`-ben is: a kiválasztott gomb fehér.
+- **A felhasználónév mező alatt élő előnézet:** „Így látszol a jelentkezők között”.
+- Az e-mail-cím itt nem írható át (a belépési mód adja); a tulajdonos az adminban átírhatja.
+- Teszt: `tests/e2e/jatekosfiok.mjs` (nézetváltás, négy hét, név előnézete, vissza gomb).
