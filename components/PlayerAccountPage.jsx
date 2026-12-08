@@ -5,6 +5,7 @@ import { LoginButtons, GoogleIcon, DiscordIcon, loginHref, useOAuthStart } from 
 import PlayerPrefs from '@/components/PlayerPrefs';
 import { getGameConfig } from '@/lib/gameConfig';
 import { topicLabel } from '@/lib/playerPrefs';
+import { markFromAccount } from '@/lib/fromAccount';
 import s from './PlayerAccountPage.module.css';
 
 // A játékos fiókja (/fiok, app/(naptar)/fiok/page.jsx). Belépés nélkül a belépés gombjai. Belépve (2026-12-08, a felhasználó
@@ -66,6 +67,20 @@ function useView(initial) {
     return () => window.removeEventListener('hashchange', read);
   }, [initial]);
   return view;
+}
+
+// a naptárba vezető linkekre kattintva megjegyezzük, honnan jött (a naptár „Vissza a fiókomba” gombja: lib/fromAccount.js)
+function useMarkCalendarLinks(view) {
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin === window.location.origin && url.pathname.startsWith('/naptar')) markFromAccount(view);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [view]);
 }
 
 function SignedOut({ providers, error, back, notice }) {
@@ -546,6 +561,7 @@ export default function PlayerAccountPage({ account: initial, providers = [], da
   const [account, setAccount] = useState(initial);
   const [today] = useState(() => dayKey(Date.now()));
   const view = useView(isProviderNotice(notice) ? 'fiok' : 'attekintes');
+  useMarkCalendarLinks(account ? view : '');
   if (!account) {
     return (
       <main className={s.page}>

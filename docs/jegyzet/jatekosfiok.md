@@ -167,3 +167,4 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - **A felhasználónév mező alatt élő előnézet:** „Így látszol a jelentkezők között”.
 - Az e-mail-cím itt nem írható át (a belépési mód adja); a tulajdonos az adminban átírhatja.
 - Teszt: `tests/e2e/jatekosfiok.mjs` (nézetváltás, négy hét, név előnézete, vissza gomb).
+- **Vissza a fiókomba (2026-12-08, a felhasználó kérése):** ha a játékos a Fiókom oldalról kattint a naptárba (bármelyik `/naptar` link, az alkalmazás alsó sávja is), a naptár fejléce fölött fehér „‹ Vissza a fiókomba” gomb jelenik meg. Oda visz vissza, ahonnan jött (a nézet `#`-ével). `lib/fromAccount.js`: sessionStorage, két óráig, kattintásra törlődik; beágyazott naptárban és belépés nélkül nincs. A naptár fejlécének „Fiókom” gombja ettől függetlenül mindig ott van.

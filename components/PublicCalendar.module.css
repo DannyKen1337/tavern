@@ -18,6 +18,11 @@
 
 /* Fejléc: a bolt neve */
 .head { display: flex; flex-direction: column; gap: 4px; }
+.backToAccount { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 6px; padding: 0 18px 0 14px; border-radius: 999px; background: #ffffff; color: #0e0d0c; font-size: 15px; font-weight: 800; text-decoration: none; transition: background-color 160ms ease, transform 160ms ease; }
+.backToAccount span { font-size: 20px; line-height: 1; }
+.backToAccount:hover { background: #e6e1d8; color: #0e0d0c; }
+.backToAccount:active { transform: scale(0.97); }
+.backToAccount:focus-visible { outline: 3px solid #e5b15d; outline-offset: 2px; }
 .headRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .headLinks { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .leagues { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(229, 177, 93, 0.55); border-radius: 999px; color: #e5b15d; font-size: 15px; font-weight: 700; text-decoration: none; transition: background-color 160ms ease, border-color 160ms ease; }

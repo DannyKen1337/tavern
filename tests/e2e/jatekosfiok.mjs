@@ -152,6 +152,15 @@ try {
   await p.goBack();
   await p.waitForSelector('[data-fiok-ertesitesek=""]', { timeout: 10000 });
   ok(true, 'a böngésző Vissza gombja az előző nézetre visz');
+  await p.click('header nav[aria-label="Tavern"] a[href="/naptar"]');
+  await p.waitForSelector('[data-vissza-fiokba]', { timeout: 60000 });
+  ok(new URL(p.url()).pathname === '/naptar', 'a Fiókomból a naptárba lépve ott a „Vissza a fiókomba” gomb');
+  await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-vissza-fiokba]')]);
+  await p.waitForSelector('[data-fiok-ertesitesek=""]', { timeout: 10000 });
+  ok(new URL(p.url()).pathname === '/fiok' && new URL(p.url()).hash === '#ertesitesek', 'a gomb oda visz vissza, ahonnan jött (Értesítések nézet)');
+  await p.goto(`${BASE}/naptar`, { waitUntil: 'networkidle2' });
+  await p.waitForSelector('[data-fiok-fejlec]', { timeout: 60000 });
+  ok(!(await p.$('[data-vissza-fiokba]')), 'közvetlenül megnyitott naptárban nincs „Vissza a fiókomba” gomb');
   await p.goto(`${BASE}${row.cancel}`, { waitUntil: 'networkidle2' });
   ok(!!(await p.$('[data-fiok-link]')), 'a leiratkozó oldalon „Vissza a fiókodba” link');
 
