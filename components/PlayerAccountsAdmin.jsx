@@ -350,6 +350,7 @@ export default function PlayerAccountsAdmin() {
         onCancel={closePassword}
         onOk={() => acc && saveWithPassword(acc)}
         confirmLoading={saving}
+        zIndex={1100}
         okText="Megerősítés és mentés"
         cancelText="Mégse"
         closeIcon={<CloseOutlined style={{ color: '#E5B15D' }} />}

@@ -145,15 +145,17 @@ try {
   await p.click('[data-jatekosfiok-mentes]');
   await p.waitForSelector('[data-jelszo-urlap] input[type="password"]', { visible: true, timeout: 10000 });
   ok((await db.collection('player_accounts').findOne({ _id: C })).nick === 'Anna', 'a Mentés után jelszót kér, addig semmi nem változik');
+  await wait(500);
+  ok(await p.$eval('[data-jelszo-urlap] input[type="password"]', i => { const r = i.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el === i || !!el?.closest('[data-jelszo-urlap]'); }) && await p.$eval('.ant-modal-footer .ant-btn-primary', btn => { const r = btn.getBoundingClientRect(); return btn.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), 'a jelszóablak a részletek panele fölött van (a mező és a gomb kattintható)');
   await p.type('[data-jelszo-urlap] input[type="password"]', 'rossz-jelszo');
   await p.keyboard.press('Enter');
   await p.waitForFunction(() => /Hibás jelszó/.test(document.querySelector('[data-jelszo-urlap]')?.innerText || ''), { timeout: 15000 }).catch(() => {});
   ok(/Hibás jelszó/.test(await p.$eval('[data-jelszo-urlap]', el => el.innerText)) && (await db.collection('player_accounts').findOne({ _id: C })).nick === 'Anna', 'hibás jelszó: az ablakban hibaüzenet, a fiók nem változik');
   await p.screenshot({ path: `${SHOTS}jatekosfiokok-jelszo.jpg`, quality: 60 });
   await p.type('[data-jelszo-urlap] input[type="password"]', 'Tulaj-Jelszo-123');
-  await p.keyboard.press('Enter');
-  await p.waitForFunction(() => !document.querySelector('[data-jatekosfiok-urlap]') && document.querySelector('[data-jatekosfiok-reszlet]')?.innerText.includes('Anna Admin'), { timeout: 15000 }).catch(() => {});
-  ok((await db.collection('player_accounts').findOne({ _id: C })).nick === 'Anna Admin' && /Anna Admin/.test(await p.$eval('[data-jatekosfiok-reszlet]', el => el.innerText)), 'helyes jelszóval elmentődik, a részletek frissülnek');
+  await p.click('.ant-modal-footer .ant-btn-primary');
+  await p.waitForFunction(() => !document.querySelector('[data-jelszo-urlap]')?.closest('.ant-modal-wrap')?.offsetParent && !document.querySelector('[data-jatekosfiok-urlap]') && document.querySelector('[data-jatekosfiok-reszlet]')?.innerText.includes('Anna Admin'), { timeout: 15000 }).catch(() => {});
+  ok((await db.collection('player_accounts').findOne({ _id: C })).nick === 'Anna Admin' && /Anna Admin/.test(await p.$eval('[data-jatekosfiok-reszlet]', el => el.innerText)), 'helyes jelszóval, a gombra kattintva elmentődik, az ablak bezárul, a részletek frissülnek');
   await db.collection('player_accounts').updateOne({ _id: C }, { $set: { nick: 'Anna' } });
 
   const ph = await page(b, tok.l2, 402, 874);
