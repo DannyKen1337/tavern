@@ -102,6 +102,19 @@ try {
   await p.waitForFunction(() => document.querySelector('[role="dialog"]:not([hidden]) iframe')?.style.opacity === '1', { timeout: 30000 }).catch(() => {});
   ok(await p.evaluate(() => document.querySelector('[role="dialog"]:not([hidden]) iframe')?.style.opacity === '1'), 'utána megjelenik a naptár');
 
+  // gyors dupla Esc: az ablak bezárul, de a látogató a főoldalon marad (nem lép vissza az előző oldalra)
+  const esc = await page(b, null);
+  await esc.goto(`${BASE}/hirek`, { waitUntil: 'networkidle2' });
+  await esc.goto(`${BASE}/`, { waitUntil: 'networkidle2' });
+  await esc.click('[data-teljes-naptar]');
+  await wait(700);
+  await esc.keyboard.press('Escape');
+  await wait(150);
+  await esc.keyboard.press('Escape');
+  await wait(1500);
+  ok(new URL(esc.url()).pathname === '/' && await esc.evaluate(() => !document.querySelector('[role="dialog"]:not([hidden]) iframe')), `dupla Esc után bezárul a naptár, és a főoldal marad (${new URL(esc.url()).pathname})`);
+  await esc.close();
+
   // telefon
   const ph = await page(b, null, 402, 874);
   await ph.goto(`${BASE}/`, { waitUntil: 'networkidle2' });

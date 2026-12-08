@@ -9,6 +9,7 @@
 import { openDb, token, page, ok, wait, browser, BASE } from './lib.mjs';
 
 const PER_PAGE = 45;
+const T0 = Date.now();
 export const { client, db } = await openDb();
 const pad = (n) => String(n).padStart(2, '0');
 const day = (o) => { const d = new Date(); d.setDate(d.getDate() + o); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -134,7 +135,7 @@ export async function clickAll(br, cookie, paths, label, w = 1280, h = 900) {
       n++; clicks++;
       p.errs.length = 0; newTabs.length = 0;
       lastClick = `${path} › ${next.text || next.sig}`;
-      if (process.env.GOMB_NAPLO) console.log('  kattint:', lastClick);
+      if (process.env.GOMB_NAPLO) console.log(`  ${Math.round((Date.now() - T0) / 1000)} mp kattint:`, lastClick);
       const before = p.url();
       const expected = next.href && !next.href.startsWith('#') ? new URL(next.href, before).href : null;
       try {

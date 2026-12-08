@@ -30,6 +30,7 @@ export default function Overlays({ stores, sign, routeLabel }) {
   const closeBtn = useRef({ cal: null, map: null, table: null });
   const setters = useRef({ cal: setCal, map: setMap, table: setTable }).current;
   const openedAt = useRef({});
+  const closing = useRef({}); // épp bezáródó ablakok: egy ablak csak egyszer lép vissza az előzményekben (dupla Esc / dupla kattintás)
   const booked = useRef(null); // a beágyazott asztalfoglalás sikeres kérése ({ store, date, from, people })
   const [mood, setMood] = useState(0); // melyik hangulatszöveg látszik a töltőképernyőn (nyitásonként a következő)
   // A betöltött ablak csak a töltőképernyő legkisebb ideje után jelenik meg
@@ -39,6 +40,7 @@ export default function Overlays({ stores, sign, routeLabel }) {
 
   const open = useCallback((kind, value) => {
     lastFocus.current = document.activeElement;
+    closing.current[kind] = false;
     setReady(r => ({ ...r, [kind]: false }));
     openedAt.current[kind] = Date.now();
     if (kind !== 'map') setMood(m => (m + 1) % MOODS.length);
@@ -51,9 +53,13 @@ export default function Overlays({ stores, sign, routeLabel }) {
   }, [setters]);
 
   const close = useCallback((kind, fromHistory = false) => {
+    if (closing.current[kind]) return;
+    closing.current[kind] = true;
     const set = setters[kind];
     set(v => (v && v.phase !== 'closing' ? { ...v, phase: 'closing' } : v));
     setTimeout(() => {
+      if (!closing.current[kind]) return;
+      closing.current[kind] = false;
       set(null); lock(false); lastFocus.current?.focus?.();
       // sikeres asztalfoglalás után: a foglalás blokkjában felbillen a „FOGLALT” tábla (BookingTent)
       if (kind === 'table' && booked.current) { window.dispatchEvent(new CustomEvent('tavern:foglalva', { detail: booked.current })); booked.current = null; }
