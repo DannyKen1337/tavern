@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Drawer, Empty, Grid, Input, Modal, Segmented, Table, Tag, message } from 'antd';
-import { SearchOutlined, CloseOutlined, LogoutOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
+import { Button, Drawer, Empty, Form, Grid, Input, Modal, Segmented, Table, Tag, message } from 'antd';
+import { SearchOutlined, CloseOutlined, LogoutOutlined, DeleteOutlined, EyeOutlined, EditOutlined, LockOutlined } from '@ant-design/icons';
 import { STORE_NAMES } from '@/lib/permissions';
 import { topicLabel } from '@/lib/playerPrefs';
 import { filterAccounts } from '@/lib/playerAccountFilter';
@@ -51,22 +51,28 @@ function Facts({ items }) {
   );
 }
 
-function Section({ title, children }) {
+function Section({ title, action, children }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="m-0" style={{ color: '#E5B15D', fontFamily: 'Georgia, serif', fontSize: 16 }}>{title}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="m-0" style={{ color: '#E5B15D', fontFamily: 'Georgia, serif', fontSize: 16 }}>{title}</h3>
+        {action}
+      </div>
       {children}
     </section>
   );
 }
+
+const EDITABLE = ['nick', 'name', 'email'];
+const changedKeys = (values, acc) => EDITABLE.filter(k => String(values[k] ?? '').trim() !== String(acc[k] ?? ''));
 
 function Prefs({ prefs }) {
   if (!prefs) return <p className="m-0" style={muted}>Még nem állította be.</p>;
   const list = (arr, label) => (arr.length ? arr.map(label).join(', ') : 'nincs kiválasztva');
   return (
     <Facts items={[
-      ['Boltok', list(prefs.stores, (id) => STORE_NAMES[id] || id)],
-      ['Játékok', list(prefs.games, (g) => g)],
+      ['Boltok', prefs.stores.length === Object.keys(STORE_NAMES).length ? 'Mindegyik' : list(prefs.stores, (id) => STORE_NAMES[id] || id)],
+      ['Játékok', prefs.games.length ? prefs.games.join(', ') : 'Mindegyik (az újak is)'],
       ['Témák', list(prefs.topics, (t) => topicLabel(t) || t)],
       ['E-mail', prefs.email ? 'Kér értesítést' : 'Nem kér'],
       ['Telefon', prefs.push ? 'Kér értesítést' : 'Nem kér'],
@@ -125,6 +131,11 @@ export default function PlayerAccountsAdmin() {
   const [openId, setOpenId] = useState(null);
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form] = Form.useForm();
+  const [pwForm] = Form.useForm();
 
   const load = useCallback(async () => {
     try {
@@ -138,9 +149,9 @@ export default function PlayerAccountsAdmin() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
-  const openDetail = useCallback(async (id) => {
+  const openDetail = useCallback(async (id, { keep = false } = {}) => {
     setOpenId(id);
-    setDetail(null);
+    if (!keep) { setDetail(null); setEditing(false); }
     try {
       const res = await fetch(`/api/admin-player-accounts?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
@@ -164,6 +175,37 @@ export default function PlayerAccountsAdmin() {
       }
       load();
     } catch { api.error('Hálózati hiba.'); } finally { setBusy(''); }
+  };
+
+  const closePassword = () => { setPwOpen(false); pwForm.resetFields(); };
+  const askPassword = async (acc) => {
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
+    if (!changedKeys(values, acc).length) { api.info('Nem változtattál semmit.'); return; }
+    pwForm.resetFields();
+    setPwOpen(true);
+  };
+  const saveWithPassword = async (acc) => {
+    const pw = await pwForm.validateFields().catch(() => null);
+    if (!pw) return;
+    setSaving(true);
+    try {
+      const changes = Object.fromEntries(EDITABLE.map(k => [k, form.getFieldValue(k) ?? '']));
+      const res = await fetch('/api/admin-player-accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'UPDATE', id: acc.id, changes, password: pw.password }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (json.field === 'password') { pwForm.setFields([{ name: 'password', value: '', errors: [json.error || 'Hibás jelszó.'] }]); return; }
+        closePassword();
+        if (json.field) form.setFields([{ name: json.field, errors: [json.error] }]);
+        else api.error(json.error || 'Nem sikerült menteni.');
+        return;
+      }
+      closePassword();
+      setEditing(false);
+      api.success('Elmentve.');
+      openDetail(acc.id, { keep: true });
+      load();
+    } catch { api.error('Hálózati hiba.'); } finally { setSaving(false); }
   };
 
   const confirmLogout = (row) => modal.confirm({
@@ -250,15 +292,35 @@ export default function PlayerAccountsAdmin() {
         {!detail ? <p style={{ color: '#baaaac' }}>Betöltés...</p> : (
           <div className="flex flex-col gap-6" data-jatekosfiok-reszlet>
             {!acc.email && <div><NoEmail /><p className="mt-2 mb-0" style={muted}>E-mailes értesítést nem kaphat, amíg nem erősíti meg a címét a Discordban, vagy nem köt be Google-fiókot.</p></div>}
-            <Section title="Adatok">
-              <Facts items={[
-                ['Becenév', acc.nick || '—'],
-                ['Teljes név', acc.name || '—'],
-                ['E-mail', acc.email || '—'],
-                ['Létrehozva', fmt(acc.createdAt)],
-                ['Utoljára belépett', fmt(acc.lastLoginAt)],
-                acc.emailConsentAt && ['E-mailt kért', fmt(acc.emailConsentAt)],
-              ]} />
+            <Section title="Adatok" action={detail.canEdit && !editing && <Button size="small" icon={<EditOutlined />} style={{ ...sideBtn, color: '#E5B15D' }} onClick={() => setEditing(true)} data-jatekosfiok-szerkesztes>Szerkesztés</Button>}>
+              {editing ? (
+                <Form form={form} key={acc.id} layout="vertical" requiredMark={false} initialValues={{ nick: acc.nick, name: acc.name, email: acc.email }} data-jatekosfiok-urlap
+                  onValuesChange={(changed) => form.setFields(Object.keys(changed).map(name => ({ name, errors: [] })))}>
+                  <Form.Item name="nick" label="Becenév" extra="Ez látszik a jelentkezéseknél. Üresen is hagyható.">
+                    <Input maxLength={24} />
+                  </Form.Item>
+                  <Form.Item name="name" label="Teljes név">
+                    <Input maxLength={120} />
+                  </Form.Item>
+                  <Form.Item name="email" label="E-mail-cím" rules={[{ type: 'email', message: 'Ez nem érvényes e-mail-cím.' }]}
+                    extra="Ha megváltoztatod, a játékos e-mailes értesítése kikapcsol, mert a hozzájárulása a régi címre szólt. Az ezzel a címmel leadott jelentkezések és előrendelések is a fiókjához kerülnek.">
+                    <Input type="email" maxLength={254} />
+                  </Form.Item>
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => setEditing(false)}>Mégse</Button>
+                    <Button type="primary" style={{ color: '#000', fontWeight: 'bold' }} onClick={() => askPassword(acc)} data-jatekosfiok-mentes>Mentés</Button>
+                  </div>
+                </Form>
+              ) : (
+                <Facts items={[
+                  ['Becenév', acc.nick || '—'],
+                  ['Teljes név', acc.name || '—'],
+                  ['E-mail', acc.email || '—'],
+                  ['Létrehozva', fmt(acc.createdAt)],
+                  ['Utoljára belépett', fmt(acc.lastLoginAt)],
+                  acc.emailConsentAt && ['E-mailt kért', fmt(acc.emailConsentAt)],
+                ]} />
+              )}
             </Section>
             <Section title="Belépési módok">
               <Facts items={[
@@ -282,6 +344,25 @@ export default function PlayerAccountsAdmin() {
           </div>
         )}
       </Drawer>
+
+      <Modal
+        open={pwOpen}
+        onCancel={closePassword}
+        onOk={() => acc && saveWithPassword(acc)}
+        confirmLoading={saving}
+        okText="Megerősítés és mentés"
+        cancelText="Mégse"
+        closeIcon={<CloseOutlined style={{ color: '#E5B15D' }} />}
+        title={<span style={{ fontFamily: 'Georgia, serif' }}>Erősítsd meg a jelszavaddal</span>}
+        forceRender
+      >
+        <p style={{ color: '#baaaac', marginTop: 0 }}>A változtatások csak akkor mentődnek el, ha a jelszavad helyes. Addig semmi nem változik.</p>
+        <Form form={pwForm} layout="vertical" requiredMark={false} onFinish={() => acc && saveWithPassword(acc)} data-jelszo-urlap>
+          <Form.Item name="password" label="A tulajdonosi jelszavad" rules={[{ required: true, message: 'Add meg a jelszavad.' }]}>
+            <Input.Password prefix={<LockOutlined style={{ color: '#E5B15D' }} />} autoComplete="current-password" autoFocus />
+          </Form.Item>
+        </Form>
+      </Modal>
     </>
   );
 }
