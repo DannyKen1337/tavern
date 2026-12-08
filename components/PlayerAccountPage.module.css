@@ -48,6 +48,7 @@ a.rowTitle:hover { text-decoration: underline; }
 .ghostDanger:hover { background: rgba(255, 107, 107, 0.1); }
 .dangerBtn { background: #d9363e; color: #ffffff; }
 .ghost:disabled, .ghostDanger:disabled { opacity: 0.5; cursor: default; }
+.ghost[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 .saved { color: #95de64; font-weight: 700; font-size: 14px; }
 
 .logins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

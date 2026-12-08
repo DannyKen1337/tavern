@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import s from './PlayerLogin.module.css';
 
 // Játékosfiók a nyilvános oldalakon (lib/playerAccount.js): belépés Google- vagy Discord-fiókkal, jelszó nélkül.
@@ -31,29 +31,71 @@ export function currentPath() {
 }
 
 // back nélkül a jelenlegi oldalra tér vissza (a kattintáskor számolva)
+export function useOAuthStart() {
+  const [leaving, setLeaving] = useState('');
+  const lock = useRef('');
+  useEffect(() => {
+    const reset = (e) => { if (e.persisted) { lock.current = ''; setLeaving(''); } };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+  const start = useCallback((e, provider, freshHref = '') => {
+    if (lock.current) { e.preventDefault(); return; }
+    if (freshHref) e.currentTarget.href = freshHref;
+    lock.current = provider;
+    setLeaving(provider);
+  }, []);
+  return [leaving, start];
+}
+
+const BUTTONS = [
+  { p: 'google', cls: 'google', icon: <GoogleIcon />, label: 'Google-lel' },
+  { p: 'discord', cls: 'discord', icon: <DiscordIcon />, label: 'Discorddal' },
+];
+
 export function LoginButtons({ providers = [], back, embed = false, verb = 'Belépés' }) {
+  const [leaving, start] = useOAuthStart();
   if (!providers.length) return null;
-  const target = { ...(embed ? { target: '_top' } : {}), ...(!back ? { onClick: (e) => { e.currentTarget.href = loginHref(e.currentTarget.dataset.belepes, currentPath()); } } : {}) };
   return (
     <div className={s.buttons} data-belepes-gombok>
-      {providers.includes('google') && (
-        <a className={`${s.btn} ${s.google}`} href={loginHref('google', back)} {...target} data-belepes="google"><GoogleIcon /><span>{verb} Google-lel</span></a>
-      )}
-      {providers.includes('discord') && (
-        <a className={`${s.btn} ${s.discord}`} href={loginHref('discord', back)} {...target} data-belepes="discord"><DiscordIcon /><span>{verb} Discorddal</span></a>
-      )}
+      {BUTTONS.filter(b => providers.includes(b.p)).map(b => (
+        <a
+          key={b.p}
+          className={`${s.btn} ${s[b.cls]}`}
+          href={loginHref(b.p, back)}
+          {...(embed ? { target: '_top' } : {})}
+          data-belepes={b.p}
+          aria-disabled={leaving ? 'true' : undefined}
+          aria-busy={leaving === b.p ? 'true' : undefined}
+          onClick={(e) => start(e, b.p, back ? '' : loginHref(b.p, currentPath()))}
+        >
+          {b.icon}<span>{leaving === b.p ? 'Átirányítás…' : `${verb} ${b.label}`}</span>
+        </a>
+      ))}
     </div>
   );
 }
 
 export async function logoutPlayer() {
-  await fetch('/api/fiok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'LOGOUT' }) }).catch(() => {});
+  try {
+    const res = await fetch('/api/fiok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'LOGOUT' }), cache: 'no-store' });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 // Az űrlapok teteje: belépve a név és a Fiókom / Kilépés, különben a belépés gombjai egy rövid mondattal.
 // back: hová térjen vissza a belépés után (alapból a jelenlegi oldal)
 export function AccountStrip({ account, providers = [], back, embed = false, text = 'Lépj be, és legközelebb nem kell kitöltened az adataidat.' }) {
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const logout = async () => {
+    if (busy) return;
+    setBusy(true); setFailed(false);
+    if (await logoutPlayer()) { window.location.reload(); return; }
+    setBusy(false); setFailed(true);
+  };
   if (account) {
     const shown = account.nick || account.name || account.email || 'játékos';
     const via = Object.keys(account.providers || {}).map(p => (p === 'google' ? 'Google' : 'Discord')).join(', ');
@@ -62,8 +104,9 @@ export function AccountStrip({ account, providers = [], back, embed = false, tex
         <span className={s.who}>Belépve: <b>{shown}</b>{via ? <span className={s.via}> ({via})</span> : null}</span>
         <span className={s.links}>
           <a href="/fiok" {...(embed ? { target: '_top' } : {})}>Fiókom</a>
-          <button type="button" disabled={busy} onClick={async () => { setBusy(true); await logoutPlayer(); window.location.reload(); }}>Kilépés</button>
+          <button type="button" disabled={busy} onClick={logout} data-sav-kilepes>{busy ? 'Kilépés…' : 'Kilépés'}</button>
         </span>
+        {failed && <span className={s.stripError} role="alert">Nem sikerült kilépni. Próbáld újra.</span>}
       </div>
     );
   }

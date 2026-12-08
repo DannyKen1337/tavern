@@ -101,3 +101,11 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - Szerepkör: a játékosfióknak nincs szerepköre. A szervezői fiókok (`users`) külön gyűjteményben, külön sütivel és kulccsal vannak. A jogot a `verifyAdmin` / `verifyOwner` minden kérésnél az adatbázisból olvassa. Tulajdonosi szerepet az API-n át nem lehet adni. A `POST /api/fiok` csak a megnevezett mezőket írja (`nick`, `name`, a `cleanPrefs`-en átszűrt `prefs`), így nincs mass assignment.
 - Profilkép: nem tároljuk (adattakarékosság). A név és a becenév belépéskor csak akkor töltődik ki, ha üres, a játékos saját beállítását nem írja felül. A szolgáltatói adatok (`google.*`, `discord.*`) minden belépéskor frissülnek.
 - Teszt: `lib/playerAccount.test.mjs` (memóriabeli MongoDB).
+
+## Felület és éles beállítás (2026-12-08, a felhasználó kérése)
+- Dupla kattintás ellen: a belépés és az összekötés gombja (`useOAuthStart`, `components/PlayerLogin.jsx`) az első kattintás után minden gombot letilt (`aria-disabled`), és „Átirányítás…” felirat jelenik meg. Ha a játékos visszalép a böngészővel (bfcache, `pageshow`), a gombok újra használhatók. A Leválasztás gomb is tiltva van, amíg fut.
+- Megszakított belépés: a szolgáltató `error=…` válasza (pl. `access_denied`) a `/fiok?hiba=megszakitva` oldalra visz érthető üzenettel, az OAuth-süti törlődik.
+- Kilépés a sávból: `logoutPlayer` sikert vagy hibát jelez vissza. Hiba esetén nem tölti újra az oldalt, hanem azt írja ki: „Nem sikerült kilépni”.
+- A visszatérési cím alapja élesben az `APP_URL` (`oauthOrigin`, `lib/playerOAuth.js`; a Vercelen be van állítva). Ha a belépés más címen indul (pl. egy `*.vercel.app` címen), előbb átirányít az `APP_URL`-re, mert a süti címhez kötött. Nem éles buildben a kérés saját címe számít (`localhost:3100`). Preview deploy nincs (a tesztág nem települ), és a Google meg a Discord nem fogad el helyettesítő karakteres visszatérési címet.
+- `npx tsc --noEmit`: hibátlan. A projekt JS, `checkJs` nincs, ezért az ESLint is lefutott a módosított fájlokon: 0 hiba.
+- Teszt: `tests/e2e/jatekosfiok.mjs` (dupla kattintás, `access_denied`), `lib/playerOAuth.test.mjs` (`oauthOrigin`).

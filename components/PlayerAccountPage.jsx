@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import Link from 'next/link';
-import { LoginButtons, GoogleIcon, DiscordIcon, loginHref } from '@/components/PlayerLogin';
+import { LoginButtons, GoogleIcon, DiscordIcon, loginHref, useOAuthStart } from '@/components/PlayerLogin';
 import { Field, ICONS } from '@/components/FormKit';
 import PlayerPrefs from '@/components/PlayerPrefs';
 import { getGameConfig } from '@/lib/gameConfig';
@@ -246,12 +246,14 @@ function Profile({ account, onSaved }) {
 
 function Logins({ account, providers, onChange }) {
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState('');
+  const [leaving, start] = useOAuthStart();
   const linked = Object.keys(account.providers || {});
   const shown = [...new Set([...linked, ...providers])];
   const unlink = async (p) => {
-    if (!window.confirm(`Leválasztod a ${LABEL[p]}-fiókodat? Utána azzal nem tudsz belépni ide.`)) return;
-    setMsg('');
-    try { onChange((await post({ action: 'UNLINK', provider: p })).account); } catch (err) { setMsg(err.message); }
+    if (busy || !window.confirm(`Leválasztod a ${LABEL[p]}-fiókodat? Utána azzal nem tudsz belépni ide.`)) return;
+    setMsg(''); setBusy(p);
+    try { onChange((await post({ action: 'UNLINK', provider: p })).account); } catch (err) { setMsg(err.message); } finally { setBusy(''); }
   };
   return (
     <>
@@ -266,8 +268,12 @@ function Logins({ account, providers, onChange }) {
                 <span className={s.rowSub}>{info ? (p === 'google' ? info.email || info.name : info.nick || info.username) || 'Összekötve' : 'Nincs összekötve'}</span>
               </span>
               {info
-                ? linked.length > 1 && <button type="button" className={s.ghost} onClick={() => unlink(p)}>Leválasztás</button>
-                : providers.includes(p) && <a className={s.ghost} href={loginHref(p, '/fiok', { link: true })} data-osszekotes={p}>Összekötés</a>}
+                ? linked.length > 1 && <button type="button" className={s.ghost} disabled={!!busy} onClick={() => unlink(p)}>{busy === p ? 'Leválasztás…' : 'Leválasztás'}</button>
+                : providers.includes(p) && (
+                  <a className={s.ghost} href={loginHref(p, '/fiok', { link: true })} data-osszekotes={p} aria-disabled={leaving ? 'true' : undefined} aria-busy={leaving === p ? 'true' : undefined} onClick={(e) => start(e, p)}>
+                    {leaving === p ? 'Átirányítás…' : 'Összekötés'}
+                  </a>
+                )}
             </li>
           );
         })}

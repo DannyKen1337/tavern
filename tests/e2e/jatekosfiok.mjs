@@ -77,6 +77,26 @@ try {
   ok(buttons.map(x => x.p).join() === 'google,discord' && buttons.every(x => x.h >= 44) && !!(await p.$('#reg-username')), `belépés nélkül két gomb (Google, Discord) az űrlap fölött, az űrlap is megvan (${buttons.map(x => `${x.p} ${Math.round(x.h)}px`).join(', ')})`);
   ok(buttons[0].href === `/api/fiok/belepes/google?vissza=${encodeURIComponent(`/jelentkezes/${evId}`)}`, 'a belépés után a jelentkezéshez tér vissza');
 
+  const guard = await p.evaluate(async () => {
+    const el = document.querySelector('[data-belepes-sav] [data-belepes="discord"]');
+    const stop = (e) => e.preventDefault();
+    el.addEventListener('click', stop);
+    el.click();
+    await new Promise(r => setTimeout(r, 100));
+    const first = { dis: el.getAttribute('aria-disabled'), busy: el.getAttribute('aria-busy'), text: el.textContent };
+    const second = new MouseEvent('click', { bubbles: true, cancelable: true });
+    el.removeEventListener('click', stop);
+    el.dispatchEvent(second);
+    return { ...first, blocked: second.defaultPrevented, other: document.querySelector('[data-belepes-sav] [data-belepes="google"]').getAttribute('aria-disabled') };
+  });
+  ok(guard.dis === 'true' && guard.busy === 'true' && guard.text.includes('Átirányítás') && guard.blocked && guard.other === 'true', `dupla kattintás ellen: az első után a gombok tiltva, a második nem indít újat (${JSON.stringify(guard)})`);
+  await p.goto(`${BASE}/jelentkezes/${evId}`, { waitUntil: 'networkidle2' });
+  await p.goto(`${BASE}/api/fiok/vissza/google?error=access_denied&state=x`, { waitUntil: 'networkidle2' });
+  const cancelled = new URL(p.url());
+  ok(cancelled.pathname === '/fiok' && cancelled.searchParams.get('hiba') === 'megszakitva' && (await p.$eval('[data-fiok-hiba]', e => e.textContent)).includes('megszakadt') && !(await playerCookie(p)), 'a szolgáltatónál megszakított belépés (access_denied): érthető üzenet, nincs belépés');
+  await p.goto(`${BASE}/jelentkezes/${evId}`, { waitUntil: 'networkidle2' });
+  await settle(p);
+
   // 2. első belépés Google-lel: új fiók, a „Mi érdekel?” kérdés, utána vissza a jelentkezéshez
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-belepes-sav] [data-belepes="google"]')]);
   ok(new URL(p.url()).pathname === '/fiok' && !!(await p.$('[data-fiok-elso]')) && seen.pkce, `új fióknál a /fiok oldal rákérdez, mi érdekli (PKCE rendben: ${seen.pkce})`);
