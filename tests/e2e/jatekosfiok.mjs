@@ -97,6 +97,15 @@ try {
   await p.goto(`${BASE}/jelentkezes/${evId}`, { waitUntil: 'networkidle2' });
   await settle(p);
 
+  await p.goto(`${BASE}/impresszum`, { waitUntil: 'networkidle2' });
+  await p.evaluate(() => new Promise(r => { const f = document.createElement('iframe'); f.src = '/naptar'; f.style.cssText = 'width:1200px;height:800px'; f.onload = r; document.body.appendChild(f); }));
+  const calFrame = p.frames().find(f => new URL(f.url()).pathname === '/naptar');
+  await calFrame.waitForSelector('[data-fiok-fejlec]', { timeout: 60000 });
+  await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), calFrame.click('[data-fiok-fejlec]')]);
+  ok(new URL(p.url()).pathname === '/fiok', `keretből (a weboldal naptárablakából) a fiók linkje a teljes ablakban nyílik (${p.url()})`);
+  await p.goto(`${BASE}/jelentkezes/${evId}`, { waitUntil: 'networkidle2' });
+  await settle(p);
+
   // 2. első belépés Google-lel: új fiók, a „Mi érdekel?” kérdés, utána vissza a jelentkezéshez
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('[data-belepes-sav] [data-belepes="google"]')]);
   ok(new URL(p.url()).pathname === '/fiok' && !!(await p.$('[data-fiok-elso]')) && seen.pkce, `új fióknál a /fiok oldal rákérdez, mi érdekli (PKCE rendben: ${seen.pkce})`);

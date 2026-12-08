@@ -5,6 +5,7 @@ import "../globals.css";
 import "../telefon.css";
 import TestBadge from "@/components/TestBadge";
 import AppSetup from "@/components/AppSetup";
+import FrameEscape from "@/components/FrameEscape";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -47,7 +48,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="hu"
       className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} ${manrope.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}<TestBadge /><AppSetup /></body>
+      <body className="min-h-full flex flex-col">{children}<TestBadge /><AppSetup /><FrameEscape /></body>
     </html>
   );
 }
