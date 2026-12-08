@@ -70,7 +70,7 @@ try {
   await p.waitForFunction(() => [...document.querySelectorAll('label')].some(l => l.textContent.includes('Riftbound') && l.offsetParent), { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => [...document.querySelectorAll('label')].some(l => l.textContent.includes('Riftbound') && l.offsetParent)), '2. a Játékok gomb alsó lapot nyit a játékokkal');
   await p.screenshot({ path: `${SHOTS}t6-jatekok.jpg`, quality: 60 });
-  await p.evaluate(() => [...document.querySelectorAll('label')].find(l => l.textContent.includes('Pokémon TCG')).click());
+  await p.evaluate(() => [...document.querySelectorAll('label')].find(l => l.textContent.includes('Pokémon TCG') && l.offsetParent).click());
   await p.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Kész').click());
   await wait(600);
   ok(await p.evaluate(() => [...document.querySelectorAll('button')].some(e => /Játékok · 1/.test(e.textContent))), '2. a gombon látszik, hány játék van kiválasztva');

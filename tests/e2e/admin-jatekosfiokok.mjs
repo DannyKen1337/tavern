@@ -138,11 +138,12 @@ try {
   await p.$eval(`tr[data-sor="${C}"] [data-jatekosfiok-reszletek]`, el => el.click());
   await p.waitForFunction(() => document.querySelector('[data-jatekosfiok-reszlet]')?.innerText.includes('Közös Anna'), { timeout: 30000 });
   ok(/Mindegyik \(az újak is\)/.test(await p.$eval('[data-jatekosfiok-reszlet]', el => el.innerText)), 'üres játéklista: „Mindegyik (az újak is)”, nem „nincs kiválasztva”');
-  await p.click('[data-jatekosfiok-szerkesztes]');
+  await wait(700);
+  await p.$eval('[data-jatekosfiok-szerkesztes]', el => el.click());
   await p.waitForSelector('[data-jatekosfiok-urlap] input#nick', { timeout: 10000 });
   await p.click('[data-jatekosfiok-urlap] input#nick', { clickCount: 3 });
   await p.type('[data-jatekosfiok-urlap] input#nick', 'Anna Admin');
-  await p.click('[data-jatekosfiok-mentes]');
+  await p.$eval('[data-jatekosfiok-mentes]', el => el.click());
   await p.waitForSelector('[data-jelszo-urlap] input[type="password"]', { visible: true, timeout: 10000 });
   ok((await db.collection('player_accounts').findOne({ _id: C })).nick === 'Anna', 'a Mentés után jelszót kér, addig semmi nem változik');
   await wait(500);

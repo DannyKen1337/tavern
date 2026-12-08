@@ -98,7 +98,7 @@ try {
   await settle(p);
 
   await p.goto(`${BASE}/impresszum`, { waitUntil: 'networkidle2' });
-  await p.evaluate(() => new Promise(r => { const f = document.createElement('iframe'); f.src = '/naptar'; f.style.cssText = 'width:1200px;height:800px'; f.onload = r; document.body.appendChild(f); }));
+  await p.evaluate(() => new Promise(r => { localStorage.setItem('tavern_selected_store', 'debrecen'); const f = document.createElement('iframe'); f.src = '/naptar'; f.style.cssText = 'width:1200px;height:800px'; f.onload = r; document.body.appendChild(f); }));
   const calFrame = p.frames().find(f => new URL(f.url()).pathname === '/naptar');
   await calFrame.waitForSelector('[data-fiok-fejlec]', { timeout: 60000 });
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), calFrame.click('[data-fiok-fejlec]')]);
