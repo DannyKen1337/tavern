@@ -35,7 +35,10 @@ export async function capture() {
             for (const e of document.body.querySelectorAll('*')) {
               if (e.closest('svg, iframe, script, style, noscript, nextjs-portal')) continue;
               const cs = getComputedStyle(e);
-              m[where(e)] = PROPS.map(k => cs.getPropertyValue(k));
+              // a végén az elem állapota (osztályai a CSS-modul előtagja nélkül, attribútumainak neve): a dátumváltáskor
+              // (stilus.mjs) ebből látszik, melyik elem lett más (pl. a tegnapi nap elmúlt nap lett), és az nem stílushiba
+              const state = `${[...e.classList].map(c => c.replace('css-dev-only-do-not-override-', 'css-').replace(/^.*_/, '')).sort().join(' ')}|${[...e.attributes].map(a => a.name).filter(n => n !== 'class' && n !== 'style').sort().join(',')}`;
+              m[where(e)] = [...PROPS.map(k => cs.getPropertyValue(k)), state];
             }
             return m;
           }, PROPS);
