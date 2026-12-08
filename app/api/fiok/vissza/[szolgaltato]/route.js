@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getTavernDb } from '@/lib/mongodb';
 import { logSystemError } from '@/lib/systemLog';
 import { providerConfig, exchangeCode, googleProfile, discordProfile, fetchDiscordUser, suggestNick, safeReturnPath } from '@/lib/playerOAuth';
-import { readOAuthState, clearOAuthState, attachPlayerSession, loginWithProfile } from '@/lib/playerAccount';
+import { readOAuthState, clearOAuthState, attachPlayerSession, loginWithProfile, getPlayerAccount } from '@/lib/playerAccount';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +24,10 @@ export async function GET(request, { params }) {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   if (!saved || saved.p !== cfg.name || !code || !state || state !== saved.state) return fail('lejart');
+  if (saved.linkTo) {
+    const current = await getPlayerAccount();
+    if (!current || String(current._id) !== String(saved.linkTo)) return fail('lejart');
+  }
 
   let profile;
   try {

@@ -31,7 +31,7 @@ export async function GET(request, { params }) {
   const nonce = randomToken(16);
   const verifier = randomToken(48);
   const redirectUri = `${url.origin}/api/fiok/vissza/${cfg.name}`;
-  const target = authorizeUrl(cfg, { redirectUri, state, nonce, challenge: await pkceChallenge(verifier) });
+  const target = authorizeUrl(cfg, { redirectUri, state, nonce, challenge: await pkceChallenge(verifier), link: Boolean(linkTo) });
   const res = NextResponse.redirect(target, 303);
   res.headers.set('Cache-Control', 'no-store');
   res.headers.set('Referrer-Policy', 'no-referrer');

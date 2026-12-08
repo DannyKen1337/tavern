@@ -17,14 +17,14 @@ const users = {
   discord: { id: 'd-2002', username: 'kartyas_karcsi', global_name: 'Karcsi', email: 'karcsi@pelda.hu', verified: true },
 };
 const codes = new Map(); // code → { user, nonce, challenge, clientId, redirectUri }
-const seen = { pkce: false, discordScope: '' };
+const seen = { pkce: false, discordPkce: false, discordScope: '', discordPrompt: '' };
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const oauth = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const [, provider, step] = u.pathname.split('/');
   const json = (status, obj) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(obj));
   if (step === 'auth') {
-    if (provider === 'discord') seen.discordScope = u.searchParams.get('scope');
+    if (provider === 'discord') { seen.discordScope = u.searchParams.get('scope'); seen.discordPrompt = u.searchParams.get('prompt'); }
     const code = `${provider}-${Math.random().toString(36).slice(2)}`;
     codes.set(code, { user: { ...users[provider] }, nonce: u.searchParams.get('nonce'), challenge: u.searchParams.get('code_challenge'), clientId: u.searchParams.get('client_id'), redirectUri: u.searchParams.get('redirect_uri') });
     const back = new URL(u.searchParams.get('redirect_uri'));
@@ -39,10 +39,11 @@ const oauth = http.createServer(async (req, res) => {
     const c = codes.get(form.get('code'));
     codes.delete(form.get('code')); // egyszer váltható be
     if (!c || form.get('redirect_uri') !== c.redirectUri || !form.get('client_secret')) return json(400, { error: 'invalid_grant' });
+    const pkceOk = !!c.challenge && createHash('sha256').update(form.get('code_verifier') || '').digest('base64url') === c.challenge;
+    if (!pkceOk) return json(400, { error: 'invalid_grant' });
+    if (provider === 'discord') seen.discordPkce = true;
     if (provider === 'google') {
-      const pkceOk = createHash('sha256').update(form.get('code_verifier') || '').digest('base64url') === c.challenge;
       seen.pkce = pkceOk;
-      if (!pkceOk) return json(400, { error: 'invalid_grant' });
       const idToken = `${b64url({ alg: 'none' })}.${b64url({ iss: 'https://accounts.google.com', aud: c.clientId, exp: Math.floor(Date.now() / 1000) + 600, nonce: c.nonce, ...c.user })}.`;
       return json(200, { access_token: 'g-at', id_token: idToken });
     }
@@ -117,6 +118,7 @@ try {
   const linked = await accounts.findOne({ _id: acc1._id });
   ok(new URL(p.url()).searchParams.get('osszekotve') === 'discord' && linked.discord?.id === 'd-2002' && linked.email === 'elek.teszt@gmail.com' && (await accounts.countDocuments()) === 1, 'a Discord ugyanahhoz a fiókhoz kötődött (az e-mail-cím marad)');
   ok(seen.discordScope === 'identify email', `a Discordtól csak az azonosító és az e-mail kell (${seen.discordScope})`);
+  ok(seen.discordPkce && seen.discordPrompt === 'consent', `Discord: PKCE rendben, összekötéskor rákérdez (${seen.discordPkce}, ${seen.discordPrompt})`);
   ok(await p.$$eval('[data-fiok-modok] [data-osszekotve]', els => els.length) === 2, 'mindkét belépési mód összekötve látszik');
 
   // 6. kilépés, belépés Discorddal: ugyanaz a fiók

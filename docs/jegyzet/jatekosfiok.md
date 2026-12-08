@@ -68,10 +68,20 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - `no-store` a `/api/fiok`-on;
   - a `tavern_oauth` süti `HttpOnly`, `Secure`, `SameSite=lax`, és 10 percig él.
 - **Kis kockázatok, maradhatnak:**
-  - A Discord `prompt=none` miatt a belépés kérdés nélkül megtörténik. Ez csak a saját fiókot kapcsolja be.
+  - Discord-belépésnél a `prompt=none` miatt nincs kérdés. Ez csak a saját fiókot léptetheti be. Összekötéskor `consent` van (lásd lent).
   - A `POST /api/fiok` nincs korlátozva. Javasolt, még nem készült el.
   - A Google id_token aláírását nem ellenőrizzük. Ez az OIDC 3.1.3.7 szerint rendben van, mert közvetlenül a token végponttól jön TLS-en.
   - Az ellenőrzött e-mail cím alapján a fiókok automatikusan összekapcsolódnak.
 - **npm audit:**
   - A `cross-spawn`-t (kritikus, csak Windowson; a `@vercel/blob` hozza be) az `npm audit fix` frissítette 7.1.2-re. Az éles függőségekben most 0 hiba van.
   - Két hiba maradt, a `basic-ftp` és az `extract-zip`. Mindkettőt csak a tesztekhez használt `puppeteer-core` hozza be, ezért nem kerül ki a szerverre.
+
+## OAuth-ellenőrzés (2026-12-08, a felhasználó kérése)
+- Supabase nincs a projektben. A belépés saját kód: `lib/playerOAuth.js`, `app/api/fiok/belepes|vissza/[szolgaltato]`, a süti a `lib/playerAccount.js`-ben. A `middleware.ts` helyett `proxy.js` van, ez a `/fiok`-ot nem irányítja, így átirányítási kör nem lehet.
+- Javítva:
+  - `safeReturnPath`: a visszatérési címet URL-ként értelmezi, és csak ugyanarra az oldalra engedi. Kiszűri a vezérlőkaraktereket, a nagybetűs `/API`-t és a `/x/../api` alakot is. A címet normalizált formában adja vissza.
+  - PKCE (S256) most a Discordnál is van, nem csak a Google-nél.
+  - Discord-összekötésnél `prompt=consent`: a játékos látja, melyik Discord-fiókot köti be (sima belépésnél marad a `none`).
+  - Összekötés közben a visszatéréskor ellenőrzi, hogy még ugyanaz a játékos van-e belépve. Ha közben kilépett vagy fiókot váltott, `hiba=lejart` lesz az eredmény.
+- Engedélyek: Google `openid email profile`, Discord `identify email`. Ez a legkevesebb, ami a névhez és az ellenőrzött e-mail-címhez kell.
+- Tesztek: `lib/playerOAuth.test.mjs` (új nyílt átirányítási esetek, Discord PKCE, prompt) és `tests/e2e/jatekosfiok.mjs`. A hamis szolgáltató a Discordnál is ellenőrzi a PKCE-t.
