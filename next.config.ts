@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // a Tavern 404-es oldala (app/global-not-found.js): két gyökér-layout van, ezért egy közös, teljes HTML-oldal kell
     globalNotFound: true,
+    // A naptár és a weboldal közös elemei (értesítések, előrendelés űrlapja) miatt az alapbeállítás a főoldal teljes
+    // stíluslapját a naptár oldalaihoz is hozzávonta (kb. 100 KB fölösleges CSS); a graph a fölösleges részt leválasztja
+    cssChunking: "graph",
     serverActions: { bodySizeLimit: "5mb" },
     // Az e2e tesztszerver (tests/e2e/server.mjs) lemezes Turbopack-gyorsítótár nélkül fut: egy félbehagyott vagy régi
     // gyorsítótárral a fejlesztői szerver minden oldalt újra és újra betölt, és a tesztek elakadnak

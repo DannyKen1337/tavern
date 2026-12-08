@@ -9,8 +9,12 @@ import { fileURLToPath } from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const URL_ = 'http://localhost:3179/api/auth/session';
 const TEST_TIMEOUT = 10 * 60 * 1000; // egy tesztfájl legfeljebb ennyi ideig fut
+// a nyilvános oldalak minden gombja kb. 220 kattintás (hideg szerveren 10 percnél is több)
+const LONG_TESTS = { gombok: 20 * 60 * 1000 };
 const ROUNDS = [
-  { fake: false, tests: ['weblap-jog', 'weblap-ligak', 'weblap-elorendeles', 'weblap-asztalfoglalas', 'weblap-fooldal', 'weblap-kiemeles', 'weblap-jogi', 'weblap-boltok-sav', 'weblap-mozgasok', 'album-oldal', 'weblap-kepbetoltes', 'weblap-felulet', 'naptar-havi', 'naptar-oldalak', 'naptar-esemeny', 'urlapok', 'admin', 'admin-kozossegi', 'admin-uzenetek', 'admin-levelek', 'admin-push', 'admin-gyorsgombok', 'admin-jatekosok', 'admin-jatekosfiokok', 'checkin-pipa', 'admin-jatek-ikon', 'telefon-ablakok', 'ligak-tobb', 'liga-riftbound', 'naptar-booster', 'esemeny-kep', 'elorendeles-boltok', 'elorendeles-osszecsukas', 'elorendelok', 'kerdes-animacio', 'admin-udvozlo', 'email-ellenorzes', 'regi-cimek', 'biztonsag', 'belepes-feloldas', 'csp', 'hiba-oldal', 'admin-felhivas', 'prerelease-elo', 'alkalmazas', 'gomb-atfedes', 'linkek', 'gombok', 'gombok-admin', 'gombok-admin2'] },
+  { fake: false, tests: ['weblap-jog', 'weblap-ligak', 'weblap-elorendeles', 'weblap-asztalfoglalas', 'weblap-fooldal', 'weblap-kiemeles', 'weblap-jogi', 'weblap-boltok-sav', 'weblap-mozgasok', 'album-oldal', 'weblap-kepbetoltes', 'weblap-felulet', 'naptar-havi', 'naptar-oldalak', 'naptar-esemeny', 'urlapok', 'admin', 'admin-kozossegi', 'admin-uzenetek', 'admin-levelek', 'admin-push', 'admin-gyorsgombok', 'admin-jatekosok', 'admin-jatekosfiokok', 'checkin-pipa', 'admin-jatek-ikon', 'telefon-ablakok', 'ligak-tobb', 'liga-riftbound', 'naptar-booster', 'esemeny-kep', 'elorendeles-boltok', 'elorendeles-osszecsukas', 'elorendelok', 'kerdes-animacio', 'admin-udvozlo', 'email-ellenorzes', 'regi-cimek', 'biztonsag', 'belepes-feloldas', 'csp', 'hiba-oldal', 'admin-felhivas', 'prerelease-elo', 'alkalmazas', 'gomb-atfedes', 'linkek'] },
+  // minden gomb és kattintás: friss szerveren (a sok teszt után a fejlesztői szerver annyira lelassul, hogy a 10 perc nem elég)
+  { fake: false, tests: ['gombok', 'gombok-admin', 'gombok-admin2'] },
   { fake: true, tests: ['weblap-javitasok', 'weblap-galeria', 'weblap-kepek', 'weblap-album-korlat'] },
   // rejtett admin: a szerver a titkos belépő címmel (ADMIN_PATH) fut
   // a boltok Facebook-posztjai a hamis Graph API-ból (a tesztfájl indítja a 25873-as porton)
@@ -103,7 +107,8 @@ const run = (file, round) => new Promise(resolve => {
   };
   child.stdout.on('data', d => take(d, process.stdout));
   child.stderr.on('data', d => take(d, process.stderr));
-  const timer = setTimeout(() => { const m = `  IDŐTÚLLÉPÉS: ${file} (${TEST_TIMEOUT / 60000} perc)`; console.log(m); entry.lines.push(m); child.kill('SIGKILL'); }, TEST_TIMEOUT);
+  const limit = LONG_TESTS[file] || TEST_TIMEOUT;
+  const timer = setTimeout(() => { const m = `  IDŐTÚLLÉPÉS: ${file} (${limit / 60000} perc)`; console.log(m); entry.lines.push(m); child.kill('SIGKILL'); }, limit);
   child.on('exit', code => {
     clearTimeout(timer);
     if (buf.trim()) entry.lines.push(buf.slice(0, 500));
