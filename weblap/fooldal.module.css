@@ -513,6 +513,8 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 .round { width: 52px; height: 52px; border-radius: 50%; background: var(--on-gold); color: var(--gold); display: grid; place-items: center; transition: transform 180ms var(--ease-out); }
 .round svg { width: 45%; height: 45%; }
 .fb a:hover .round { transform: translateX(6px); }
+/* az arany háttéren az arany fókuszkeret nem látszana */
+.fb a:focus-visible { outline-color: var(--on-gold); }
 
 /* --- Lábléc: a név tömbökből --- */
 .footer { background: var(--bg); padding: 4rem var(--margin) max(2rem, env(safe-area-inset-bottom)); }
