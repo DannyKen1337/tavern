@@ -120,7 +120,7 @@ export default function EventPageClient({ eventId, initialEvent, maintenance = f
           {evt.description && (
             <section className={s.box} aria-label="Leírás">
               <p className={s.label}>Leírás</p>
-              <p className={s.desc}>{evt.description}</p>
+              <p className={s.desc} data-esemeny-leiras>{evt.description}</p>
             </section>
           )}
 

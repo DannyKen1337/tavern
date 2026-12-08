@@ -39,7 +39,7 @@
 .meter { display: block; height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
 .meter > span { display: block; height: 100%; background: var(--gold); }
 .label { margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
-.desc { margin: 0; color: #e4dcd3; white-space: pre-wrap; }
+.desc { margin: 0; color: #e4dcd3; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Jelentkezés: telefonon a képernyő alján ragad */
 @media (max-width: 820px) { .actions { position: sticky; bottom: var(--app-bar, 0px); z-index: 2; } }

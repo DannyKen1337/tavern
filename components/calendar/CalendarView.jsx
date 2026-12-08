@@ -157,7 +157,7 @@ export const CalendarView = ({ app, compact = false, weekly = false }) => {
                         <OtherStoreTag evt={evt} />
                       </div>
                       <Title level={4} style={{ margin: '0 0 6px 0', color: '#E0D6C8' }}>{evt.name}</Title>
-                      {evt.description && <Paragraph ellipsis={{ rows: 3 }} style={{ color: '#baaaac', fontSize: '1rem', margin: 0, whiteSpace: 'pre-wrap' }}>{evt.description}</Paragraph>}
+                      {evt.description && <Paragraph ellipsis={{ rows: 3 }} style={{ color: '#baaaac', fontSize: '1rem', margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{evt.description}</Paragraph>}
                       {!evt.isOpenAttendance && !evt.external_url && (
                         <div style={{ marginTop: 8 }}>
                           <Text style={{ color: '#baaaac' }}>Létszám: <Text strong style={{ color: '#E0D6C8' }}>{evt.current_players} / {evt.max_players}</Text></Text>

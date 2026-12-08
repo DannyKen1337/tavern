@@ -45,7 +45,7 @@
 .price { color: var(--accent); font-weight: 800; }
 .release { color: var(--accent); font-size: 14px; }
 .meta, .desc { color: #cfc6b8; font-size: 14px; }
-.desc { white-space: pre-wrap; margin-top: 2px; }
+.desc { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
 .soldOut { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: rgba(255, 107, 107, 0.2); color: #ffb3b3; font-size: 12px; font-weight: 800; }
 .itemsError { margin: 12px 0 0; color: #ff8f8f; font-size: 14px; font-weight: 600; }
 

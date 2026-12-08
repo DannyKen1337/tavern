@@ -12,7 +12,7 @@ const TEST_TIMEOUT = 10 * 60 * 1000; // egy tesztfájl legfeljebb ennyi ideig fu
 // a nyilvános oldalak minden gombja kb. 220 kattintás (hideg szerveren 10 percnél is több)
 const LONG_TESTS = { gombok: 20 * 60 * 1000 };
 const ROUNDS = [
-  { fake: false, tests: ['weblap-jog', 'weblap-ligak', 'weblap-elorendeles', 'weblap-asztalfoglalas', 'weblap-fooldal', 'weblap-kiemeles', 'weblap-jogi', 'weblap-boltok-sav', 'weblap-mozgasok', 'album-oldal', 'weblap-kepbetoltes', 'weblap-felulet', 'naptar-havi', 'naptar-oldalak', 'naptar-esemeny', 'urlapok', 'admin', 'admin-kozossegi', 'admin-uzenetek', 'admin-levelek', 'admin-push', 'admin-gyorsgombok', 'admin-jatekosok', 'admin-jatekosfiokok', 'checkin-pipa', 'admin-jatek-ikon', 'telefon-ablakok', 'ligak-tobb', 'liga-riftbound', 'naptar-booster', 'esemeny-kep', 'elorendeles-boltok', 'elorendeles-osszecsukas', 'elorendelok', 'kerdes-animacio', 'admin-udvozlo', 'email-ellenorzes', 'regi-cimek', 'biztonsag', 'belepes-feloldas', 'csp', 'hiba-oldal', 'admin-felhivas', 'prerelease-elo', 'alkalmazas', 'gomb-atfedes', 'linkek'] },
+  { fake: false, tests: ['weblap-jog', 'weblap-ligak', 'weblap-elorendeles', 'weblap-asztalfoglalas', 'weblap-fooldal', 'weblap-kiemeles', 'weblap-jogi', 'weblap-boltok-sav', 'weblap-mozgasok', 'album-oldal', 'weblap-kepbetoltes', 'weblap-felulet', 'naptar-havi', 'naptar-oldalak', 'naptar-esemeny', 'urlapok', 'admin', 'admin-kozossegi', 'admin-uzenetek', 'admin-levelek', 'admin-push', 'admin-gyorsgombok', 'admin-jatekosok', 'admin-jatekosfiokok', 'checkin-pipa', 'admin-jatek-ikon', 'telefon-ablakok', 'ligak-tobb', 'liga-riftbound', 'naptar-booster', 'esemeny-kep', 'esemeny-leiras', 'elorendeles-boltok', 'elorendeles-osszecsukas', 'elorendelok', 'kerdes-animacio', 'admin-udvozlo', 'email-ellenorzes', 'regi-cimek', 'biztonsag', 'belepes-feloldas', 'csp', 'hiba-oldal', 'admin-felhivas', 'prerelease-elo', 'alkalmazas', 'gomb-atfedes', 'linkek', 'stilus-felvetel'] },
   // minden gomb és kattintás: friss szerveren (a sok teszt után a fejlesztői szerver annyira lelassul, hogy a 10 perc nem elég)
   { fake: false, tests: ['gombok', 'gombok-admin', 'gombok-admin2'] },
   { fake: true, tests: ['weblap-javitasok', 'weblap-galeria', 'weblap-kepek', 'weblap-album-korlat'] },
@@ -23,7 +23,7 @@ const ROUNDS = [
   // bekapcsolt gyorsítótárral (lib/publicCache.js; fejlesztéskor egyébként ki van kapcsolva)
   { fake: false, env: { PUBLIC_CACHE: '1', CRON_SECRET: 'e2e-cron-titok' }, tests: ['gyorsitotar'] },
   // éles build: a service worker csak így fut (app/sw.js)
-  { fake: false, env: { E2E_PROD: '1' }, tests: ['alkalmazas-offline', 'ertesitesek'] },
+  { fake: false, env: { E2E_PROD: '1' }, tests: ['alkalmazas-offline', 'ertesitesek', 'stilus'] },
   // tesztkörnyezet (lib/testEnv.js): saját adatbázis, csak a tesztfiókokkal belépve
   { fake: false, env: { TEST_ENV: '1', TEST_USERS: 'TesztTulaj, TavernAdmin', MONGODB_DB: 'TavernTeszt', TEST_SETUP_SECRET: 'e2e-teszt-kulcs' }, tests: ['tesztkornyezet'] },
   // a saját gépen futó tesztkörnyezet (asztali indító): belépés nélkül a belépőre visz, belépés után vissza

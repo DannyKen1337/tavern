@@ -64,7 +64,7 @@ export const PublicModals = ({ app }) => {
               );
             })()}
             {selectedEventDetails.description && (
-              <div className="bg-[#2B1A1C] p-4 rounded-xl border border-[#4A2E33] mt-4"><strong style={{ color: '#E5B15D' }}>Leírás:</strong><p style={{ whiteSpace: 'pre-wrap', marginTop: 8, color: '#baaaac' }}>{selectedEventDetails.description}</p></div>
+              <div className="bg-[#2B1A1C] p-4 rounded-xl border border-[#4A2E33] mt-4"><strong style={{ color: '#E5B15D' }}>Leírás:</strong><p data-esemeny-leiras style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 8, color: '#baaaac' }}>{selectedEventDetails.description}</p></div>
             )}
             {isPokemonPrerelease(selectedEventDetails) && <p style={{ textAlign: 'center', color: '#E0D6C8' }} data-prerelease-megjegyzes>A jelentkezés linkjét a helyi közösségben osztjuk meg.</p>}
             {!selectedEventDetails.isOpenAttendance && !selectedEventDetails.external_url && !isPokemonPrerelease(selectedEventDetails) && (
