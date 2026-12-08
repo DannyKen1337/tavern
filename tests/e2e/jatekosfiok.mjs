@@ -251,6 +251,19 @@ try {
   ok(open.status === 303 && new URL(open.headers.get('location')).origin === 'http://127.0.0.1:25878', 'a belépés a szolgáltatóhoz visz (idegen visszatérési cím nem kerül bele)');
   ok((await fetch(`${BASE}/fiok`)).headers.get('content-security-policy')?.includes("frame-ancestors 'none'"), 'a fiók oldala nem ágyazható be');
 
+  // 10b. korlát: fiókonként óránként legfeljebb 60 módosítás; utána is ki lehet lépni és törölni lehet
+  const codes = await p.evaluate(async () => {
+    const out = [];
+    for (let i = 0; i < 65; i++) {
+      const r = await fetch('/api/fiok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'SAVE', nick: 'ElekBa', name: 'Elek Balázs' }) });
+      out.push(r.status);
+      if (r.status === 429) break;
+    }
+    return out;
+  });
+  ok(codes.at(-1) === 429 && codes.length <= 61 && codes.slice(0, -1).every(c => c === 200), `a sok módosítás után 429 (${codes.length}. kérés)`);
+  ok((await accounts.findOne({ _id: acc1._id }))?.nick === 'ElekBa', 'a korlát után a fiók adatai épek');
+
   // 11. a fiók törlése: a fiók eltűnik, a jelentkezés megmarad, de már nem kötődik hozzá
   await p.goto(`${BASE}/fiok#fiok`, { waitUntil: 'networkidle2' });
   await p.waitForSelector('[data-fiok-torles]', { timeout: 10000 });

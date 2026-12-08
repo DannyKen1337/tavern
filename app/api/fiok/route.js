@@ -6,12 +6,15 @@ import { enabledProviders, PROVIDERS } from '@/lib/playerOAuth';
 import { getPlayerAccount, publicAccount, clearPlayerSession, deleteAccount } from '@/lib/playerAccount';
 import { cleanPrefs } from '@/lib/playerPrefs';
 import { newMailToken, validMailToken } from '@/lib/playerMail';
+import { consumeRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 // A játékosfiók (lib/playerAccount.js). GET: a belépett játékos adatai és az elérhető belépési módok (a gombokhoz).
 // POST { action }: SAVE (nyilvános név, teljes név), PREFS (érdeklődés és értesítések, lib/playerPrefs.js), UNLINK (egy belépési mód leválasztása, ha marad másik),
 // LOGOUT, LOGOUT_ALL (minden eszközről), DELETE (a fiók törlése).
+// A módosítások (SAVE, PREFS, UNLINK) fiókonként óránként legfeljebb 60-szor; a kijelentkezés és a törlés mindig működik.
+const LIMITED = ['SAVE', 'PREFS', 'UNLINK'];
 export async function GET() {
   const acc = await getPlayerAccount();
   return NextResponse.json({ account: publicAccount(acc), providers: enabledProviders() }, { headers: { 'Cache-Control': 'private, no-store' } });
@@ -26,6 +29,9 @@ export async function POST(request) {
     if (!acc) return clearPlayerSession(NextResponse.json({ error: 'Nem vagy belépve. Lépj be újra.' }, { status: 401 }));
     const db = await getTavernDb();
     const col = db.collection('player_accounts');
+    if (LIMITED.includes(action) && !(await consumeRateLimit(db, `fiok:${acc._id}`, 60, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Túl sok módosítás rövid idő alatt. Próbáld újra egy óra múlva.' }, { status: 429 });
+    }
 
     if (action === 'SAVE') {
       const rawNick = String(body.nick ?? '').trim();

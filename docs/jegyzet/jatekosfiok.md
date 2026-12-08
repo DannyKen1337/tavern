@@ -69,7 +69,7 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - a `tavern_oauth` süti `HttpOnly`, `Secure`, `SameSite=lax`, és 10 percig él.
 - **Kis kockázatok, maradhatnak:**
   - Discord-belépésnél a `prompt=none` miatt nincs kérdés. Ez csak a saját fiókot léptetheti be. Összekötéskor `consent` van (lásd lent).
-  - A `POST /api/fiok` nincs korlátozva. Javasolt, még nem készült el.
+  - A `POST /api/fiok` módosításai (SAVE, PREFS, UNLINK) 2026-12-08 óta fiókonként óránként legfeljebb 60-szor mennek át (utána 429, magyar üzenettel); a kijelentkezés és a fiók törlése mindig működik. E2E: `jatekosfiok` 10b.
   - A Google id_token aláírását nem ellenőrizzük. Ez az OIDC 3.1.3.7 szerint rendben van, mert közvetlenül a token végponttól jön TLS-en.
   - Az ellenőrzött e-mail cím alapján a fiókok automatikusan összekapcsolódnak.
 - **npm audit:**
