@@ -19,7 +19,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const OUT = process.argv[2] || join(homedir(), 'Desktop', 'Tavern app és fiók poszt');
 const BASE = 'http://localhost:3179';
 const SECRET = 'e2e_secret_e2e_secret_e2e_secret_123'; // a tesztszerver kulcsa (tests/e2e/server.mjs)
-const NAMES = ['1-lett-appunk', '2-android', '3-iphone', '4-fiok', '5-fiokom', '6-ertesites'];
+const NAMES = ['1-lett-appunk', '2-android', '3-iphone', '4-fiok', '5-fiokom', '6-ertesites', '7-push'];
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -117,6 +117,7 @@ try {
 
   copyFileSync(join(HERE, 'kepek.html'), join(tmp, 'kepek.html'));
   copyFileSync(join(ROOT, 'public/tavern-icon-512.png'), join(tmp, 'ikon.png'));
+  copyFileSync(join(ROOT, 'public/weblapteszt/photos/bolt-asztalok.webp'), join(tmp, 'hatter.webp'));
   const q = await b.newPage();
   await q.setViewport({ width: 1080, height: 1350 });
   await q.goto(pathToFileURL(join(tmp, 'kepek.html')).href, { waitUntil: 'networkidle0' });
