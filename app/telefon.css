@@ -33,9 +33,10 @@ button, a, label, summary, select, [role="button"], [role="tab"], .ant-card { to
 .tavern-app-dialog { width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; border: 1px solid #4a3a3d; border-radius: 20px; background: #191314; color: #f3ece3; font-size: 16px; line-height: 1.5; }
 .tavern-app-dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .tavern-app-body { padding: 24px 20px 20px; }
-.tavern-app-body h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; line-height: 1.25; color: #e5b15d; }
-.tavern-app-body p { margin: 0 0 20px; color: #cbbdb8; }
-.tavern-app-body ol { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; counter-reset: lepes; }
+/* A .tavern-app-dialog előtag kell: a főoldal .page p / .page ol szabálya különben lenullázza a térközöket. */
+.tavern-app-dialog .tavern-app-body h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; line-height: 1.25; color: #e5b15d; }
+.tavern-app-dialog .tavern-app-body p { margin: 0 0 20px; color: #cbbdb8; }
+.tavern-app-dialog .tavern-app-body ol { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; counter-reset: lepes; }
 .tavern-app-body li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; counter-increment: lepes; }
 .tavern-app-body li::before { content: counter(lepes); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #2a2022; color: #e5b15d; font-weight: 700; }
 .tavern-app-body li > span { padding-top: 4px; }

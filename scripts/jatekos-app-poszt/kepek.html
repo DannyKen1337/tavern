@@ -1,0 +1,49 @@
+<!doctype html><html lang="hu"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=block">
+<!-- Egyszerű képek (a felhasználó kérése: ne legyen túl kidolgozott): világos háttér, sima szöveg, valódi képernyőkép. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#888;font-family:Manrope,sans-serif;color:#1d1718}
+section{position:relative;width:1080px;height:1350px;overflow:hidden;background:#f2ede5;margin-bottom:40px;padding:70px 72px 110px;display:flex;flex-direction:column}
+h1{font-size:68px;line-height:1.08;font-weight:800;letter-spacing:-.01em}
+p{margin-top:22px;font-size:33px;line-height:1.38;font-weight:500;color:#3d3436;max-width:900px}
+p b{color:#1d1718}
+/* A képernyőkép a szöveg alatt kezdődik, és ami nem fér ki, az alul levágódik. */
+.kepek{flex:1;min-height:0;margin-top:36px;display:flex;justify-content:center;align-items:flex-start;gap:36px}
+.kepek img{display:block;width:430px;max-height:100%;object-fit:cover;object-position:top;border-radius:34px;border:6px solid #1d1718}
+.kepek.egy img{width:470px}
+.lab{position:absolute;left:72px;right:72px;bottom:34px;display:flex;align-items:center;gap:18px;font-size:27px;font-weight:700}
+.lab img{width:52px;height:52px;border-radius:12px}
+.lab span{margin-left:auto;font-weight:500;color:#6b6062;font-size:24px}
+</style>
+
+<section><h1>Lett appunk</h1>
+<p>Igazából a www.tavern.hu, csak kiteheted a telefonod kezdőképernyőjére, és egy koppintással megnyílik. Benne vannak a versenyek mindhárom boltból, a jelentkezés és az előrendelés. Ingyenes, nem kell hozzá App Store.</p>
+<div class="kepek"><img src="fooldal.png"><img src="naptar.png"></div>
+<div class="lab"><img src="ikon.png">www.tavern.hu<span>Tavern Debrecen · JátékCéh · Tavern Miskolc</span></div></section>
+
+<section><h1>iPhone-on így teszed ki</h1>
+<p>Nyisd meg a <b>www.tavern.hu</b> oldalt, görgess le az aljára, és koppints a <b>Tavern a telefonodra</b> gombra. Megmutatja a lépéseket: Megosztás, Főképernyőhöz adás, Hozzáadás.</p>
+<div class="kepek egy"><img src="telepites-ios.png"></div>
+<div class="lab"><img src="ikon.png">www.tavern.hu<span>Safariban, Chrome-ban és Firefoxban is megy</span></div></section>
+
+<section><h1>Androidon így</h1>
+<p>Ugyanúgy: <b>www.tavern.hu</b>, le az aljára, <b>Tavern a telefonodra</b>. Chrome-ban alul sokszor magától feldob egy <b>Telepítés appként</b> gombot, akkor elég arra koppintani.</p>
+<div class="kepek egy"><img src="telepites-android.png"></div>
+<div class="lab"><img src="ikon.png">www.tavern.hu<span>Ha elakadsz, szólj a boltban, segítünk</span></div></section>
+
+<section><h1>Fiókot is nyithatsz</h1>
+<p>Google-lel vagy Discorddal lépsz be, jelszót nem kell kitalálni. Nem kötelező: fiók nélkül is ugyanúgy jelentkezhetsz, mint eddig.</p>
+<div class="kepek egy"><img src="belepes.png"></div>
+<div class="lab"><img src="ikon.png">www.tavern.hu/fiok<span>Tavern Debrecen · JátékCéh · Tavern Miskolc</span></div></section>
+
+<section><h1>Egy helyen, hova jelentkeztél</h1>
+<p>A Fiókom oldalon ott vannak a versenyeid és az előrendeléseid. Jelentkezésnél pedig nem kell minden alkalommal újra beírni a neved és az e-mail-címed.</p>
+<div class="kepek egy"><img src="fiokom.png"></div>
+<div class="lab"><img src="ikon.png">www.tavern.hu/fiok<span>A képen mintaadatok vannak</span></div></section>
+
+<section><h1>Szólunk, ha neked való verseny jön</h1>
+<p>Kiválasztod, melyik bolt és melyik játék érdekel, és e-mailben vagy a telefonodon értesítünk. Csak arról, amit kértél, és bármikor kikapcsolhatod.</p>
+<div class="kepek egy"><img src="erdeklodes.png"></div>
+<div class="lab"><img src="ikon.png">www.tavern.hu/fiok<span>Tavern Debrecen · JátékCéh · Tavern Miskolc</span></div></section>
+</html>
