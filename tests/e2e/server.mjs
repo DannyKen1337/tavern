@@ -3,12 +3,20 @@
 // FAKE_IMGBB=1: a képfeltöltés (Vercel Blob) hamis tárhelyre megy, 1,5 mp után sikeres (fake-imgbb.mjs), a termékkód változatlan.
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SECRET = 'e2e_secret_e2e_secret_e2e_secret_123';
 const fake = !!process.env.FAKE_IMGBB;
-const mongod = await MongoMemoryServer.create();
+// Az adatbázis mindig ugyanabban a mappában, indításkor kiürítve (2026-12-09): Windowson a leállításkor (kill) a
+// takarítás nem fut le, és a véletlen nevű mongo-mem-* mappák megteltek (241 db, 68 GB a C: meghajtón).
+// Egyszerre csak egy tesztszerver fut (a 3179-es port), így a közös mappa nem ütközik.
+const DB_PATH = join(tmpdir(), 'tavern-e2e-mongo');
+rmSync(DB_PATH, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+mkdirSync(DB_PATH, { recursive: true });
+const mongod = await MongoMemoryServer.create({ instance: { dbPath: DB_PATH } });
 writeFileSync(new URL('./.uri', import.meta.url), mongod.getUri());
 // a next közvetlenül a Node-dal indul (Windowson az npx csak héjon át futna)
 const prod = process.env.E2E_PROD === '1' || process.argv.includes('--prod');

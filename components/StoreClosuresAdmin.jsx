@@ -95,7 +95,7 @@ export default function StoreClosuresAdmin({ app }) {
           {when === 'range' && !rangeOk && <small className={s.warn}>Adj meg egy mai vagy későbbi napot. Egyszerre legfeljebb {CLOSURE_MAX_DAYS} nap állítható be.</small>}
         </div>
         <label className={s.field}><span>Mit írjon ki? <i>{message.length} / {CLOSURE_MESSAGE_MAX}</i></span>
-          <Input size="large" value={message} maxLength={CLOSURE_MESSAGE_MAX} onChange={(e) => setMessage(e.target.value)} placeholder="Leltár miatt zárva vagyunk, holnap a szokott időben várunk!" data-uzenet />
+          <Input size="large" className={s.input} value={message} maxLength={CLOSURE_MESSAGE_MAX} onChange={(e) => setMessage(e.target.value)} placeholder="Leltár miatt zárva vagyunk, holnap a szokott időben várunk!" data-uzenet />
         </label>
         <div className={s.ideas} role="group" aria-label="Ötletek az üzenethez">
           {IDEAS.map(t => <button key={t} type="button" onClick={() => setMessage(t)} data-otlet>{t}</button>)}

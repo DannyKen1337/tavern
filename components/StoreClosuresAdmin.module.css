@@ -16,6 +16,7 @@
 .dates label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #cbbdb8; }
 .dates input { min-height: 44px; padding: 0 12px; border: 1px solid #4a3a3d; border-radius: 10px; background: #191314; color: #f3ece3; font: inherit; color-scheme: dark; }
 .dates input:focus-visible { outline: 2px solid #e5b15d; outline-offset: 1px; }
+.input { min-height: 44px; }
 .warn { color: #ef9a94; font-size: 14px; }
 
 .ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -8px; }
