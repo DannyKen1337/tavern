@@ -1,0 +1,82 @@
+/* Az admin kezdőoldalának áttekintő részei (components/AdminDashboard.jsx), a látványterv színeivel. A .shell változói
+   (AdminApp.module.css) itt is érvényesek, mert a .shell-en belül van. */
+.num { font-variant-numeric: tabular-nums; }
+.gold { color: var(--gold); }
+.warm { color: #f0c27a; font-size: 12px; }
+.muted { color: var(--muted); font-size: 13px; }
+.faint { color: var(--faint); font-size: 12px; }
+.faintSmall { margin: 6px 0 0; color: var(--faint); font-size: 12px; }
+.desk { display: none; }
+.phone { display: inline; }
+
+/* Három szám */
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; background: #181314; }
+.kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; }
+.kpi + .kpi { border-left: 1px solid #2a2122; }
+.kpiLabel { color: var(--muted); font-size: 12px; }
+.kpiValue { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.kpiValue small { color: var(--faint); font-size: 13px; font-weight: 500; }
+.kpiNote { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Dobozok (Ma, A hét a boltokban) */
+.box { border-radius: 12px; background: #181314; padding: 6px 18px 10px; min-width: 0; }
+.boxTitle { margin: 10px 0 6px; font-size: 16px; font-weight: 700; }
+.empty { margin: 0; padding: 14px 0; border-top: 1px solid #2a2122; color: var(--muted); font-size: 14px; }
+
+.todayRow { display: grid; grid-template-columns: 52px 56px minmax(0, 1fr) 150px auto; align-items: center; gap: 14px; min-height: 76px; border-top: 1px solid #2a2122; }
+.todayTime { font-size: 18px; }
+.todayLogo { display: block; width: 56px; height: 36px; object-fit: contain; }
+.todayName { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.todayName b { font-size: 16px; }
+.nameBtn { align-self: flex-start; max-width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.nameBtn:hover { text-decoration: underline; }
+.todayCap { display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+.todayActs { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 236px; }
+.pillOutline { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.pillOutline:hover { background: var(--ink); color: #120d0e; }
+.textBtn { height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.textBtn:hover { background: #241c1d; color: #ffffff; }
+.moreBtn { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.moreBtn:hover { background: #241c1d; color: #ffffff; }
+
+.bar { display: flex; height: 6px; border-radius: 3px; background: #2e2526; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--gold); }
+.bar > .barWait { background: #6b5e57; }
+.barThin { height: 4px; border-radius: 2px; margin-top: 4px; }
+
+/* A hét a boltokban */
+.week { display: grid; grid-template-columns: 84px repeat(7, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; font-size: 12px; }
+.weekRow { display: contents; }
+.weekHead { color: var(--muted); }
+.weekToday { color: var(--gold); font-weight: 700; }
+.weekStore { align-self: center; font-size: 13px; }
+.weekEmpty { align-self: center; padding-left: 8px; color: #6f6361; }
+.weekCell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.weekEv { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: #241c1d; color: var(--ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weekEv:hover { background: #2e2526; }
+.weekCellToday .weekEv { box-shadow: inset 0 0 0 1px var(--gold); }
+
+/* Oldalt: várólista, ma dolgozik */
+.aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.asideSection { display: flex; flex-direction: column; gap: 8px; }
+.asideTitle { margin: 0; font-size: 16px; font-weight: 700; }
+.asideBox { border-radius: 12px; background: #181314; padding: 4px 16px 12px; }
+.queue { list-style: none; margin: 0; padding: 0; }
+.queue li { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+.queue li + li { border-top: 1px solid #2a2122; }
+.queue li > span:first-child { width: 18px; }
+.avatar, .avatarBig { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #3a2f22; color: #f0d6a6; font-size: 12px; font-weight: 700; }
+.avatarBig { width: 32px; height: 32px; }
+.host { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.host + .host { border-top: 1px solid #2a2122; }
+.hostText { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+
+@media (min-width: 960px) {
+  .desk { display: inline; }
+  .phone { display: none; }
+  .kpiNote.desk { display: block; }
+  .kpi { padding: 14px 18px; }
+  .kpiLabel { font-size: 13px; }
+  .kpiValue { font-size: 26px; margin-top: 2px; }
+  .kpiValue small { font-size: 16px; }
+}

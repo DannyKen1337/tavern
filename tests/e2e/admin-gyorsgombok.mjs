@@ -1,5 +1,5 @@
 // Az admin gyorsgombjai telefonon: keretes gombok, oldalra görgetés nélkül mind egyszerre látszik, teli sorokban, a legkeskenyebb
-// telefonon is; gépen egy sorban (components/QuickActions.jsx).
+// telefonon is; gépen az oldalsávban (components/QuickActions.jsx).
 import { openDb, token, browser, page, ok, summary, wait, SHOTS, BASE } from './lib.mjs';
 
 const { client, db } = await openDb();
@@ -31,7 +31,9 @@ try {
   const d = await page(b, USERS[0][1]);
   await d.goto(`${BASE}/admin`, { waitUntil: 'networkidle2' });
   await d.waitForSelector('nav[aria-label="Gyors gombok"] a', { timeout: 60000 });
-  ok((await read(d)).rows.length === 1, 'gépen egy sorban');
+  // gépen (2026-12-09, a látványterv szerint) a gyors gombok az oldalsávban vannak, a tartalomban nem jelennek meg
+  const deskQuick = await d.evaluate(() => ({ shown: [...document.querySelectorAll('nav[aria-label="Gyors gombok"]')].some(n => n.offsetParent), quick: [...document.querySelectorAll('nav[aria-label="Gyors gombok"] a')].map(a => a.getAttribute('href')), side: [...document.querySelectorAll('[data-oldalsav] a')].map(a => a.getAttribute('href')) }));
+  ok(!deskQuick.shown && deskQuick.quick.every(h => deskQuick.side.includes(h)), `gépen a gyors gombok mind az oldalsávban (${deskQuick.quick.length})`);
   console.log('  böngészőhibák:', d.errs.join(' | ') || 'nincs');
 } finally {
   await b.close(); await client.close(); summary();

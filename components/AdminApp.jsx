@@ -28,6 +28,8 @@ import PushToggle from './PushToggle';
 import StaffMailModal from './StaffMailModal';
 import AdminAlerts from './AdminAlerts';
 import { BookingAlertDetails, MailAlertDetails, bookingDay } from './AdminAlertDetails';
+import { capacity } from '@/lib/adminCapacity';
+import { daySummary, KpiStrip, TodayRows, WeekGrid, TodayAside } from './AdminDashboard';
 
 // Az admin felület (tulajdonos és szervezők): egyszerű és gyors, telefonra (iPhone, Safari web app) és gépre.
 // Fülek: Események (hónaponként, ez a kezdőoldal), Telítettség (napi telítettség, kézi helyfoglalás; a tulajdonosnak a modul
@@ -57,15 +59,40 @@ const dayTitle = (key, todayKey) => {
   return key === todayKey ? `Ma · ${label}` : key === shiftKey(todayKey, 1) ? `Holnap · ${label}` : cap(label);
 };
 
-// Létszám egy eseménynél: { text, full, counted }
-function capacity(e) {
-  // Közösségi esemény: nincs jelentkezés, a megadott helyeket foglalja le (csak az adminban látszik)
-  if (e.eventType === 'community') return { text: `${e.reservedSeats || 0} hely`, counted: false, reserved: e.reservedSeats || 0 };
-  if (e.isOpenAttendance) return { text: 'kötetlen', counted: false };
-  if (e.external_url && !(rgnEventId(e.external_url) && e.rgn?.syncedAt)) return { text: 'külső', counted: false };
-  const cur = e.current_players || 0;
-  const max = e.external_url ? e.rgn?.capacity : e.max_players;
-  return { text: max ? `${cur} / ${max}` : String(cur), full: !!max && cur >= max, counted: true, cur, max };
+const initials = (name) => String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+
+// Boltválasztó a felső sávban (2026-12-09, a látványterv szerint: „Mindhárom bolt ▾”): több bolt is választható,
+// ha mind ki van jelölve, az ugyanaz, mint a Mindhárom bolt. Kívülre kattintva vagy Esc-re bezárul.
+function StoreMenu({ stores, setStores }) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+  const btnRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (ev) => { if (!boxRef.current?.contains(ev.target)) setOpen(false); };
+    const esc = (ev) => { if (ev.key === 'Escape') { setOpen(false); btnRef.current?.focus(); } };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const toggle = (id) => setStores(list => {
+    const next = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+    return next.length === STORE_IDS.length ? [] : next;
+  });
+  const label = stores.length === 0 ? null : stores.length === 1 ? SHORT_STORES[stores[0]] : `${stores.length} bolt`;
+  return (
+    <div className={s.storeMenu} ref={boxRef}>
+      <button ref={btnRef} type="button" className={s.storeBtn} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(o => !o)} data-bolt-valaszto>
+        {label || <><span className={s.deskOnlyInline}>Mindhárom bolt</span><span className={s.phoneOnlyInline}>3 bolt</span></>} <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className={s.storePop} role="group" aria-label="Bolt">
+          <button type="button" className={s.storeOpt} aria-pressed={stores.length === 0} onClick={() => { setStores([]); setOpen(false); }}>Mindhárom bolt</button>
+          {STORE_IDS.map(id => <button key={id} type="button" className={s.storeOpt} aria-pressed={stores.includes(id)} onClick={() => toggle(id)}>{STORE_NAMES[id]}</button>)}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // Telítettségsáv: arany a jelentkezők, szürke a várólista (a létszámhoz képest)
@@ -345,20 +372,6 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
     </>
   );
 
-  // Több bolt is választható; ha mind ki van jelölve, az ugyanaz, mint a Minden bolt
-  const toggleStore = (id) => setStores(list => {
-    const next = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
-    return next.length === STORE_IDS.length ? [] : next;
-  });
-  const storeChips = (
-    <div className={s.chips} role="group" aria-label="Bolt">
-      <button type="button" className={s.chip} aria-pressed={stores.length === 0} onClick={() => setStores([])}>Minden bolt</button>
-      {STORE_IDS.map(id => (
-        <button key={id} type="button" className={s.chip} aria-pressed={stores.includes(id)} onClick={() => toggleStore(id)}>{SHORT_STORES[id]}</button>
-      ))}
-    </div>
-  );
-
   // A szervezők további szűrői: az általuk tartott események, a saját játékaik, játékonként
   const toggleGame = (game) => setGames(list => (list.includes(game) ? list.filter(g => g !== game) : [...list, game]));
   const manageableGames = Object.keys(GAME_CONFIG).filter(g => app.canManageGame(g));
@@ -404,8 +417,12 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
 
   // Események: a mai vagy a legközelebbi esemény van felül, hónaponként lapozva (keresésnél minden hónap);
   // az Előző események gombra a legutóbbi 5 nap, amikor volt esemény (a legfrissebb elöl), kereséskor minden találat
-  const eventsView = () => {
+  // A kezdőoldal (2026-12-09, a látványterv szerint): a cím alatt egy mondat a mai napról, a felhívások, három szám, a mai
+  // események (gépen sorok, telefonon a kártyák), telefonon a gyors gombok, gépen a hét a boltokban és oldalt a mai várólista
+  // és a ma dolgozók; alattuk a hónap többi napja (a mai nap fent van, a listában nem ismétlődik).
+  const eventsView = (alerts) => {
     const searching = query.trim() !== '';
+    const dash = !searching && !showPast;
     const isPast = (key) => key !== '' && key < todayKey;
     const firstUpcoming = allEvents.find(e => eventDay(e) >= todayKey);
     const shownMonth = month || new Date(`${(firstUpcoming ? eventDay(firstUpcoming) : todayKey).slice(0, 7)}-01T12:00:00`);
@@ -415,41 +432,61 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
     const pastGroups = showPast ? rowsFor(isPast).reverse().filter(g => g.items.some(i => i.kind === 'event')) : [];
     const groups = showPast
       ? (searching ? pastGroups : pastGroups.slice(0, pastDays))
-      : rowsFor(key => searching || (key.slice(0, 7) === mKey && (!isCurrent || key >= todayKey)));
+      : rowsFor(key => searching || (key.slice(0, 7) === mKey && (!isCurrent || key > todayKey)));
+    const todayItems = dash ? (rowsFor(key => key === todayKey)[0]?.items || []) : [];
     const goMonth = (n) => setMonth(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + n, 1));
     const count = groups.reduce((n, g) => n + g.items.filter(i => i.kind === 'event').length, 0);
+    const togglePast = () => { setShowPast(p => !p); setPastDays(PAST_DAYS_STEP); };
+    const aside = dash ? TodayAside({ app, events: allEvents, todayKey }) : null;
     return (
       <>
-        <div className={`${s.titleRow} ${!searching && !showPast ? s.titleRowDesk : ''}`}>
-          <div>
+        <div className={s.titleRow}>
+          <div className={s.titleText}>
             <h1 className={s.title}>{showPast ? 'Előző események' : 'Események'}</h1>
-            <p className={s.sub}>{searching ? `${count} találat` : showPast ? `${groups.length} nap · ${count} esemény` : `${count} esemény · ${shownMonth.getFullYear()}. ${MONTHS[shownMonth.getMonth()]}`}</p>
+            <p className={s.sub} data-napi-osszegzes={dash || undefined}>{searching ? `${count} találat` : showPast ? `${groups.length} nap · ${count} esemény` : daySummary(allEvents, todayKey)}</p>
           </div>
-          <button type="button" className={`${s.primary} ${s.deskOnly}`} onClick={openNewEvent}>+ Új esemény</button>
+          {dash && <button type="button" className={`${s.pillBtn} ${s.deskOnly}`} aria-pressed={false} onClick={togglePast}>Előző események{pastCount > 0 ? ` (${pastCount})` : ''}</button>}
+          <button type="button" className={`${s.primary} ${s.deskOnly}`} onClick={openNewEvent}>Új esemény</button>
         </div>
-        <button type="button" className={`${s.pastBtn} ${!showPast && !pastCount ? s.pastBtnQuiet : ''}`} aria-pressed={showPast} onClick={() => { setShowPast(p => !p); setPastDays(PAST_DAYS_STEP); }}>
-          {showPast ? <><LeftOutlined /> Vissza a mai és közelgő eseményekhez</> : <><HistoryOutlined /> Előző események{pastCount > 0 ? ` (${pastCount})` : ''}</>}
-        </button>
-        {/* Gyors gombok (a Továbbiak fül leggyakoribb pontjai) */}
-        <QuickActions app={app} />
-        {occupancyCard()}
-        <label className={`${s.search} ${searchOpen || searching ? '' : s.searchClosed}`}>
-          <SearchOutlined />
-          <input ref={searchRef} type="search" value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder="Név, játék, szervező…" enterKeyHint="search" aria-label="Keresés" />
-          {query && <button type="button" onClick={() => setQuery('')} aria-label="Keresés törlése"><CloseOutlined /></button>}
-        </label>
-        {storeChips}
-        {organizerChips}
-        {!searching && !showPast && (
-          <div className={s.pager}>
-            <button type="button" className={s.round} onClick={() => goMonth(-1)} aria-label="Előző hónap"><LeftOutlined /></button>
-            <span className={s.pagerLabel}><b>{shownMonth.getFullYear()}. {MONTHS[shownMonth.getMonth()]}</b><small className={s.phoneOnly}>{count} esemény</small></span>
-            {!isCurrent && <button type="button" className={s.linkBtn} onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Mostani hónap</button>}
-            <button type="button" className={s.round} onClick={() => goMonth(1)} aria-label="Következő hónap"><RightOutlined /></button>
+        {showPast && <button type="button" className={s.pastBtn} aria-pressed onClick={togglePast}><LeftOutlined /> Vissza a mai és közelgő eseményekhez</button>}
+        {alerts}
+        {dash && (
+          <div className={`${s.dash} ${aside ? s.dashAside : ''}`}>
+            <div className={s.dashMain}>
+              <KpiStrip events={allEvents} todayKey={todayKey} />
+              <div className={s.onDesk}><TodayRows app={app} events={allEvents} bookings={allBookings} todayKey={todayKey} onOpen={setSelected} onAttendees={openAttendees} /></div>
+              <section className={`${s.dayGroup} ${s.onPhoneFlex}`} aria-label="Ma">
+                <h2 className={`${s.dayHead} ${s.dayHeadToday}`}><MaBadge />{dayTitle(todayKey, todayKey)}</h2>
+                {todayItems.length === 0 ? <p className={s.empty}>Ma nincs esemény.</p> : todayItems.map(it => (it.kind === 'booking' ? bookingCard(it.b) : eventCard(it.e)))}
+              </section>
+              {/* Gyors gombok telefonon (a Továbbiak fül leggyakoribb pontjai); gépen ugyanezek az oldalsávban vannak */}
+              <div className={s.onPhone}><QuickActions app={app} /></div>
+              <div className={s.onDesk}><WeekGrid events={allEvents} todayKey={todayKey} storeIds={stores.length ? STORE_IDS.filter(id => stores.includes(id)) : STORE_IDS} onOpen={setSelected} /></div>
+              {occupancyCard()}
+            </div>
+            {aside && <div className={s.onDesk}>{aside}</div>}
           </div>
         )}
-        {listOf(groups, searching ? 'Nincs találat.' : showPast ? 'Nincs korábbi esemény.' : isCurrent ? 'Ebben a hónapban már nincs több esemény.' : 'Ebben a hónapban nincs esemény.')}
+        {organizerChips}
+        <section className={dash ? s.listBox : s.listPlain} aria-labelledby={dash ? 'kovetkezo-cim' : undefined}>
+          {dash && (
+            <div className={s.listHead}>
+              <h2 id="kovetkezo-cim" className={s.listTitle}>{isCurrent ? 'Következő napok' : `${shownMonth.getFullYear()}. ${MONTHS[shownMonth.getMonth()]}`}</h2>
+              <span className={s.quiet}>{MONTHS[shownMonth.getMonth()]}{isCurrent ? ', még' : ':'} {count} esemény</span>
+            </div>
+          )}
+          {dash && (
+            <div className={s.pager}>
+              <button type="button" className={s.round} onClick={() => goMonth(-1)} aria-label="Előző hónap"><LeftOutlined /></button>
+              <span className={s.pagerLabel}><b>{shownMonth.getFullYear()}. {MONTHS[shownMonth.getMonth()]}</b><small className={s.phoneOnly}>{count} esemény</small></span>
+              {!isCurrent && <button type="button" className={s.linkBtn} onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Mostani hónap</button>}
+              <button type="button" className={s.round} onClick={() => goMonth(1)} aria-label="Következő hónap"><RightOutlined /></button>
+            </div>
+          )}
+          {listOf(groups, searching ? 'Nincs találat.' : showPast ? 'Nincs korábbi esemény.' : isCurrent ? 'Ebben a hónapban már nincs több esemény.' : 'Ebben a hónapban nincs esemény.')}
+        </section>
         {groups.length < pastGroups.length && <button type="button" className={s.pastBtn} onClick={() => setPastDays(n => n + PAST_DAYS_STEP)}><HistoryOutlined /> Előző {Math.min(PAST_DAYS_STEP, pastGroups.length - groups.length)} nap betöltése (még {pastGroups.length - groups.length} nap van)</button>}
+        {dash && <button type="button" className={`${s.pastBtn} ${s.phoneOnlyFlex} ${!pastCount ? s.pastBtnQuiet : ''}`} aria-pressed={false} onClick={togglePast}><HistoryOutlined /> Előző események{pastCount > 0 ? ` (${pastCount})` : ''}</button>}
         {!showPast && <Fab label="Új esemény" onClick={openNewEvent} />}
       </>
     );
@@ -484,6 +521,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
         {has('mailbox') && linkRow(InboxOutlined, 'Beérkezett levelek', 'A rendszer postafiókja', '/admin/levelek')}
         {has('mailbox') && buttonRow(MailOutlined, 'Levél a szervezőknek', 'Körlevél minden szervezőnek, a te aláírásoddal', () => setStaffMailOpen(true))}
         {linkRow(MobileOutlined, 'Check-in', null, '/admin/checkin')}
+        {tabs.some(t => t[0] === 'telitettseg') && buttonRow(PieChartOutlined, 'Napi telítettség', 'Kézi helyfoglalás a boltokban', () => goTab('telitettseg'))}
         {linkRow(BarChartOutlined, 'Statisztika', null, '/admin/statisztika')}
         {linkRow(GlobalOutlined, 'Nyilvános naptár', null, '/naptar', true)}
       </div>
@@ -551,17 +589,28 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
       {/* iPhone: a 16 px alatti beviteli mezőkbe koppintva a Safari ránagyít; az ablakokban (antd) is legyen 16 px */}
       <style>{'@media (pointer: coarse) { .ant-input, .ant-input-affix-wrapper input, .ant-select-selection-search-input, .ant-select-selection-item, .ant-picker input, textarea.ant-input { font-size: 16px !important; } }'}</style>
       <div className={s.shell}>
-        <header className={s.topbar}>
+        <header className={`${s.topbar} ${tab === 'esemenyek' && (searchOpen || query) ? s.topbarSearching : ''}`}>
           <b className={s.topTitle}>{tab === 'esemenyek' && showPast ? 'Előző események' : tabs.find(t => t[0] === tab)[1]}</b>
+          {/* a kereső gépen mindig a felső sávban, telefonon a nagyító gomb nyitja a cím helyén */}
+          {tab === 'esemenyek' && (
+            <label className={s.search}>
+              <SearchOutlined />
+              <input ref={searchRef} type="search" value={query} onChange={(ev) => setQuery(ev.target.value)} placeholder="Név, játék, szervező" enterKeyHint="search" aria-label="Keresés" />
+              {query && <button type="button" onClick={() => setQuery('')} aria-label="Keresés törlése"><CloseOutlined /></button>}
+            </label>
+          )}
           {tab === 'esemenyek' && <button type="button" className={`${s.iconBtn} ${s.phoneOnly}`} onClick={toggleSearch} aria-label={searchOpen ? 'Keresés bezárása' : 'Keresés'} aria-expanded={searchOpen}>{searchOpen ? <CloseOutlined /> : <SearchOutlined />}</button>}
-          <span className={`${s.quiet} ${s.num} ${s.deskOnly}`}>Frissítve {updatedAt.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span className={`${s.quiet} ${s.num} ${s.deskOnly} ${s.updated}`}>Frissítve {updatedAt.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}</span>
           <button type="button" className={s.iconBtn} onClick={refresh} aria-label="Frissítés" disabled={refreshing}><SyncOutlined spin={refreshing} /></button>
+          {tab === 'esemenyek' && <><span className={`${s.topSep} ${s.deskOnly}`} aria-hidden="true" /><StoreMenu stores={stores} setStores={setStores} /></>}
         </header>
 
         <nav className={s.tabbar} aria-label="Admin">
           <b className={s.brand}>Tavern Admin</b>
           {tabs.map(([key, label, Icon]) => (
-            <a key={key} href={tabHref(key)} className={s.tabBtn} aria-current={tab === key ? 'page' : undefined} onClick={(ev) => onTabClick(ev, key)} data-ful={key}>
+            // telefonon az alsó sávban a látványterv szerint Események, Foglalások, Levelek, Check-in, Továbbiak: a Telítettség
+            // ott a Továbbiak fülön és a telítettség kártyáján érhető el
+            <a key={key} href={tabHref(key)} className={`${s.tabBtn} ${key === 'telitettseg' ? s.deskTab : ''} ${key === 'tovabbiak' ? s.lastTab : ''}`} aria-current={tab === key ? 'page' : undefined} onClick={(ev) => onTabClick(ev, key)} data-ful={key}>
               <Icon className={s.tabIcon} aria-hidden="true" />
               {label}{key === 'tovabbiak' && (unseenCount > 0 || unreadMessages > 0) && <i className={s.tabDot} aria-label={unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Új újdonság'} />}{key === 'foglalasok' && pendingTables > 0 && <span className={`${s.tabCount} ${s.num}`} aria-label={`${pendingTables} új foglalási kérés`} data-ful-szam>{pendingTables}</span>}
             </a>
@@ -573,31 +622,54 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
               Levelek{unreadInbox > 0 && <span className={`${s.tabCount} ${s.num}`} aria-label={`${unreadInbox} új levél`}>{unreadInbox}</span>}
             </Link>
           )}
-          {/* Gépen: gyors elérés a többi oldalhoz, mindegyik saját linkkel */}
+          {/* Telefonon a Check-in is az alsó sávban (a látványterv szerint) */}
+          <Link href="/admin/checkin" className={`${s.tabBtn} ${s.phoneTab}`} data-ful="checkin">
+            <MobileOutlined className={s.tabIcon} aria-hidden="true" />
+            Check-in
+          </Link>
+          {/* Gépen: a többi oldal csoportokban (2026-12-09, a látványterv szerint), elöl a levelezés az új darabszámmal */}
           <div className={s.sideLinks} data-oldalsav>
-            <span className={s.sideHead}>Gyors elérés</span>
-            {/* elöl a levelezés (2026-12-08, a látványterv szerint): Levelek és Üzenetek az új darabszámmal */}
-            {(() => { const quick = quickActionsFor(app); const mail = quick.find(q => q[1] === '/admin/levelek'); return [mail && [...mail, false, unreadInbox], ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], ...quick.filter(q => q !== mail)].filter(Boolean); })().map(([label, href, Icon, external, badge]) => {
-              const body = <><Icon className={s.sideIcon} aria-hidden="true" /><span>{label}</span>{badge > 0 && <span className={`${s.sideBadge} ${s.num}`} aria-label={`${badge} új`}>{badge}</span>}</>;
-              const cls = `${s.sideLink} ${badge > 0 ? s.sideLinkNew : ''}`;
-              return external
-                ? <a key={href} href={href} className={cls}>{body}</a>
-                : <Link key={href} href={href} className={cls}>{body}</Link>;
-            })}
+            {(() => {
+              const quick = quickActionsFor(app);
+              const used = new Set();
+              const item = (href, badge = 0, label) => { const q = quick.find(x => x[1] === href); if (!q) return null; used.add(q); return [label || q[0], q[1], q[2], !!q[3], badge]; };
+              const groups = [
+                [null, [item('/admin/levelek', unreadInbox, 'Beérkezett levelek'), ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], item('/admin/checkin'), item('/admin/generator')]],
+                ['Játékosok', [item('/admin/jatekosok'), item('/admin/jatekosfiokok'), item('/admin/liga')]],
+                ['Bolt és látogatók', [item('/admin/elorendeles'), item('/admin/prerelease'), item('/admin/ertesitesek')]],
+                ['Rendszer', [item('/admin/statisztika'), item('/admin/felhasznalok'), item(WEBSITE_ADMIN), item('/admin/rendszer'), item('/naptar')]],
+              ];
+              groups[3][1].push(...quick.filter(q => !used.has(q)).map(q => [q[0], q[1], q[2], !!q[3], 0]));
+              return groups.map(([, list]) => list.filter(Boolean)).map((list, gi) => (list.length === 0 ? null : (
+                <div key={gi} className={s.sideGroup} role="group" aria-label={groups[gi][0] || 'Levelezés és események'}>
+                  {groups[gi][0] && <span className={s.sideHead}>{groups[gi][0]}</span>}
+                  {list.map(([label, href, Icon, external, badge]) => {
+                    const body = <><Icon className={s.sideIcon} aria-hidden="true" /><span>{label}</span>{badge > 0 && <span className={`${s.sideBadge} ${s.num}`} aria-label={`${badge} új`}>{badge}</span>}</>;
+                    const cls = `${s.sideLink} ${badge > 0 ? s.sideLinkNew : ''}`;
+                    return external
+                      ? <a key={href} href={href} className={cls}>{body}</a>
+                      : <Link key={href} href={href} className={cls}>{body}</Link>;
+                  })}
+                </div>
+              )));
+            })()}
           </div>
-          <span className={s.sideUser}>{app.userDisplayName || app.userName} · {isOwner ? 'tulajdonos' : 'szervező'}</span>
+          <span className={s.sideUser}>
+            <span className={s.sideAvatar} aria-hidden="true">{initials(app.userDisplayName || app.userName)}</span>
+            <span className={s.sideUserText}><b>{app.userDisplayName || app.userName}</b><span>{isOwner ? 'Tulajdonos' : 'Szervező'}</span></span>
+          </span>
         </nav>
 
         <main key={tab} className={`${s.main} admin-screen-in`}>
-          {/* nagy felhívás, ha új dolog vár (a saját fülén a foglalás sora nem kell) */}
-          <AdminAlerts items={[
+          {/* nagy felhívás, ha új dolog vár (a saját fülén a foglalás sora nem kell); az Események fülön a cím és a napi
+              összegzés alatt (a látványterv szerint), a többin a tetején */}
+          {(() => { const alerts = <AdminAlerts items={[
             { key: 'foglalas', count: tab === 'foglalasok' ? 0 : pendingTables, text: 'asztalfoglalási kérés vár döntésre', hint: pendingList.slice(0, 3).map(b => `${b.name} (${bookingDay(b.date).replace(/^.*?, /, '')})`).join(', '), href: tabHref('foglalasok'), onClick: () => goTab('foglalasok'),
               details: <BookingAlertDetails app={app} bookings={pendingList} todayKey={todayKey} moreHref={tabHref('foglalasok')} onMore={() => goTab('foglalasok')} /> },
             { key: 'uzenet', count: unreadMessages, text: unreadMessages === 1 ? 'új válasz az üzenetedre' : 'új válasz az üzeneteidre', hint: 'Üzenetek', href: '/admin/uzenetek' },
             { key: 'level', count: unreadInbox, text: 'új levél', hint: (app.inbox?.latest || []).map(m => m.from).filter(Boolean).join(', ') || 'Beérkezett levelek', href: '/admin/levelek', persistent: !!app.inbox?.persistent,
               details: app.inbox?.latest?.length ? <MailAlertDetails mails={app.inbox.latest} total={unreadInbox} /> : null },
-          ]} />
-          {tab === 'esemenyek' && eventsView()}
+          ]} />; return tab === 'esemenyek' ? eventsView(alerts) : alerts; })()}
           {tab === 'foglalasok' && (<><h1 className={s.title}>Asztalfoglalások</h1><TableBookingAdmin app={app} todayKey={todayKey} /></>)}
           {tab === 'telitettseg' && (<><h1 className={s.title}>Napi telítettség</h1><OccupancyManager app={app} /></>)}
           {tab === 'tovabbiak' && moreView()}
