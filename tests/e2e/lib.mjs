@@ -8,7 +8,9 @@ import { SignJWT } from 'jose';
 import assert from 'node:assert/strict';
 export { ObjectId };
 export const SECRET = 'e2e_secret_e2e_secret_e2e_secret_123';
-export const BASE = 'http://localhost:3179';
+// E2E_PORT: a párhuzamos futás további tesztszervereinek portja (run.mjs --parhuzamos)
+export const PORT = Number(process.env.E2E_PORT) || 3179;
+export const BASE = `http://localhost:${PORT}`;
 export const SHOTS = fileURLToPath(new URL('./shots/', import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
 export const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -25,7 +27,7 @@ export const summary = () => {
 };
 
 export async function openDb() {
-  const client = await new MongoClient(readFileSync(new URL('./.uri', import.meta.url), 'utf8')).connect();
+  const client = await new MongoClient(readFileSync(new URL(PORT === 3179 ? './.uri' : `./.uri-${PORT}`, import.meta.url), 'utf8')).connect();
   const db = client.db('Tavern');
   await db.dropDatabase();
   return { client, db };

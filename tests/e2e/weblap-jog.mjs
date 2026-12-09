@@ -1,5 +1,5 @@
 // Task 1: nincs több „Weblap jóváhagyó” jog; bármely Weblap mester az előnézetből rakja ki a módosításokat.
-import { openDb, token, get, browser, page, bodyText, clickText, ok, summary, wait, SHOTS } from './lib.mjs';
+import { openDb, token, get, browser, page, bodyText, clickText, ok, summary, wait, SHOTS, BASE } from './lib.mjs';
 
 const { client, db } = await openDb();
 const ids = (await db.collection('users').insertMany([
@@ -19,13 +19,13 @@ const editor = await token(ids[2], 'Uj', 'admin');
 const b = await browser();
 try {
   const p = await page(b, editor);
-  await p.goto(`http://localhost:3179/weblapteszt/admin`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await p.goto(`${BASE}/weblapteszt/admin`, { waitUntil: 'networkidle2', timeout: 240000 });
   await p.type('input[name=title]', 'Teszt hír');
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), clickText(p, 'button', 'Hír mentése az előnézetbe')]);
   const admin = await bodyText(p);
   ok(!/jóváhagy/i.test(admin), 'a szerkesztőfelületen nincs „jóváhagyó” szöveg');
 
-  await p.goto(`http://localhost:3179/weblapteszt/elonezet`, { waitUntil: 'networkidle2' });
+  await p.goto(`${BASE}/weblapteszt/elonezet`, { waitUntil: 'networkidle2' });
   const bar = await p.evaluate(() => document.querySelector('[aria-label="Előnézet"]')?.innerText || '');
   ok(bar.includes('Kirakás az éles oldalra'), 'jogos szerkesztő: kirakás gomb az előnézet sávjában');
   ok(bar.includes('Elvetés'), 'jogos szerkesztő: elvetés gomb az előnézet sávjában');

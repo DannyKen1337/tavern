@@ -29,13 +29,18 @@ function draw() {
   const plan = log.plan || planArg || log.tests.map(t => t.name);
   const now = Date.now();
   const finished = log.tests.filter(t => t.end), bad = finished.filter(t => !t.ok);
-  const running = log.tests.find(t => !t.end);
+  // párhuzamos futásnál (log.workers > 1) egyszerre több teszt fut; a hátralévő idő a szerverek számával osztva
+  const runningAll = log.tests.filter(t => !t.end);
+  const running = runningAll[0];
+  const workers = Math.max(1, log.workers || 1);
   const left = plan.filter(name => !log.tests.some(t => t.name === name));
   const current = running?.name || (log.plan ? null : left[0]); // a régi futtató csak a kész tesztet írja ki
   const expect = (name) => times[name] || DEFAULT_MS;
+  const spentOf = (t) => now - t.start;
   const spent = current ? now - (running?.start || finished.at(-1)?.end || log.startedAt) : 0;
-  const remaining = log.endedAt ? 0 : left.filter(n => n !== current).reduce((sum, n) => sum + expect(n), 0) + (current ? Math.max(expect(current) - spent, 3000) : 0);
-  const passed = finished.reduce((sum, t) => sum + expect(t.name), 0) + (current ? Math.min(spent, expect(current) * 0.95) : 0);
+  const inFlight = runningAll.length ? runningAll.reduce((sum, t) => sum + Math.max(expect(t.name) - spentOf(t), 3000), 0) : (current ? Math.max(expect(current) - spent, 3000) : 0);
+  const remaining = log.endedAt ? 0 : (left.filter(n => n !== current).reduce((sum, n) => sum + expect(n), 0) + inFlight) / workers;
+  const passed = finished.reduce((sum, t) => sum + expect(t.name), 0) / workers + (runningAll.length ? runningAll.reduce((sum, t) => sum + Math.min(spentOf(t), expect(t.name) * 0.95), 0) / workers : 0);
   const ratio = log.endedAt ? 1 : Math.min(0.99, passed / Math.max(passed + remaining, 1));
   const width = Math.max(20, Math.min((process.stdout.columns || 80) - 12, 60));
   const fill = Math.round(width * ratio);
@@ -49,7 +54,7 @@ function draw() {
   ];
   if (log.endedAt) rows.push(`  Eltelt: ${mins(log.endedAt - log.startedAt)}, vége: ${new Date(log.endedAt).toLocaleString('hu-HU', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`, '', bad.length || log.failed?.length ? color(31, '  VÉGE: hiba van') : color(32, '  VÉGE: minden rendben'));
   else if (lost) rows.push('', color(31, '  A futás megszakadt.'));
-  else rows.push(`  Eltelt: ${mins(now - log.startedAt)}, hátra kb. ${mins(remaining)}`, '', `  Most: ${current ? color(36, current) : 'előkészület…'}`);
+  else rows.push(`  Eltelt: ${mins(now - log.startedAt)}, hátra kb. ${mins(remaining)}`, '', `  Most: ${runningAll.length > 1 ? runningAll.map(t => color(36, t.name)).join(', ') : current ? color(36, current) : 'előkészület…'}${workers > 1 ? color(90, ` (párhuzamosan, ${workers} szerver)`) : ''}`);
   for (const t of bad) rows.push('', color(31, `  ✗ ${t.name}`), ...t.lines.filter(l => /NOT OK|IDŐTÚLLÉPÉS|^\S*Error/.test(l)).slice(0, 4).map(l => `    ${l.trim().slice(0, 110)}`));
   if (log.endedAt || lost) rows.push('', color(90, '  Az ablak bezárható. Nyitva hagyva a következő futást is mutatja.'));
   return `${rows.join('\n')}\n`;

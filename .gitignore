@@ -45,8 +45,11 @@ next-env.d.ts
 .superpowers/
 tests/e2e/shots/
 tests/e2e/.uri
+tests/e2e/.uri-*
 
 # a helyi tesztkörnyezet build-mappája (scripts/teszt-inditas.sh)
 /.next-teszt/
 /.next-build/
 /.next-push/
+/.next-e2e-*/
+/.next-build-*/

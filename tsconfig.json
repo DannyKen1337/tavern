@@ -40,7 +40,17 @@
     ".next-build/types/**/*.ts",
     ".next-build/dev/types/**/*.ts",
     ".next-push/types/**/*.ts",
-    ".next-push/dev/types/**/*.ts"
+    ".next-push/dev/types/**/*.ts",
+    ".next-e2e-1/types/**/*.ts",
+    ".next-e2e-1/dev/types/**/*.ts",
+    ".next-e2e-2/types/**/*.ts",
+    ".next-e2e-2/dev/types/**/*.ts",
+    ".next-e2e-3/types/**/*.ts",
+    ".next-e2e-3/dev/types/**/*.ts",
+    ".next-e2e-4/types/**/*.ts",
+    ".next-e2e-4/dev/types/**/*.ts",
+    ".next-e2e-5/types/**/*.ts",
+    ".next-e2e-5/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
