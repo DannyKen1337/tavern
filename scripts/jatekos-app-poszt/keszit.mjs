@@ -1,6 +1,7 @@
 // Bemutató képek a közönségnek a telefonos alkalmazásról (PWA) és a játékosfiókról (2026-12-09, a felhasználó kérése:
-// „ne legyen szépen kidolgozott és ne AI slop”). Egyszerű képek: valódi képernyőképek a tesztágról, alattuk-fölöttük
-// rövid szöveg. node scripts/jatekos-app-poszt/keszit.mjs [mappa] (alapból az asztalra, „Tavern app és fiók poszt”).
+// „ne legyen szépen kidolgozott és ne AI slop”; 2026-12-10: „kicsit figyelemfelhívóbb, Androidra is terjedjen ki”).
+// Sötét és arany lapok felváltva, nagy cím, valódi képernyőképek a tesztágról. Androidon a „Telepítés appként” sáv
+// és a lépések is, iPhone-on a sáv és a lépések. node scripts/jatekos-app-poszt/keszit.mjs [mappa] (alapból az asztalra, „Tavern app és fiók poszt”).
 // Elindítja a tesztszervert (memóriabeli adatbázis, mintaadatok: kitalált versenyek és egy mintajátékos), és a végén leállítja.
 // Előtte ne fusson másik tesztszerver (3179-es port). A szöveg: szoveg.txt.
 import { spawn } from 'node:child_process';
@@ -18,7 +19,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const OUT = process.argv[2] || join(homedir(), 'Desktop', 'Tavern app és fiók poszt');
 const BASE = 'http://localhost:3179';
 const SECRET = 'e2e_secret_e2e_secret_e2e_secret_123'; // a tesztszerver kulcsa (tests/e2e/server.mjs)
-const NAMES = ['1-lett-appunk', '2-iphone', '3-android', '4-fiok', '5-fiokom', '6-ertesites'];
+const NAMES = ['1-lett-appunk', '2-android', '3-iphone', '4-fiok', '5-fiokom', '6-ertesites'];
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -87,6 +88,18 @@ try {
     if (!(await p.evaluate(() => !!document.querySelector('dialog.tavern-app-dialog[open]')))) throw new Error('nem nyílt meg a telepítés lépései');
   };
 
+  // a telepítő sáv a naptár alján (elsőként: a többi képnél a sávot bezárjuk, és azt a böngésző megjegyzi) (4 mp után jelenik meg); iPhone-on magától, Androidon a böngésző telepítési jelzésére
+  const waitBanner = async (p, name) => {
+    await p.waitForSelector('[data-telepito-banner]', { timeout: 20000 }).catch(() => { throw new Error(`nincs telepítő sáv: ${name}`); });
+    await wait(800); await shot(p, name);
+  };
+  const iosBar = await phone(IOS);
+  await open(iosBar, '/naptar', 1000); await waitBanner(iosBar, 'sav-ios');
+  const androidBar = await phone(ANDROID);
+  await open(androidBar, '/naptar', 500);
+  // ha a gépi Chrome nem küldi magától, egy utánzott telepítési jelzés (a sávot ugyanígy mutatná a telefonos Chrome)
+  await androidBar.evaluate(() => { if (document.querySelector('[data-telepito-banner]')) return; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => {}; e.userChoice = Promise.resolve({ outcome: 'dismissed' }); window.dispatchEvent(e); });
+  await waitBanner(androidBar, 'sav-android');
   const ios = await phone(IOS);
   await open(ios, '/', 4000); await shot(ios, 'fooldal', 'fooldal');
   await open(ios, '/naptar', 4000); await noBanner(ios); await wait(500); await shot(ios, 'naptar', 'naptar');

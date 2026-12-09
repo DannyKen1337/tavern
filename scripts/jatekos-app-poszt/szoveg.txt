@@ -1,28 +1,34 @@
 === 1. poszt: az app (képek: 1, 2, 3) ===
 
-Lett appunk!
+ÚJ: a Tavern mostantól appként is ott lehet a telefonodon!
 
-Pontosabban a www.tavern.hu-t most már ki tudjátok tenni a telefon kezdőképernyőjére, és onnan úgy nyílik meg, mint egy rendes app. Ott vannak benne a versenyek mindhárom boltból, egy koppintással jelentkezhettek, és az előrendelés is megy belőle. Ingyenes, App Store vagy Play Áruház nem kell hozzá.
+Kiteszed a kezdőképernyőre, és egy koppintással ott a versenynaptár mindhárom boltból (Tavern Debrecen, JátékCéh, Tavern Miskolc), a jelentkezés és az előrendelés. Ingyenes, nem kell hozzá se App Store, se Google Play.
 
-Hogy tudod kitenni:
-iPhone: nyisd meg a www.tavern.hu-t, görgess le az aljára, koppints a „Tavern a telefonodra” gombra, és kövesd, amit mutat (Megosztás, Főképernyőhöz adás, Hozzáadás).
-Android: ugyanígy, www.tavern.hu, le az aljára, „Tavern a telefonodra”. Chrome-ban alul sokszor magától feldob egy „Telepítés appként” gombot, akkor elég arra koppintani.
+ANDROID (Chrome):
+1. Nyisd meg a www.tavern.hu oldalt.
+2. Ha alul feldob egy „Telepítés appként” gombot, koppints rá, és kész.
+3. Ha nem, görgess le az oldal aljára, és koppints a „Tavern a telefonodra” gombra. Vagy a jobb felső ⋮ menüben válaszd a „Hozzáadás a kezdőképernyőhöz” vagy az „Alkalmazás telepítése” sort, majd „Telepítés”.
 
-Ha elakadsz, gyere be, és megcsináljuk együtt.
+IPHONE (Safari):
+1. Nyisd meg a www.tavern.hu oldalt.
+2. Koppints a Megosztás gombra (négyzet felfelé mutató nyíllal). Ha nem látod, a ⋯ menüben van.
+3. Válaszd a „Főképernyőhöz adás” sort, majd „Hozzáadás”.
 
-Tavern Debrecen, JátékCéh, Tavern Miskolc
+Ha elakadsz, gyere be bármelyik boltba, és megcsináljuk együtt.
 
 
-=== 2. poszt: a játékosfiók (képek: 4, 5, 6) ===
+=== 2. poszt: a Tavern-fiók (képek: 4, 5, 6) ===
 
-Már fiókot is nyithattok a www.tavern.hu-n.
+ÚJ: Tavern-fiók, jelszó nélkül!
 
-Google-lel vagy Discorddal lehet belépni, jelszó nem kell. Mire jó:
+Google-lel vagy Discorddal pár koppintás, és:
 - a Fiókom oldalon egy helyen látod, melyik versenyre jelentkeztél, és mit rendeltél elő
 - jelentkezésnél nem kell minden alkalommal újra beírni a neved és az e-mail-címed
-- beállíthatod, melyik bolt és melyik játék érdekel, és szólunk, ha olyan verseny vagy előrendelés jön (e-mailben vagy a telefonodon, ahogy kéred)
+- bejelölheted, melyik bolt és melyik játék érdekel, és szólunk, ha olyan verseny vagy előrendelés jön: e-mailben vagy értesítésként a telefonodon
 
-Nem kötelező, fiók nélkül is ugyanúgy lehet jelentkezni, mint eddig.
+Androidon az értesítés a böngészőből is megy. iPhone-on akkor, ha előbb kiteszed a Tavern appot a kezdőképernyőre (lásd az előző posztot).
+
+Nem kötelező: fiók nélkül is ugyanúgy jelentkezhetsz, mint eddig.
 
 www.tavern.hu/fiok
 
