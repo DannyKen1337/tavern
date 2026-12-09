@@ -15,7 +15,7 @@ import { CALENDAR_URL } from '@/weblap/lib/calendar';
 //  - Térképablak: a [data-map="<bolt>"] linkekre arany útvonal rajzolódik a kattintás helyétől, a végén leesik egy
 //    gombostű, és abból hajtódik ki a bolt Google-térképe, a mai nyitvatartással és az útvonaltervezés gombbal.
 // Bezárás: a gomb, az Esc és a böngésző vissza gombja. Ctrl / Cmd / Shift + kattintás: a link a megszokott módon nyílik.
-// stores: [{ id, name, address, mapQuery, hours }]; sign: a cégér képe; routeLabel: az útvonaltervezés gomb felirata
+// stores: [{ id, name, address, mapQuery, hours, closures }]; sign: a cégér képe; routeLabel: az útvonaltervezés gomb felirata
 const CLOSE = <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" strokeWidth="1.6" /></svg>;
 const LEAVE_MS = 950;
 // A töltőképernyő (cégér + hangulatszöveg) legalább ennyi ideig látszik, hogy el lehessen olvasni; utána elhalványul
@@ -177,7 +177,7 @@ export default function Overlays({ stores, sign, routeLabel }) {
           <div className={s.fold}><i /><i /><i /></div>
           <div className={s.mapHead}>
             <h2>{map?.store.name}</h2>
-            <p>{map?.store.address}{status && <> · <b>{status.open ? `Most nyitva, ${status.text.replace(/^Nyitva /, '')}` : `Most zárva, ${status.text[0].toLowerCase()}${status.text.slice(1)}`}</b></>}</p>
+            <p>{map?.store.address}{status && <> · <b>{status.open ? `Most nyitva, ${status.text.replace(/^Nyitva /, '')}` : status.closed ? `Ma zárva${status.next ? `, ${status.next[0].toLowerCase()}${status.next.slice(1)}` : ''}` : `Most zárva, ${status.text[0].toLowerCase()}${status.text.slice(1)}`}</b></>}{status?.closed && status.note && <><br /><span data-zarva-uzenet>{status.note}</span></>}</p>
             {map && <a className={s.btn} href={`https://www.google.com/maps/dir/?api=1&destination=${query}`} target="_blank" rel="noopener noreferrer">{routeLabel}</a>}
             <button ref={el => { closeBtn.current.map = el; }} type="button" className={s.close} aria-label="A térkép bezárása" onClick={() => close('map')}>{CLOSE}</button>
           </div>

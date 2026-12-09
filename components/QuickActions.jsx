@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {
   CopyOutlined, MobileOutlined, ShoppingCartOutlined, TrophyOutlined, BarChartOutlined, TeamOutlined,
-  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined } from '@ant-design/icons';
+  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, StopOutlined } from '@ant-design/icons';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import s from './QuickActions.module.css';
 
@@ -10,7 +10,7 @@ const WEBSITE_ADMIN = `${process.env.NEXT_PUBLIC_WEBSITE_URL || '/weblapteszt'}/
 
 // Az admin gyors gombjai a bejelentkezett felhasználó rangja és jogai szerint:
 // mindenkinek Generátor, Check-in, Statisztika, Naptár; a Játékosok annak, aki legalább egy játékot kezel; az Előrendelés, a Ligák, a Weboldal és a Felhasználók csak annak,
-// akinek a csoportja megadja; a Rendszer csak a tulajdonosnak. Telefonon keretes gombok, mind egyszerre látszik (a felhasználó kérése), gépen egy sorban.
+// akinek a csoportja megadja (a Nyitvatartás is: „Nyitvatartás” jog); a Rendszer csak a tulajdonosnak. Telefonon keretes gombok, mind egyszerre látszik (a felhasználó kérése), gépen egy sorban.
 export function quickActionsFor(app) {
   const owner = app.userRole === 'owner';
   const has = (f) => owner || app.hasFeature(f);
@@ -19,6 +19,7 @@ export function quickActionsFor(app) {
     ['Check-in', '/admin/checkin', MobileOutlined],
     Object.keys(GAME_CONFIG).some(g => owner || app.canManageGame?.(g)) && ['Játékosok', '/admin/jatekosok', ContactsOutlined],
     has('preorders') && ['Előrendelés', '/admin/elorendeles', ShoppingCartOutlined],
+    has('closures') && ['Nyitvatartás', '/admin/nyitvatartas', StopOutlined],
     has('leagues') && ['Ligák', '/admin/liga', TrophyOutlined],
     has('mailbox') && ['Levelek', '/admin/levelek', InboxOutlined],
     ['Statisztika', '/admin/statisztika', BarChartOutlined],

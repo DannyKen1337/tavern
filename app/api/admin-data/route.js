@@ -15,6 +15,7 @@ import { syncMailbox } from '@/lib/mailboxSync';
 import { appUrl, mailAccount, mailAccounts } from '@/lib/mailer';
 import { unreadInboxFilter } from '@/lib/inboxUnread';
 import { ObjectId } from 'mongodb';
+import { CLOSURES } from '@/lib/storeClosures';
 const oid = (id) => (ObjectId.isValid(String(id)) && String(id).length === 24 ? new ObjectId(String(id)) : null);
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +62,11 @@ export async function GET(request) {
       .find({ date: { $gte: bookingsFrom }, ...(showOccupancy ? {} : { tableBookingId: { $exists: true } }) })
       .sort({ date: 1, from: 1 }).toArray()).map(b => ({ ...b, _id: String(b._id) }));
 
+    // Zárva napok (lib/storeClosures.js): mindenkinek (a naptár fejléce, az eseménygenerátor figyelmeztetése, a kezdőoldal)
+    const closures = await db.collection(CLOSURES)
+      .find({ to: { $gte: budapestDateTime(Date.now() - 24 * 60 * 60 * 1000).slice(0, 10) } }, { projection: { _id: 0, store: 1, from: 1, to: 1, message: 1 } })
+      .sort({ from: 1 }).limit(200).toArray();
+
     // Asztalfoglalási kérések (elérhetőségekkel): csak az „Asztalfoglalás” joggal, a kezelt boltokból
     const tableBookings = hasFeature(session, 'tableBookings')
       ? (await db.collection('table_bookings').find({}).sort({ date: 1, from: 1 }).toArray())
@@ -102,6 +108,7 @@ export async function GET(request) {
         occupancy: showOccupancy ? occupancy : { enabled: false, public: false, capacity: {} },
         bookings,
         tableBookings,
+        closures,
         // az admin tetején a felhívás (components/AdminAlerts.jsx): az új levelek száma, a „Beérkezett levelek” joggal
         // persistent: a tulajdonos beállítása a fióknál (Felhasználók): a levelek felhívása nem rejthető el
         // latest: a legfrissebb 3 új levél a felhívás kártyájára (feladó, tárgy, idő, melyik postafiókba jött)

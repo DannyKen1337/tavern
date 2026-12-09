@@ -513,6 +513,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
       <div className={s.group}>
         {buttonRow(PlusOutlined, 'Új esemény', null, openNewEvent)}
         {linkRow(UnorderedListOutlined, 'Generátor', 'Ismétlődő események egyszerre', '/admin/generator')}
+        {has('closures') && linkRow(StopOutlined, 'Nyitvatartás', 'Rendkívüli zárás (leltár, ünnep, szabadság)', '/admin/nyitvatartas')}
         {linkRow(MailOutlined, 'Üzenetek', unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Jelentkezőknek és előrendelőknek', '/admin/uzenetek')}
         {Object.keys(GAME_CONFIG).some(g => app.canManageGame(g)) && linkRow(TeamOutlined, 'Játékosok', 'Játékos bázis játékonként', '/admin/jatekosok')}
         {has('mailbox') && linkRow(InboxOutlined, 'Beérkezett levelek', 'A rendszer postafiókja', '/admin/levelek')}
@@ -633,7 +634,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
               const groups = [
                 [null, [item('/admin/levelek', unreadInbox, 'Beérkezett levelek'), ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], item('/admin/checkin'), item('/admin/generator')]],
                 ['Játékosok', [item('/admin/jatekosok'), item('/admin/jatekosfiokok'), item('/admin/liga')]],
-                ['Bolt és látogatók', [item('/admin/elorendeles'), item('/admin/prerelease'), item('/admin/ertesitesek')]],
+                ['Bolt és látogatók', [item('/admin/elorendeles'), item('/admin/prerelease'), item('/admin/ertesitesek'), item('/admin/nyitvatartas')]],
                 ['Rendszer', [item('/admin/statisztika'), item('/admin/felhasznalok'), item(WEBSITE_ADMIN), item('/admin/rendszer'), item('/naptar')]],
               ];
               groups[3][1].push(...quick.filter(q => !used.has(q)).map(q => [q[0], q[1], q[2], !!q[3], 0]));

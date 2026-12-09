@@ -13,6 +13,7 @@ import Overlays from '@/weblap/components/Overlays';
 import BookingTent from '@/weblap/components/BookingTent';
 import StoreStatus from '@/weblap/components/StoreStatus';
 import { weekHours } from '@/weblap/lib/stores';
+import { closureLine } from '@/lib/storeClosures';
 import { visibleAlbums } from '@/weblap/lib/albums';
 import { getHomeData } from '@/weblap/lib/home';
 import { postHeading, postDate, postHref, SOURCE_NAMES } from '@/weblap/lib/posts';
@@ -141,7 +142,7 @@ export default async function HomePage({ content, feed, previewBar = null, base 
                   <li key={st.id}>
                     <a href={`#bolt-${st.id}`} data-bolt-csempe={st.id}>
                       <b>{st.name}</b>
-                      <StoreStatus hours={st.hours} initial={st.status} className={s.heroStoreStatus} />
+                      <StoreStatus hours={st.hours} closures={st.closures} initial={st.status} className={s.heroStoreStatus} />
                       {n && <span className={s.heroStoreNext}><em>{n.when}</em> {n.name}</span>}
                     </a>
                   </li>
@@ -268,7 +269,9 @@ export default async function HomePage({ content, feed, previewBar = null, base 
         <section className={s.stores} id="boltok" aria-labelledby="boltok-cim">
           <h2 id="boltok-cim" className={s.disp} data-reveal>{content.stores.title}</h2>
           {stores.map(st => {
-            const days = weekHours(st.hours, now.weekday);
+            const days = weekHours(st.hours, now.weekday, { today: now.day, closures: st.closures });
+            // a következő két hét zárva napjai (a mait a StoreStatus mutatja), az admin üzenetével
+            const ahead = (st.closures || []).filter(c => c.from > now.day && c.from <= addDays(now.day, 14));
             return (
               <a key={st.id} id={`bolt-${st.id}`} className={s.row} href={st.maps || '#boltok'} data-map={st.id}>
                 <div className={s.rowMain}>
@@ -278,9 +281,10 @@ export default async function HomePage({ content, feed, previewBar = null, base 
                 </div>
                 {days && (
                   <div className={s.hours} data-nyitvatartas>
-                    <StoreStatus hours={st.hours} initial={st.status} className={s.hoursNow} />
+                    <StoreStatus hours={st.hours} closures={st.closures} initial={st.status} className={s.hoursNow} />
+                    {ahead.length > 0 && <ul className={s.closedAhead} data-zarva-elore>{ahead.map(c => <li key={c.from}>{closureLine(c, now.day)}</li>)}</ul>}
                     <dl>
-                      {days.map(w => <div key={w.day} data-ma={w.today || undefined}><dt>{w.day}{w.today && <em>{content.stores.todayLabel}</em>}</dt><dd>{w.text}</dd></div>)}
+                      {days.map(w => <div key={w.day} data-ma={w.today || undefined} data-zarva={w.closed || undefined}><dt>{w.day}{w.today && <em>{content.stores.todayLabel}</em>}</dt><dd>{w.text}</dd></div>)}
                     </dl>
                   </div>
                 )}
@@ -328,7 +332,7 @@ export default async function HomePage({ content, feed, previewBar = null, base 
       </footer>
 
       <Overlays
-        stores={stores.map(st => ({ id: st.id, name: st.name, address: st.address, mapQuery: st.mapQuery, hours: st.hours }))}
+        stores={stores.map(st => ({ id: st.id, name: st.name, address: st.address, mapQuery: st.mapQuery, hours: st.hours, closures: st.closures }))}
         sign={hero.sign.src}
         routeLabel={content.stores.routeButton}
       />
