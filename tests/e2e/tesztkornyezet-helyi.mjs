@@ -44,6 +44,13 @@ try {
   await p.click('[data-kuld]');
   await p.waitForSelector('[data-megerosites-kell]', { timeout: 20000 }).catch(() => {});
   ok(!!(await p.$('[data-megerosites-kell]')), 'a tesztben is kéri az e-mailes megerősítést');
+  // a × elrejti a jelzést (eltakarta a mögötte lévő gombokat), és lapváltás után sem jön vissza
+  await p.click('[data-teszt-jelzes-rejt]');
+  await wait(200);
+  ok(!(await p.$('[data-tesztkornyezet]')) && !(await p.$('a[data-teszt-posta-link]')), 'a × elrejti a tesztkörnyezet jelzését');
+  await p.goto(`${BASE}/naptar`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await wait(500);
+  ok(!(await p.$('[data-tesztkornyezet]')), 'másik oldalon is rejtve marad');
   await p.goto(`${BASE}/teszt-posta`, { waitUntil: 'networkidle2', timeout: 240000 });
   await p.waitForSelector('[data-teszt-level]', { timeout: 20000 }).catch(() => {});
   const first = await p.$eval('[data-teszt-level]', e => e.textContent).catch(() => '');
