@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { useCalendar } from '@/app/useCalendar';
 import { useLoaderGate } from '@/lib/loaderGate';
 import AdminPage, { AdminLoading } from '@/components/AdminPage';
+import AdminPhoneTabs from '@/components/AdminPhoneTabs';
 import InboxAdmin from '@/components/InboxAdmin';
 
 // Beérkezett levelek: a rendszer postafiókjába érkezett összes levél, csak olvasásra („Beérkezett levelek” jog)
@@ -15,7 +16,7 @@ export default function InboxPage() {
   if (app.userRole !== 'owner' && !(app.userRole === 'admin' && app.hasFeature('mailbox'))) redirect('/admin');
 
   return (
-    <AdminPage title="Beérkezett levelek">
+    <AdminPage title="Beérkezett levelek" phoneTabs={<AdminPhoneTabs app={app} current="levelek" />}>
       {app.contextHolder}
       <Suspense fallback={null}><InboxAdmin /></Suspense>
     </AdminPage>

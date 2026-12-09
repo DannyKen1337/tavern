@@ -1,0 +1,13 @@
+/* Az admin alsó sávja az aloldalakon (components/AdminPhoneTabs.jsx): ugyanaz, mint az AdminApp .tabbar-ja telefonon */
+.bar {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(56px + env(safe-area-inset-bottom));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: rgba(15, 11, 12, 0.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid #241b1d;
+}
+.tab { position: relative; text-decoration: none; -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #9a8d89; font-size: 11px; font-weight: 700; }
+.icon { font-size: 21px; }
+.tab[aria-current="page"] { color: #ffffff; }
+.tab[aria-current="page"] .icon { color: #e5b15d; }
+.count { position: absolute; top: 3px; left: calc(50% + 4px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: #e5b15d; color: #120d0e; font-size: 11px; font-weight: 800; line-height: 1; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 960px) { .bar { display: none; } }

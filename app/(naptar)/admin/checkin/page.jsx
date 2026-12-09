@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { useSearchParams, redirect } from 'next/navigation';
 import CheckinView from '@/components/CheckinView';
 import AdminPage, { AdminLoading } from '@/components/AdminPage';
+import AdminPhoneTabs from '@/components/AdminPhoneTabs';
 import { useCalendar } from '@/app/useCalendar';
 import { useLoaderGate } from '@/lib/loaderGate';
 
@@ -17,7 +18,7 @@ function CheckinContent() {
   if (app.userRole !== 'admin' && app.userRole !== 'owner') redirect('/admin');
 
   return (
-    <AdminPage title="Check-in" width="narrow" back={eventId ? '/admin/checkin' : '/admin'} backLabel={eventId ? 'Események' : 'Admin'}>
+    <AdminPage title="Check-in" width="narrow" back={eventId ? '/admin/checkin' : '/admin'} backLabel={eventId ? 'Események' : 'Admin'} phoneTabs={<AdminPhoneTabs app={app} current="checkin" />}>
       {app.contextHolder}
       <CheckinView app={app} eventId={eventId} />
     </AdminPage>

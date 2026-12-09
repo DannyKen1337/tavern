@@ -85,12 +85,14 @@ export function AdminLoading({ name = '' }) {
   );
 }
 
-export default function AdminPage({ title, sub, actions, width = 'normal', back = '/admin', backLabel = 'Admin', children }) {
+// phoneTabs: telefonon az admin alsó sávja (components/AdminPhoneTabs.jsx) azokon az aloldalakon, amelyek abban fülként
+// szerepelnek (Check-in, Beérkezett levelek), hogy onnan is el lehessen lépni a többi fülre.
+export default function AdminPage({ title, sub, actions, width = 'normal', back = '/admin', backLabel = 'Admin', phoneTabs = null, children }) {
   return (
     <ConfigProvider theme={adminTheme}>
       {/* iPhone: a 16 px alatti beviteli mezőkbe koppintva a Safari ránagyít; az ablakokban (antd) is legyen 16 px */}
       <style>{'@media (pointer: coarse) { .ant-input, .ant-input-affix-wrapper input, .ant-input-number-input, .ant-select-selection-search-input, .ant-select-selection-item, .ant-picker input, textarea.ant-input { font-size: 16px !important; } }'}</style>
-      <div className={s.shell}>
+      <div className={`${s.shell} ${phoneTabs ? s.withTabs : ''}`}>
         <header className={s.topbar}>
           <Link href={back} className={s.back}>‹ {backLabel}</Link>
           <b className={s.topTitle}>{title}</b>
@@ -106,6 +108,7 @@ export default function AdminPage({ title, sub, actions, width = 'normal', back 
           </div>
           {children}
         </main>
+        {phoneTabs}
       </div>
     </ConfigProvider>
   );

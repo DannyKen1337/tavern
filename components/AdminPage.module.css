@@ -8,6 +8,8 @@
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
+/* telefonon az alsó sáv (AdminPhoneTabs) ne takarja el az oldal alját */
+@media (max-width: 959px) { .withTabs { padding-bottom: calc(56px + 32px + env(safe-area-inset-bottom)); } }
 .shell :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .loading { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(900px 500px at 50% 30%, rgba(229, 177, 93, 0.10), transparent 65%), #0f0b0c; color: #b8aca7; font-family: var(--font-manrope), system-ui, sans-serif; }
