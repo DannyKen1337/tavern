@@ -49,3 +49,4 @@ tests/e2e/.uri
 # a helyi tesztkörnyezet build-mappája (scripts/teszt-inditas.sh)
 /.next-teszt/
 /.next-build/
+/.next-push/
