@@ -77,10 +77,9 @@ try {
   await d.goto(`${BASE}/admin`, { waitUntil: 'networkidle2' });
   await d.waitForFunction(() => document.body.innerText.includes('Pokémon Liga'), { timeout: 60000 });
   await wait(400);
-  ok((await d.$$eval('table tr [data-sav]', e => e.length)) >= 2, 'gép: telítettségsáv a táblázatban');
-  const pillBg = (pg, sel) => pg.evaluate((q) => { const x = [...document.querySelectorAll(q)].find(e => e.textContent.trim() === 'Betelt' && e.offsetParent); return x ? getComputedStyle(x).backgroundColor : null; }, sel);
-  const phonePill = await pillBg(p, '[data-kartya] span').catch(() => null);
-  ok(await pillBg(d, 'table span') === 'rgb(51, 40, 26)', 'gép: a „Betelt” címke színe ugyanaz, mint telefonon');
+  // a mai események a „Ma” sorokban vannak (2026-12-09, a látványterv szerint), a táblázat a többi napé
+  ok((await d.$$eval('[data-ma-sor] [aria-hidden="true"] > span', e => e.length)) >= 2, 'gép: telítettségsáv a mai sorokban');
+  ok(/betelt, 3 várólistán/.test(await d.$eval('[data-ma-sor]', r => r.innerText)), 'gép: a betelt verseny jelölése a mai sorban („betelt, 3 várólistán”)');
   await d.screenshot({ path: `${SHOTS}admin-gep.jpg`, quality: 60 });
   console.log('  böngészőhibák:', [...p.errs, ...d.errs].join(' | ') || 'nincs');
 } finally {

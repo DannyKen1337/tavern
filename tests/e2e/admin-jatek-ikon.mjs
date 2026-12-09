@@ -1,5 +1,5 @@
 // Admin eseménylista: a játék logója. Telefonon (a felhasználó választása, C változat) a kártya bal oldalán egy oszlopban a
-// logó és alatta az időpont, jobbra a teljes név, ami hosszú névnél sem vágódik le. Gépen a táblázatban a logó az időpont
+// logó és alatta az időpont, jobbra a teljes név, ami hosszú névnél sem vágódik le. Gépen a mai sorokban (és a táblázatban) a logó az időpont
 // és az esemény neve között áll.
 import { openDb, token, browser, page, ok, summary, SHOTS, BASE } from './lib.mjs';
 
@@ -49,9 +49,10 @@ try {
 
   const desk = await page(b, tok, 1280, 900);
   await desk.goto(`${BASE}/admin`, { waitUntil: 'networkidle2', timeout: 240000 });
-  await desk.waitForSelector('tr [data-jatek-ikon]', { timeout: 60000 });
-  const rows = (await measure(desk, 'tr')).filter(Boolean);
-  ok(rows.length === 4 && rows.every(r => r.between && r.loaded && r.h >= 32 && r.w === 104), `gépen a táblázatban az időpont és a név között (${rows.length})`);
+  // a mai események gépen a „Ma” sorokban vannak (2026-12-09, a látványterv szerint), a logó ott is az időpont és a név között
+  await desk.waitForSelector('[data-ma-sor] [data-jatek-ikon]', { timeout: 60000 });
+  const rows = (await measure(desk, '[data-ma-sor]')).filter(Boolean);
+  ok(rows.length === 4 && rows.every(r => r.between && r.loaded && r.h >= 32 && r.w === 56), `gépen a mai sorokban az időpont és a név között (${rows.length})`);
   await desk.screenshot({ path: `${SHOTS}admin-jatek-ikon-gep.jpg`, quality: 60 });
   console.log('  böngészőhibák:', [...phone.errs, ...desk.errs].join(' | ') || 'nincs');
 } finally {

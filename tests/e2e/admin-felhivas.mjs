@@ -32,8 +32,9 @@ try {
   ok(a?.rows.map(r => r.key).join(',') === 'foglalas,uzenet,level', `sorok: foglalás, üzenet, levél (${a?.rows.map(r => r.key).join(',')})`);
   ok(/2 asztalfoglalási kérés vár döntésre/.test(a?.rows[0]?.text) && /1 új válasz az üzenetedre/.test(a?.rows[1]?.text) && /1 új levél/.test(a?.rows[2]?.text), 'a darabszámok: 2 foglalás (az elfogadott nem), 1 válasz, 1 levél (a régi és a szál válasza nem)');
   ok(a?.rows.every(r => r.h >= 44) && a.rows[1].href === '/admin/uzenetek' && a.rows[2].href === '/admin/levelek', 'az egész sor link, legalább 44 px');
-  const top = await p.evaluate(() => { const r = document.querySelector('[data-felhivas]').getBoundingClientRect(); const first = document.querySelector('main').firstElementChild.getBoundingClientRect(); return { y: r.top, sameAsFirst: Math.abs(r.top - first.top) < 2 }; });
-  ok(top.sameAsFirst, 'a tartalom tetején van (az események előtt)');
+  // az Események fülön a cím és a napi összegzés alatt, az áttekintés előtt (2026-12-09, a látványterv szerint)
+  const top = await p.evaluate(() => { const r = document.querySelector('[data-felhivas]').getBoundingClientRect(); const sum = document.querySelector('[data-napi-osszegzes]').getBoundingClientRect(); const kpi = document.querySelector('[data-szamsor]').getBoundingClientRect(); return { ok: sum.bottom <= r.top && r.bottom <= kpi.top }; });
+  ok(top.ok, 'a napi összegzés alatt, az események előtt');
   ok((await p.evaluate(() => document.documentElement.scrollWidth)) === 402, 'telefonon nincs vízszintes görgetés');
   await p.screenshot({ path: `${SHOTS}admin-felhivas-telefon.jpg`, quality: 60 });
   // telefonon (2026-12-08): a kártyán csak egy rövid sor (a nevek / a feladó), a részletek nem; az alsó sávban szám
@@ -65,7 +66,7 @@ try {
   ok(d.side, 'gépen a két részletes kártya egymás mellett, a rövid alattuk teljes szélességben');
   ok(d.rows.length === 2 && d.rows.every(r => r.ok && r.no) && /Foglaló Feri.*4 fő/.test(d.rows[0].text) && /Tavern Debrecen/.test(d.rows[0].text), `a foglalási kérések a kártyán, Elfogadom / Elutasítom gombbal (${d.rows.map(r => r.text).join(' | ')})`);
   ok(!!d.mail && /Kérdező Kata/.test(d.mail.text) && /Lesz Commander szombaton\?/.test(d.mail.text) && d.mail.href === `/admin/levelek?level=${encodeURIComponent('<uj1@teszt>')}`, `az új levél feladóval, tárggyal, a levélre visz (${d.mail?.href})`);
-  ok(/Levelek\s*1/.test(d.sideMail) && d.tab === '2' && d.phoneTab, `az oldalsávban a Levelek és a Foglalások száma (${d.sideMail}, ${d.tab})`);
+  ok(/levelek\s*1/i.test(d.sideMail) && d.tab === '2' && d.phoneTab, `az oldalsávban a Levelek és a Foglalások száma (${d.sideMail}, ${d.tab})`);
   await dp.screenshot({ path: `${SHOTS}admin-felhivas-gep.jpg`, quality: 60 });
   // Elfogadom: ugyanaz a szerkeszthető levél nyílik, mint a Foglalások fülön; elküldve a kérés eltűnik a kártyáról
   await dp.click('[data-felhivas-foglalas] [data-felhivas-elfogad]');
