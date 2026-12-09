@@ -15,6 +15,7 @@ import { eventMatchesQuery } from '@/lib/eventSearch';
 import { isSpecialEvent, getEventTypeConfig, isCommunityEvent } from '@/lib/eventTypes';
 import { GAME_CONFIG, getGameColor } from '@/lib/gameConfig';
 import { STORE_HOURS } from '@/lib/storeHours';
+import { closureFor, closuresAhead, closureLine } from '@/lib/storeClosures';
 import { dayOccupancy, eventDay } from '@/lib/occupancy';
 import EmbedBridge from '@/components/EmbedBridge';
 import BoosterLoading from '@/components/BoosterLoading';
@@ -109,7 +110,9 @@ function PublicCalendarView({ app, embed, fixedStore }) {
     ? dayOccupancy({ store: id, day: todayKey(), tournaments: app.tournaments, bookedSeats: occ.booked?.[`${id}|${todayKey()}`] || 0, reservedSeats: occ.reserved?.[`${id}|${todayKey()}`] || 0, capacity: occ.capacity })
     : null);
   const now = new Date();
-  const hoursLabel = (id) => { const h = STORE_HOURS[id]?.[now.getDay()]; return h === undefined ? '' : h ? `ma ${h[0]}–${h[1]}` : 'ma zárva'; };
+  // zárva napok (admin › Zárva napok): aznap „ma zárva”, és a fejléc alatt a következő két hét bejegyzései az üzenettel
+  const closures = app.publicClosures || [];
+  const hoursLabel = (id) => { if (closureFor(closures, id, todayKey())) return 'ma zárva'; const h = STORE_HOURS[id]?.[now.getDay()]; return h === undefined ? '' : h ? `ma ${h[0]}–${h[1]}` : 'ma zárva'; };
 
   // Kezdőképernyő: boltválasztó (ismeretlen, pl. régi localStorage-ban maradt azonosítót figyelmen kívül hagyunk)
   const selectedStore = [fixedStore, app.selectedStore].find(id => id && STORES[id]) || null;
@@ -201,6 +204,12 @@ function PublicCalendarView({ app, embed, fixedStore }) {
           </div>
           <p className={s.sub}>Eseménynaptár{hoursText}</p>
         </header>
+
+        {closuresAhead(closures, selectedStore, todayKey(), 14).length > 0 && (
+          <ul className={s.closed} data-zarva-nap aria-label="Zárva napok">
+            {closuresAhead(closures, selectedStore, todayKey(), 14).map(c => <li key={`${c.from}-${c.to}`}>{closureLine(c, todayKey())}</li>)}
+          </ul>
+        )}
 
         {!fixedStore && (
           <div className={s.stores} role="group" aria-label="Helyszín">

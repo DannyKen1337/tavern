@@ -6,11 +6,11 @@ import { storeStatus, weekByStore } from '@/weblap/lib/stores';
 import { STORE_IDS } from '@/weblap/lib/contentSchema';
 
 export async function getHomeData(content) {
-  const { events, ok } = await getUpcomingEvents(STORE_IDS);
+  const { events, closures, ok } = await getUpcomingEvents(STORE_IDS);
   const now = budapestNow();
   const week = weekByStore(events, STORE_IDS, now);
   const stores = STORE_IDS.map(id => {
-    const st = content.stores[id];
+    const st = { ...content.stores[id], closures: closures.filter(c => c.store === id).map(({ from, to, message }) => ({ from, to, message })) };
     return {
       id,
       ...st,

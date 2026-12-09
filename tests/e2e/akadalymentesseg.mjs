@@ -21,7 +21,7 @@ const owner = (await db.collection('users').insertOne({ username: 'AxeTulaj', em
 const ownTok = await token(owner, 'AxeTulaj', 'owner');
 
 const PUBLIC = ['/', '/hirek', '/galeria', '/aszf', '/adatkezeles', '/impresszum', '/naptar', `/esemeny/${ev}`, `/jelentkezes/${ev}`, '/elorendeles', '/asztalfoglalas', '/liga', '/fiok', '/nincs-ilyen-oldal', '/embed', '/elorendeles?embed=1', '/asztalfoglalas?embed=1', '/pokemon/prerelease-debrecen'];
-const ADMIN = ['/admin', '/admin?lap=foglalasok', '/admin?lap=tovabbiak', `/admin/checkin?event=${ev}`, '/admin/jatekosok', '/admin/jatekosfiokok', '/admin/elorendeles', '/admin/uzenetek', '/admin/levelek', '/admin/generator', '/admin/felhasznalok', '/admin/liga', '/admin/statisztika', '/admin/telitettseg', '/admin/prerelease', '/admin/ertesitesek', '/admin/rendszer', '/weblapteszt/admin'];
+const ADMIN = ['/admin', '/admin?lap=foglalasok', '/admin?lap=tovabbiak', `/admin/checkin?event=${ev}`, '/admin/jatekosok', '/admin/jatekosfiokok', '/admin/elorendeles', '/admin/uzenetek', '/admin/levelek', '/admin/generator', '/admin/felhasznalok', '/admin/liga', '/admin/statisztika', '/admin/telitettseg', '/admin/prerelease', '/admin/ertesitesek', '/admin/nyitvatartas', '/admin/rendszer', '/weblapteszt/admin'];
 
 const b = await browser();
 const bad = [];
