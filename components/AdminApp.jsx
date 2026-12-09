@@ -8,7 +8,7 @@ import {
   UnlockOutlined, DeleteOutlined, LinkOutlined, ShareAltOutlined, FormOutlined, SearchOutlined, CloseOutlined, HistoryOutlined,
   CalendarOutlined, PieChartOutlined, AppstoreOutlined, ScheduleOutlined, PlusOutlined, BarChartOutlined, GlobalOutlined,
   ShoppingOutlined, TrophyOutlined, ReadOutlined, TeamOutlined, ProfileOutlined, StopOutlined, ToolOutlined, DownloadOutlined,
-  NotificationOutlined, StarOutlined, LogoutOutlined, MailOutlined, InboxOutlined, IdcardOutlined, StopOutlined } from '@ant-design/icons';
+  NotificationOutlined, StarOutlined, LogoutOutlined, MailOutlined, InboxOutlined, IdcardOutlined } from '@ant-design/icons';
 import { AdminModals } from '@/components/calendar/AdminModals';
 import { STORES, AttendeeNames, checkinPageUrl, registrationPageUrl, eventShareUrl } from '@/components/calendar/shared';
 import { adminTheme } from '@/components/AdminPage';
