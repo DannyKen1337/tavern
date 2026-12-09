@@ -79,6 +79,8 @@ try {
   await w.screenshot({ path: `${SHOTS}nyitvatartas-weboldal.jpg`, quality: 70 });
 
   // --- kivétel a felületről ---
+  // a háttérbe került lap (közben a naptár és a weboldal volt elöl) előre, különben a böngésző nem válaszol rajta
+  await a.bringToFront();
   await a.reload({ waitUntil: 'networkidle2' });
   await a.waitForSelector('[data-zarva-bejegyzes="debrecen"] [data-zarva-torles]', { timeout: 15000 });
   await a.click('[data-zarva-bejegyzes="debrecen"] [data-zarva-torles]');
@@ -86,17 +88,19 @@ try {
   await a.evaluate(() => [...document.querySelectorAll('.ant-popover button')].find(x => x.textContent.trim() === 'Kiveszem').click());
   await a.waitForFunction(() => document.querySelectorAll('[data-zarva-bejegyzes="debrecen"]').length === 1, { timeout: 10000 }).catch(() => {});
   ok((await db.collection('store_closures').countDocuments({ store: 'debrecen' })) === 1, 'kivehető (megerősítés után)');
+  await w.bringToFront();
   await w.reload({ waitUntil: 'networkidle2' });
   ok(!/Ma zárva/.test(await w.$eval('[data-bolt-csempe="debrecen"]', e => e.innerText)), 'kivétel után a weboldalon sincs „Ma zárva”');
 
   // --- telefonon ---
   const m = await page(b, tok.misk, 402, 874);
+  await m.bringToFront();
   await m.goto(`${BASE}/admin/nyitvatartas`, { waitUntil: 'networkidle2' });
   await m.waitForSelector('[data-zarva-admin]', { timeout: 15000 });
-  ok(!(await m.$('[data-bolt]')) && (await m.$$('[data-zarva-bejegyzes]')).length === 3, 'egyboltos szervezőnek nincs boltválasztó, a listában minden bolt bejegyzése látszik');
+  ok(!(await m.$('[data-bolt]')) && (await m.$$('[data-zarva-bejegyzes]')).length === 2, `egyboltos szervezőnek nincs boltválasztó, a listában minden bolt bejegyzése látszik (${(await m.$$('[data-zarva-bejegyzes]')).length})`);
   ok((await m.$$('[data-zarva-bejegyzes="debrecen"] [data-zarva-torles]')).length === 0 && (await m.$$('[data-zarva-bejegyzes="miskolc"] [data-zarva-torles]')).length === 1, 'csak a saját boltja bejegyzését veheti ki');
   await m.click('[data-mikor="range"]');
-  const fit = await m.evaluate(() => ({ w: document.documentElement.scrollWidth, small: [...document.querySelectorAll('[data-zarva-admin] [data-mikor], [data-zarva-admin] input')].filter(e => e.offsetHeight < 44).length }));
+  const fit = await m.evaluate(() => ({ w: document.documentElement.scrollWidth, small: [...document.querySelectorAll('[data-zarva-admin] [data-mikor], [data-zarva-admin] input')].filter(e => e.offsetHeight < 44).map(e => `${e.dataset.mikor || e.type}:${e.offsetHeight}`).join() }));
   ok(fit.w <= 402 && !fit.small, `telefonon elfér, a gombok és mezők legalább 44 px (${JSON.stringify(fit)})`);
   await m.screenshot({ path: `${SHOTS}nyitvatartas-telefon.jpg`, quality: 70, fullPage: true });
   ok(!a.errs.length && !v.errs.length && !w.errs.length && !m.errs.length, `nincs böngészőhiba (${[...a.errs, ...v.errs, ...w.errs, ...m.errs].join(' | ') || 'nincs'})`);

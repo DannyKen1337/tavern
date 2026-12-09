@@ -191,7 +191,7 @@ function PublicCalendarView({ app, embed, fixedStore }) {
         </header>
 
         {closuresAhead(closures, selectedStore, todayKey(), 14).length > 0 && (
-          <ul className={s.closed} data-zarva-nap aria-label="Zárva napok">
+          <ul className={s.closedBar} data-zarva-nap aria-label="Zárva napok">
             {closuresAhead(closures, selectedStore, todayKey(), 14).map(c => <li key={`${c.from}-${c.to}`}>{closureLine(c, todayKey())}</li>)}
           </ul>
         )}
