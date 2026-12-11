@@ -914,6 +914,14 @@ export const LEGAL = {
     "text": "A weboldal adatbázisáról naponta teljes mentés készül (jelszavak nélkül) a Vercel frankfurti, nem nyilvános tárhelyére, amelyhez csak az Adatkezelő fér hozzá. A heti takarítás előtt a törlendő adatok külön mentésbe kerülnek, hogy egy téves törlés visszaállítható legyen.\nJogalap: GDPR 6. cikk (1) bekezdés f) pont, az adatvesztés elleni védelem.\nIdőtartam: a napi mentések 30 napig, a takarítás előtti mentések 1 évig maradnak meg, utána automatikusan törlődnek."
    },
    {
+    "t": "h3",
+    "text": "4.16. Játékosfiók"
+   },
+   {
+    "t": "p",
+    "text": "A látogatók jelszó nélkül, Google- vagy Discord-fiókjukkal nyithatnak fiókot. Fiók nélkül minden szolgáltatás ugyanúgy igénybe vehető.\nKezelt adatok: a belépéskor a Google-től a fiókazonosító, a név és a megerősített e-mail cím, a Discordtól a fiókazonosító, a felhasználónév, a megjelenített név és a megerősített e-mail cím (ha van); jelszót és profilképet nem kapunk és nem tárolunk. A fiókban megadott becenév és teljes név, az érdeklődés (boltok, játékok, témák), az értesítések módja, a fiókhoz kötött eszközök értesítési címe, a fiók létrehozásának és utolsó használatának ideje. A fiókhoz kapcsolódnak a belépve leadott jelentkezések és előrendelések (4.1., 4.4. pont).\nAz e-mail cím csak a fiók azonosítására és a kért értesítésekre szolgál; a rendszer két fiókot nem köt össze automatikusan az e-mail cím alapján, ezt csak Ön teheti meg a Fiókom oldalon.\nCél: a belépés, a jelentkezési és az előrendelési űrlap kitöltése, a saját jelentkezések és előrendelések egy helyen, valamint a kért értesítések.\nJogalap: a fiók működtetésére GDPR 6. cikk (1) bekezdés b) pont (az Ön kérése); az e-mailes és a telefonos értesítésekre GDPR 6. cikk (1) bekezdés a) pont, az Ön hozzájárulása. Az e-mailes hozzájárulás soha nincs előre bejelölve, és bármikor visszavonható a Fiókom oldalon vagy minden levél alján a leiratkozó linkkel.\nIdőtartam: a fiók törléséig, amelyet Ön a Fiókom oldalon bármikor megtehet; a 12 hónapja nem használt fiók automatikusan törlődik. Törléskor a fiókhoz kötött eszközök is törlődnek, a jelentkezések és az előrendelések a saját megőrzési idejükig maradnak (4.1., 4.4. pont)."
+   },
+   {
     "t": "h2",
     "text": "5. Sütik és a böngészőben tárolt adatok"
    },
@@ -926,6 +934,8 @@ export const LEGAL = {
     "items": [
      "Belépési süti (csak a szervezőknél): a bejelentkezés fenntartása, 14 napig.",
      "A szervezői felület „kapu” sütije (csak a szervezőknél): a felület elérése, 400 napig.",
+     "Játékosfiók belépési sütije (tavern_jatekos, csak a játékosfiókkal belépetteknél): a bejelentkezés fenntartása, 90 napig vagy a kilépésig.",
+     "A Google- vagy Discord-belépés ideiglenes sütije (tavern_oauth): a belépés biztonságos lebonyolítása, 10 percig.",
      "„Friss adat” süti: jelentkezés vagy foglalás után 1 percig, hogy a naptár a friss adatot mutassa.",
      "A böngészőben tárolt beállítások (localStorage, sessionStorage): a választott naptárnézet és bolt, a betöltőképernyő megjelenése, a telepítési és az értesítési ajánlat bezárása (30, illetve 60 napig). Ezek az Ön gépén maradnak, a weboldal nem küldi el őket.",
      "A már megnyitott nyilvános oldalak, képek és a naptár adatainak másolata, hogy az oldal gyorsabban és internet nélkül is megnyíljon. Ez is az Ön gépén marad, legfeljebb 1 évig, és a böngésző beállításaiban bármikor törölhető."
@@ -949,14 +959,15 @@ export const LEGAL = {
      "Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA): a weboldal tárhelye és futtatása, a feltöltött képek (események, Galéria, hírek) és a biztonsági mentések (4.15. pont) tárolása; a szerver és a tárhelyek Frankfurtban vannak. A kérések technikai naplója (például IP-cím) rövid ideig nála marad.",
      "MongoDB Inc. (MongoDB Atlas), a Microsoft Azure hollandiai adatközpontjában: az adatbázis, amely a 4. pontban felsorolt adatokat tárolja.",
      "DomainTank Informatikai Kft. (Magyarország): a levelezés, az info@tavern.hu és az organized.play@tavern.hu postafiók (a levelek küldése, fogadása és tárolása).",
-     "Google Ireland Limited / Google LLC: Google Térkép (a boltok térképe; csak ha Ön megnyitja, ekkor a Google látja az IP-címét).",
+     "Google Ireland Limited / Google LLC: Google Térkép (a boltok térképe; csak ha Ön megnyitja, ekkor a Google látja az IP-címét); belépés Google-fiókkal (4.16. pont; ekkor a Google tudja, hogy Ön a Tavern oldalára lépett be).",
+     "Discord Inc. (USA): belépés Discord-fiókkal (4.16. pont; ekkor a Discord tudja, hogy Ön a Tavern oldalára lépett be).",
      "Meta Platforms Ireland Ltd.: a boltok Facebook-posztjainak lekérése (4.11. pont); a látogatókról nem kap adatot.",
      "Stripe Payments Europe Ltd.: az online fizetés (4.5. pont)."
     ]
    },
    {
     "t": "p",
-    "text": "A Vercel, a Google, a Meta, a Stripe és a MongoDB amerikai cégek vagy amerikai anyavállalatúak, ezért adatok harmadik országba (az Amerikai Egyesült Államokba) is kerülhetnek. Az adattovábbítás az EU–USA adatvédelmi keretrendszer (a tanúsított szolgáltatóknál, például a Vercelnél), illetve az Európai Bizottság által elfogadott általános adatvédelmi kikötések (GDPR 46. cikk) alapján történik."
+    "text": "A Vercel, a Google, a Discord, a Meta, a Stripe és a MongoDB amerikai cégek vagy amerikai anyavállalatúak, ezért adatok harmadik országba (az Amerikai Egyesült Államokba) is kerülhetnek. Az adattovábbítás az EU–USA adatvédelmi keretrendszer (a tanúsított szolgáltatóknál, például a Vercelnél), illetve az Európai Bizottság által elfogadott általános adatvédelmi kikötések (GDPR 46. cikk) alapján történik."
    },
    {
     "t": "p",
