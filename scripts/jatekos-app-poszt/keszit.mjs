@@ -61,7 +61,7 @@ await db.collection('preorders').insertOne({ productId: String(product), name: '
 const key = new TextEncoder().encode(`${SECRET}|jatekosfiok`);
 const cookieFor = (id) => new SignJWT({ typ: 'player', id: String(id), sv: 0 }).setProtectedHeader({ alg: 'HS256' }).setAudience('tavern-jatekos').setIssuedAt().setExpirationTime('1h').sign(key);
 
-const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' });
+const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'), headless: 'new' });
 try {
   const phone = async (ua, cookieId) => {
     const p = await b.newPage();

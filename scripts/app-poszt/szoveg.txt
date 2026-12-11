@@ -5,6 +5,7 @@ Tedd ki a www.tavern.hu oldalt a kezdőképernyődre, és egy koppintással megn
 Mit tudsz vele?
 🗓️ Látod mindhárom bolt eseményeit, és egyből jelentkezhetsz
 🔔 Értesítést kaphatsz az új eseményekről és előrendelésekről. Te választod ki, melyik bolt és melyik játék érdekel
+⏰ A verseny előtti estén emlékeztetőt kaphatsz, és onnan egy koppintással le is mondhatod, ha mégsem tudsz jönni
 📦 Leadhatod az előrendelésed
 🏆 Megnézheted a ligaállásokat, a híreket és a versenyek képeit
 📶 Amit már megnéztél, internet nélkül is megnyílik
