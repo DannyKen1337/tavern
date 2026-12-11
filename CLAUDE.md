@@ -53,6 +53,7 @@ Rövid összefoglaló a munkához. **A részletek témánként a `docs/jegyzet/`
 - **Levelezés (élesben 2026-12-05 óta: info@ és organized.play@tavern.hu, DTank):** a régi Gmail 2026-12-06-án kikerült a kódból (élesben is; `levelezes-ertesitesek.md` › „Élesben”). A felhasználóra vár: a Vercelben az `SMTP_USER` / `SMTP_PASS` törlése (a CLI emberi jóváhagyást kér) és a Gmail-fiók törlése. Nyitott: DKIM (a DTanknál nincs bekapcsolva; csak ha a levelek spambe kerülnek), az „Írj nekünk” visszaigazoló levele a feladónak (felajánlva, a felhasználó még nem döntött), egy hibás postafiók ne lassítsa a többit (fiókonkénti szünet, javasolt).
 - A `taverncalendar.vercel.app` domain törlése (a felhasználó szavára).
 - Search Console: az oldaltérkép beküldése (a felhasználó teszi), később a keresési adatok átnézése.
+- Áruházas (natív, App Store / Google Play) app: egyelőre nem kell (a felhasználó döntése, 2026-12-11). Ha előkerül: előbb a webapp élesítése, utána Android (becsomagolt webapp), az iPhone csak igény esetén.
 - Ajánlott, még nem kérte: nevezési díj mező az eseményekhez (a Google `offers.price`-hoz), a napi telítettség modul bekapcsolása (előtte kipróbálni), a JátékCéh Facebook-oldalához jogosultság.
 - A Facebook-hozzáférés (Meta token) 2027-02-26-án lejár: a napi hibaösszesítő január elejétől szól; csere után a Vercelen a `META_ACCESS_EXPIRES`-t át kell írni.
 
