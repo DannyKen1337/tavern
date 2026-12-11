@@ -3,6 +3,7 @@
 A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei ehhez a területhez. A kódot a jelzett fájlokban ellenőrizd.
 
 ## Élesítések és állapot (napló)
+- **Élesben (2026-12-11, a felhasználó szavára, külön):** a weboldal-szerkesztő vissza nyila bal felül (27e1424).
 - **Élesben (2026-12-11, a felhasználó szavára, külön):** az admin app hatóköre az egész oldal (a szerkesztő az appon belül nyílik) és kerek Android-ikon (388a0f2). iPhone-on a régi telepítést törölni és újra hozzáadni kell. A nyilvános webapp továbbra is csak a tesztágon.
 - **Élesben (2026-12-11, a felhasználó szavára, külön):** a weboldal-szerkesztő Galéria fülének telefonos javítása (25dd066): rendezett albumsorok, a képek egymás alatt.
 - **Élesben (2026-12-09 este, a felhasználó szavára: „ha készen vannak a tesztek a nyitvatartás update mehet élesbe”, külön a várakozó újdonságoktól):** a Nyitvatartás (rendkívüli zárva napok, `admin.md`), a masteren `493dee7`, `d5ad1fd` (az élő ágon nincs prerelease és értesítés jog, ezek nélkül; munkamappa az `origin/master`-ről, `npm ci`). Előtte az élő változaton: nyitvatartas, naptar-havi, weblap-fooldal, weblap-boltok-sav, admin, admin-gyorsgombok, admin-kezdooldal rendben; a tesztágon a stilus teszt is (az találta meg a `.closed` osztály ütközését). Utána `git merge -s ours origin/master` a tesztágba. A mongodb 7.10 csak a tesztágon.
