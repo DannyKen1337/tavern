@@ -3,6 +3,7 @@
 A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei ehhez a területhez. A kódot a jelzett fájlokban ellenőrizd.
 
 ## Élesítések és állapot (napló)
+- **Élesben (2026-12-11, a felhasználó szavára: „mehetnek a fiókok és a pwa élesbe”, a kérdésre: „Minden a tesztágról”):** a `master` fast-forward a `weblap-szerkesztes`-re. Kiment: játékosfiók (Google / Discord, Fiókom, admin Játékosfiókok), nyilvános app (Serwist service worker, telepítés, offline), látogatói értesítések és körüzenet, verseny-emlékeztető (óránkénti cron `/api/cron/emlekezteto`), Pokémon prerelease oldalak, előrendelés-lemondás, előrendelők ablaka, az adatkezelési tájékoztató 4.16. pontja. A teljes `npm test` a felhasználó kérésére kimaradt („Már milló teszt volt”). A Google- és Discord-kódok még nincsenek a Vercelben (a felhasználó írja be).
 - **Élesben (2026-12-11, a felhasználó szavára, külön):** a weboldal-szerkesztő vissza nyila bal felül (27e1424).
 - **Élesben (2026-12-11, a felhasználó szavára, külön):** az admin app hatóköre az egész oldal (a szerkesztő az appon belül nyílik) és kerek Android-ikon (388a0f2). iPhone-on a régi telepítést törölni és újra hozzáadni kell. A nyilvános webapp továbbra is csak a tesztágon.
 - **Élesben (2026-12-11, a felhasználó szavára, külön):** a weboldal-szerkesztő Galéria fülének telefonos javítása (25dd066): rendezett albumsorok, a képek egymás alatt.
