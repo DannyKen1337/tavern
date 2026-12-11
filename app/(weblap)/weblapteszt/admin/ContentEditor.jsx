@@ -299,7 +299,7 @@ function ListField({ f, value, onChange, s }) {
           ) : f.collapsible ? (
             <li key={item.id || i}>
               <details className={s.listItem} open={item.id === fresh}>
-                <summary className={s.listHead}><b>{item[f.titleKey] || `Új ${f.itemLabel}`}{f.folders && <small className={s.muted}> · {[item.date, `${item.pictures?.length || 0} kép`].filter(Boolean).join(' · ')}</small>}</b>{tools(i)}</summary>
+                <summary className={s.listHead}><b>{item[f.titleKey] || `Új ${f.itemLabel}`}{f.folders && <small className={s.muted}>{[item.date, `${item.pictures?.length || 0} kép`].filter(Boolean).join(' · ')}</small>}</b>{tools(i)}</summary>
                 {body(item, i)}
               </details>
             </li>
