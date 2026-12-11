@@ -165,6 +165,7 @@ Aki az „Értesítések” gombbal bekapcsolja, telefonos vagy böngészős ér
 Kezelt adatok: az eszköz értesítési címe és titkosító kulcsa, a választott boltok és játékok, a be- és kikapcsolás ideje. Nevet, e-mail címet nem kérünk, és az adatot nem kapcsoljuk más személyes adathoz.
 Jogalap: GDPR 6. cikk (1) bekezdés a) pont, az Ön hozzájárulása, amelyet bármikor visszavonhat ugyanott vagy az eszköz beállításaiban.
 Időtartam: a kikapcsolásig, vagy amíg az eszköz címe megszűnik. Az értesítést az eszköz gyártójának szolgáltatása kézbesíti (Apple, Google, Mozilla vagy Microsoft).
+Emlékeztető a versenyekre: aki egy jelentkezés után az „Emlékeztess a verseny előtt” gombot választja, annak az eszköze értesítési címét a jelentkezéséhez mentjük, és a verseny előtti estén, valamint a várólistáról való bejutáskor értesítést kap. Ez az adat a jelentkezéssel együtt törlődik (lásd 4.1. pont). Akinek játékosfiókja van, a fiókjához kötött eszközeire kapja meg.
 
 ### 4.14. Biztonság és a visszaélések megelőzése
 

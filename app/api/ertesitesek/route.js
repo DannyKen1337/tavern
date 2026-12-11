@@ -6,11 +6,12 @@ import { validSubscription, vapidKeys } from '@/lib/push';
 import { cleanTopics, PUBLIC_SUBS } from '@/lib/broadcast';
 import { getPlayerAccount } from '@/lib/playerAccount';
 import { cleanPrefs } from '@/lib/playerPrefs';
+import { addReminderDevice } from '@/lib/eventReminder';
 
 export const dynamic = 'force-dynamic';
 
 // A látogatók értesítései (lib/broadcast.js, components/Notifications.jsx). Belépés nincs: a készülék értesítési címe maga a
-// titkos azonosító, csak az módosíthatja a választását, aki ismeri. POST: { action: 'read' | 'save' | 'remove', subscription, stores, games, account? }
+// titkos azonosító, csak az módosíthatja a választását, aki ismeri. POST: { action: 'read' | 'save' | 'remove' | 'remind', subscription, stores, games, account?, token? }
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 const noStore = { headers: { 'Cache-Control': 'no-store' } };
 
@@ -33,6 +34,11 @@ export async function POST(request) {
     const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
     if (!(await consumeRateLimit(db, `ertesites-ip:${ip}`, 60, 60 * 60 * 1000))) return bad('Túl sok próbálkozás. Próbáld újra később.', 429);
     const subs = db.collection(PUBLIC_SUBS);
+    // emlékeztető egy jelentkezéshez (fiók nélkül; lib/eventReminder.js): a jelentkezés leiratkozó tokenje azonosít
+    if (body.action === 'remind') {
+      const r = await addReminderDevice(db, body.token, sub);
+      return r.error ? bad(r.error, r.status || 400) : NextResponse.json({ success: true });
+    }
     if (body.action === 'read') {
       const found = await subs.findOne({ _id: sub.endpoint }, { projection: { stores: 1, games: 1 } });
       return NextResponse.json({ on: !!found, stores: found?.stores || [], games: found?.games || [] }, noStore);

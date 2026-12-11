@@ -49,11 +49,12 @@ async function savePage(event) {
   if (await cache.match(url.href, { ignoreVary: true })) return;
   await pages.handle({ event, request: new Request(url.href) }).catch(() => {});
 }
-// Értesítés a látogatóknak (lib/broadcast.js); koppintásra a már nyitott alkalmazás odanavigál, különben új ablak nyílik
+// Értesítés a látogatóknak (lib/broadcast.js, lib/eventReminder.js); koppintásra és a gombjaira is a már nyitott alkalmazás odanavigál, különben új ablak nyílik
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data?.json() || {}; } catch { /* üres értesítés */ }
-  event.waitUntil(self.registration.showNotification(data.title || 'Tavern', { body: data.body || '', icon: '/tavern-icon-192.png', badge: '/tavern-icon-192.png', tag: data.tag, data: { url: data.url || '/' } }));
+  // actions: Androidon gombok az értesítés alatt (pl. az emlékeztetőn „Nem tudok jönni”, lib/eventReminder.js); iPhone-on nincsenek
+  event.waitUntil(self.registration.showNotification(data.title || 'Tavern', { body: data.body || '', icon: '/tavern-icon-192.png', badge: '/tavern-icon-192.png', tag: data.tag, data: { url: data.url || '/' }, ...(Array.isArray(data.actions) && { actions: data.actions }) }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

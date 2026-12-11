@@ -32,7 +32,7 @@ const ROUNDS = [
   // bekapcsolt gyorsítótárral (lib/publicCache.js; fejlesztéskor egyébként ki van kapcsolva)
   { fake: false, env: { PUBLIC_CACHE: '1', CRON_SECRET: 'e2e-cron-titok' }, tests: ['gyorsitotar'] },
   // éles build: a service worker csak így fut (app/sw.js)
-  { fake: false, env: { E2E_PROD: '1' }, tests: ['alkalmazas-offline', 'ertesitesek', 'stilus'] },
+  { fake: false, env: { E2E_PROD: '1' }, tests: ['alkalmazas-offline', 'ertesitesek', 'emlekezteto', 'stilus'] },
   // tesztkörnyezet (lib/testEnv.js): saját adatbázis, csak a tesztfiókokkal belépve
   { fake: false, env: { TEST_ENV: '1', TEST_USERS: 'TesztTulaj, TavernAdmin', MONGODB_DB: 'TavernTeszt', TEST_SETUP_SECRET: 'e2e-teszt-kulcs' }, tests: ['tesztkornyezet'] },
   // a saját gépen futó tesztkörnyezet (asztali indító): belépés nélkül a belépőre visz, belépés után vissza

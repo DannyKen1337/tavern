@@ -98,7 +98,8 @@ export async function handle({ request, actionType, payload, session, db, getQue
       }
     }
 
-    return NextResponse.json({ success: true, isQueue, ...(queuePos ? { queuePosition: queuePos } : {}), mailSent, username });
+    // remindToken: az „Emlékeztess a verseny előtt” gombhoz (a jelentkező saját leiratkozó tokenje, a levelében is benne van)
+    return NextResponse.json({ success: true, isQueue, ...(queuePos ? { queuePosition: queuePos } : {}), mailSent, username, remindToken: cancelToken });
   }
   if (actionType === 'UNSUBSCRIBE_BY_EMAIL') {
     const { tournamentId, email } = payload;

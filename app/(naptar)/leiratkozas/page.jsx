@@ -31,6 +31,7 @@ export default async function UnsubscribePage({ searchParams }) {
           <>
             {pos && <p className="text-[#E0D6C8] text-lg mb-4" data-varolista-hely>Jelenleg <b className="text-[#E5B15D]">{pos}.</b> vagy a várólistán. Ha felszabadul egy hely, automatikusan előlépsz.</p>}
             <UnsubscribeConfirm token={token} tournamentName={reg.tournamentName} name={publicName(reg)} />
+            {reg.tournamentId && <p className="mt-4"><a href={`/esemeny/${encodeURIComponent(reg.tournamentId)}`} className="text-[#E5B15D] inline-flex items-center min-h-[44px]" data-esemeny-link>Mégis megyek, megnézem az eseményt</a></p>}
           </>
         ) : (
           <p className="text-[#E0D6C8]">Ez a link már nem érvényes – lehet, hogy már leiratkoztál, vagy az esemény törlésre került.</p>

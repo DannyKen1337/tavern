@@ -895,7 +895,7 @@ export const LEGAL = {
    },
    {
     "t": "p",
-    "text": "Aki az „Értesítések” gombbal bekapcsolja, telefonos vagy böngészős értesítést kap a Tavern versenyeiről és híreiről.\nKezelt adatok: az eszköz értesítési címe és titkosító kulcsa, a választott boltok és játékok, a be- és kikapcsolás ideje. Nevet, e-mail címet nem kérünk, és az adatot nem kapcsoljuk más személyes adathoz.\nJogalap: GDPR 6. cikk (1) bekezdés a) pont, az Ön hozzájárulása, amelyet bármikor visszavonhat ugyanott vagy az eszköz beállításaiban.\nIdőtartam: a kikapcsolásig, vagy amíg az eszköz címe megszűnik. Az értesítést az eszköz gyártójának szolgáltatása kézbesíti (Apple, Google, Mozilla vagy Microsoft)."
+    "text": "Aki az „Értesítések” gombbal bekapcsolja, telefonos vagy böngészős értesítést kap a Tavern versenyeiről és híreiről.\nKezelt adatok: az eszköz értesítési címe és titkosító kulcsa, a választott boltok és játékok, a be- és kikapcsolás ideje. Nevet, e-mail címet nem kérünk, és az adatot nem kapcsoljuk más személyes adathoz.\nJogalap: GDPR 6. cikk (1) bekezdés a) pont, az Ön hozzájárulása, amelyet bármikor visszavonhat ugyanott vagy az eszköz beállításaiban.\nIdőtartam: a kikapcsolásig, vagy amíg az eszköz címe megszűnik. Az értesítést az eszköz gyártójának szolgáltatása kézbesíti (Apple, Google, Mozilla vagy Microsoft).\nEmlékeztető a versenyekre: aki egy jelentkezés után az „Emlékeztess a verseny előtt” gombot választja, annak az eszköze értesítési címét a jelentkezéséhez mentjük, és a verseny előtti estén, valamint a várólistáról való bejutáskor értesítést kap. Ez az adat a jelentkezéssel együtt törlődik (lásd 4.1. pont). Akinek játékosfiókja van, a fiókjához kötött eszközeire kapja meg."
    },
    {
     "t": "h3",

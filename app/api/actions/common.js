@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb';
 import { randomBytes } from 'crypto';
 import { canManageEvent } from '@/lib/permissions';
 import { isMailConfigured, sendMail, appUrl, escapeHtml, mailLayout, mailButton } from '@/lib/mailer';
+import { notifyPromoted } from '@/lib/eventReminder';
 import { sanitizeEventType, sanitizeReservedSeats, isPokemonPrerelease, RESERVED_SEATS_MAX } from '@/lib/eventTypes';
 import { effectiveAccess, getGroupsMap } from '@/lib/userAccess';
 import { hasFreeSeat } from '@/lib/seatHolds';
@@ -145,6 +146,7 @@ export async function promoteFromQueue(db, tournamentId, request = null) {
       continue;
     }
     promoted.push(next.name);
+    await notifyPromoted(db, next, seat, { subject: request ? appUrl(request) : undefined }).catch(err => logSystemError('várólista: előlépő értesítése', err));
     if (request && next.email && isMailConfigured()) await sendPromotedMail(request, db, seat, next);
   }
   return promoted;

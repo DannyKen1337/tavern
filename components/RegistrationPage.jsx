@@ -4,6 +4,7 @@ import { getGameTheme } from '@/lib/gameThemes';
 import { getGameConfig } from '@/lib/gameConfig';
 import EmbedBridge from '@/components/EmbedBridge';
 import { Field, ErrorSummary, SubmitButton, Success, ICONS } from '@/components/FormKit';
+import RemindMe from '@/components/RemindMe';
 import s from './RegistrationPage.module.css';
 import EventImage from '@/components/EventImage';
 import { AccountStrip } from '@/components/PlayerLogin';
@@ -108,7 +109,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
         else setFormError(msg);
         return;
       }
-      setResult({ isQueue: data.isQueue, queuePosition: data.queuePosition || null, username: data.username, mailSent: data.mailSent });
+      setResult({ isQueue: data.isQueue, queuePosition: data.queuePosition || null, username: data.username, mailSent: data.mailSent, remindToken: data.remindToken || null });
     } catch {
       setFormError('Hálózati hiba történt. Ellenőrizd az internetkapcsolatot, és próbáld újra.');
     } finally {
@@ -146,6 +147,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
             {result.mailSent && <p className={s.muted}>A visszaigazolást elküldtük e-mailben.</p>}
             <a className={s.cta} href={`/api/export?event=${encodeURIComponent(eventId)}`}>Mentés a naptárba</a>
             {account && <p className={s.muted}><a style={{ ...TAP, color: 'var(--accent)' }} href="/fiok" {...(embed ? { target: '_top' } : {})} data-fiok-link>A jelentkezéseidet a fiókodban is látod ›</a></p>}
+            {result.remindToken && <RemindMe token={result.remindToken} />}
           </Success>
         </div>
         {backLinks}
