@@ -37,7 +37,7 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - Discord: alkalmazás „Tavern”.
   - Mindkettőben megvan a helyi és az éles visszahívási cím; a kódok a `%APPDATA%\TavernTeszt\env`-ben vannak.
   - A TavernDB projekt eddig csak a tavern.naptar@gmail.com fiókhoz tartozott: társtulajdonos lett a dannyken1337@gmail.com (a meghívót el kell fogadni). Enélkül a Gmail-fiók törlése a projektet és a Google-belépést is vinné.
-  - Élesítéskor a négy változót a Vercelbe is be kell írni.
+  - Élesben (2026-12-11 este): a négy változó titkosként (Sensitive) a Vercel Production környezetében. A felhasználó egy Asztalra tett fájlba másolta őket, egy szkript írta be, az értékeket Claude nem látta; a fájl utána törlődött. A Google-nél új client secret készült („Add secret”), a régi is él, így a tesztkörnyezet sem változott.
 - Google Cloud: OAuth-kliens (webalkalmazás). Discord Developer Portal: alkalmazás, OAuth2. Visszahívási címek:
   - `http://localhost:3100/api/fiok/vissza/google`
   - `http://localhost:3100/api/fiok/vissza/discord`

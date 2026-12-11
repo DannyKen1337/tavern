@@ -46,7 +46,7 @@ Rövid összefoglaló a munkához. **A részletek témánként a `docs/jegyzet/`
 
 ## Nyitott teendők
 - **Élesben (2026-12-11, a felhasználó szavára: „mehetnek a fiókok és a pwa élesbe”):** a teljes tesztág (fast-forward): játékosfiók, nyilvános app (PWA), látogatói értesítések, verseny-emlékeztető, Pokémon prerelease, előrendelés-lemondás és előrendelők ablaka. A teljes `npm test` a felhasználó kérésére kimaradt (a korábbi futások rendben voltak). Az adatkezelési tájékoztató új 4.16. pontja (játékosfiók) a kiadással ment ki; a tulajdonosok utólag nézzék át (4.13., 4.16., 5., 6. pont).
-- **A felhasználóra vár:** a Vercelben (Production) a `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` beírása, utána új deploy. Addig a Google- és Discord-gomb nem látszik (`enabledProviders`), a fiók nem használható (`jatekosfiok.md` › „Beállítás”).
+- **A Google- és Discord-belépés élesben (2026-12-11 este):** a négy kód titkosként a Vercelben (Production), utána új deploy; a Google belépő oldala elfogadja a klienst. A Google-nél új secret készült, a régi (tesztkörnyezet) is él. Egy valódi belépés mindkettővel: a felhasználó próbálja ki.
 - Az alkalmazás Facebook-posztja kimehet, előtte friss adatokkal újra: `node scripts/app-poszt/keszit.mjs` (`nyilvanos-naptar.md`). A QR-kód nem kell rá (a felhasználó döntése). A hatképes poszt (app + játékosfiók): `node scripts/jatekos-app-poszt/keszit.mjs`, a fiók kódjainak beírása után.
 - Javasolt még: kisebb játéklogók a Fiókom oldalon.
 - A régi pokemon-debrecen.vercel.app prerelease oldal átirányítása a www.tavern.hu/pokemon/prerelease-debrecen címre, élesítés után (a felhasználó teszi; `nyilvanos-naptar.md` › „Pokémon prerelease oldalak”).
