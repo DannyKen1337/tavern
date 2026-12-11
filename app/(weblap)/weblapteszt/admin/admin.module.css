@@ -140,6 +140,20 @@
 .pinChoice select { min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--raised); color: var(--ink); font: inherit; }
 
 /* Képek rácsban (Galéria, Főoldali fotók) */
+/* Listák (albumok): lenyitható sorok, a cím mellett a sorrend és a törlés gombjai (telefonon is egy sorban, a cím törik) */
+.listEdit { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.listItem { border-radius: var(--radius); background: var(--raised); }
+.listItem > :not(.listHead) { padding: 0 12px 12px; }
+.listHead { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 6px 6px 12px; list-style: none; cursor: pointer; }
+.listHead::-webkit-details-marker { display: none; }
+summary.listHead::before { content: ''; flex: none; width: 9px; height: 9px; margin: 0 2px; border-right: 2px solid var(--gold); border-bottom: 2px solid var(--gold); transform: rotate(-45deg); transition: transform 160ms ease; }
+details[open] > summary.listHead::before { transform: rotate(45deg); }
+.listHead > b { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.listHead > b small { display: block; margin-top: 2px; font-weight: 500; }
+.listTools { display: flex; flex: none; gap: 4px; }
+.listInline { display: flex; align-items: flex-end; gap: 8px; }
+.listInline > :first-child { flex: 1; min-width: 0; }
+.listHead:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--radius); }
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .photo { display: flex; flex-direction: column; border-radius: var(--radius); background: var(--raised); overflow: hidden; }
 .photoImg { position: relative; aspect-ratio: 4 / 3; background: var(--field); cursor: crosshair; }
@@ -191,10 +205,13 @@
   .stage, .notice { margin-left: 12px; margin-right: 12px; }
   .stageSteps { flex-direction: column; }
   .photos { grid-template-columns: 1fr; gap: 10px; }
-  .photo { display: grid; grid-template-columns: 116px minmax(0, 1fr); }
-  .photoImg { aspect-ratio: auto; min-height: 116px; }
-  .photoBody { padding: 8px; gap: 8px; }
-  .photoTools { gap: 4px; }
+  .photoImg { aspect-ratio: 16 / 9; }
+  .photoBody { padding: 10px; gap: 10px; }
+  .photoTools { flex-wrap: wrap; gap: 6px; }
+  /* telefonon a cím teljes szélességben, a gombok alatta */
+  .listHead { flex-wrap: wrap; gap: 4px 10px; padding: 8px 8px 6px 10px; }
+  .listHead > b { flex-basis: calc(100% - 40px); }
+  .listHead .listTools { margin-left: 23px; }
   .photoAdd label { min-height: 120px; flex-direction: row; flex-wrap: wrap; text-align: left; justify-content: flex-start; }
   .photoAdd small { flex-basis: 100%; }
   .linkRow { grid-template-columns: 1fr; }

@@ -20,7 +20,8 @@ for (const [folder, files] of [['Pokeween 2026-10-31', ['1.png', '2.png']], ['Ri
 }
 writeFileSync(join(DIR, 'Riftbound Skirmish 2026-11-08', 'jegyzet.txt'), 'nem kép');
 const finished = (p) => p.waitForFunction(() => /Kész: \d+ \/ \d+ kép/.test(document.querySelector('[data-mappa]')?.textContent || ''), { timeout: 60000 }).catch(() => {});
-const heads = (p) => p.$$eval('details summary b', els => els.map(e => e.textContent));
+// az album sora: „cím · dátum · N kép” (a dátum a cím alatt, külön sorban)
+const heads = (p) => p.$$eval('details summary b', els => els.map(e => [e.firstChild?.textContent, e.querySelector('small')?.textContent].filter(Boolean).join(' · ')));
 
 const b = await browser();
 try {
