@@ -27,6 +27,9 @@
 
 /* Felső sáv */
 .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px 20px; padding: 10px var(--pad); padding-top: max(10px, env(safe-area-inset-top)); background: rgba(15, 15, 15, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.back { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -8px; border-radius: 12px; color: var(--ink) !important; }
+.back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.back:hover { background: var(--raised); }
 .brand { font-size: 1.25rem; color: var(--gold); }
 .brand span { color: var(--ink); }
 .who { margin-right: auto; font-size: 0.9375rem; }
@@ -199,7 +202,7 @@ details[open] > summary.listHead::before { transform: rotate(45deg); }
   .stageActions .primary { flex: 1; }
 }
 @media (max-width: 640px) {
-  .barLive, .brand span { display: none !important; }
+  .barLive, .brand span, .barAdmin { display: none !important; }
   .panel { border-radius: 16px; }
   .single, .main { padding-left: 12px; padding-right: 12px; }
   .stage, .notice { margin-left: 12px; margin-right: 12px; }

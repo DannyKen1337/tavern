@@ -47,6 +47,12 @@ try {
     r = await problems(p);
     await p.screenshot({ path: `${SHOTS}galeria-szerk-${w}-2.jpg`, quality: 75, fullPage: true });
     ok(r.sw === w && !r.out.length && !r.over.length, `${w} px, nyitott album: nincs kilógás, nincs egymásra csúszás ${JSON.stringify(r)}`);
+    // a vissza nyíl: a lap alján is látszik, bal felül, az adminba visz
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await wait(400);
+    const back = await p.$eval('[data-vissza]', e => { const r = e.getBoundingClientRect(); return { href: e.getAttribute('href'), top: r.top, left: r.left, w: r.width, h: r.height, fits: [...e.parentElement.children].every(c => c.getBoundingClientRect().right <= innerWidth + 1) }; });
+    ok(back.href === '/admin' && back.top >= 0 && back.top < 60 && back.left < 30 && back.w >= 44 && back.h >= 44 && back.fits, `${w} px: lejjebb görgetve is ott a vissza nyíl bal felül, és a fejléc elfér (${JSON.stringify(back)})`);
+    if (w === 360) await p.screenshot({ path: `${SHOTS}galeria-szerk-vissza.jpg`, quality: 75 });
     ok(!r.small.length, `${w} px: minden gomb és mező legalább 40 px magas ${JSON.stringify(r.small)}`);
     await p.close();
   }

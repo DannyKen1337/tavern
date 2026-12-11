@@ -128,12 +128,16 @@ export default async function Admin({ searchParams }) {
   const header = (
     <>
       <header className={s.bar}>
+        {/* vissza az adminba: mindig fent (a fejléc görgetéskor is látszik), telefonon a „Naptár” link helyett */}
+        <a className={s.back} href="/admin" aria-label="Vissza az adminba" title="Vissza az adminba" data-vissza>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </a>
         <b className={s.brand}>Tavern <span>weblap</span></b>
         <span className={`${s.muted} ${s.who}`}>{editor.username}</span>
         <nav className={s.barLinks} aria-label="Hivatkozások">
           <a href={withBase('/elonezet')}>Előnézet</a>
           <a className={s.barLive} href={withBase('/')} target="_blank" rel="noopener">Éles oldal ↗</a>
-          <a href="/admin">Naptár</a>
+          <a className={s.barAdmin} href="/admin">Naptár</a>
           <form action={logoutAction}><button className={s.link}>Kilépés</button></form>
         </nav>
       </header>
