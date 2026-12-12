@@ -7,6 +7,7 @@ import { getEventTypeConfig, isSpecialEvent } from '@/lib/eventTypes';
 import { rgnEventId } from '@/lib/rgn';
 import { isPokemonPrerelease } from '@/lib/eventTypes';
 import { AttendeeNames, EventTypeTag, OtherStoreTag, defaultLogoUrl, getCategoryImage, specialVars } from './shared';
+import SaveEventButton from '@/components/SaveEventButton';
 
 const { Title, Text } = Typography;
 
@@ -60,6 +61,8 @@ export const EventList = ({ tournamentsData, app }) => {
                 </div>
               )}
             </div>
+            {/* külső jelentkezésnél a fő gomb elvisz az oldalról: a kártyán is el lehet menteni (2026-12-12, a felhasználó kérése) */}
+            {evt.external_url && <SaveEventButton compact evt={evt} className="mt-3" />}
           </Card>
       );
   };

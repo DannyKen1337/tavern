@@ -8,7 +8,7 @@ import { capacity } from '@/lib/adminCapacity';
 import s from './AdminDashboard.module.css';
 
 // Az admin kezdőoldalának áttekintő részei (2026-12-09, a felhasználó kérése, a látványterv szerint:
-// https://claude.ai/artifact/GNe84edhTG5JGChbLy8kdz): összefoglaló mondat, három szám (ma jelentkezett, várólistán, a következő
+// https://claude.ai/artifact/GNe84edhTG5JGChbLy8kdz): összefoglaló mondat, három szám (ma szabad hely boltonként, várólistán, a következő
 // 7 nap), a mai események sorai (gépen), a hét a boltokban (gépen), oldalt a mai várólista és a ma dolgozó szervezők.
 // Mind a szűrt eseménylistából (bolt, játék, „általam tartott”) számol, mint az alatta lévő lista.
 
@@ -27,7 +27,6 @@ const storeOf = (e) => e.store || 'debrecen';
 // névelő: „az” magánhangzó (és az 1, 5 kezdetű számok) előtt
 const article = (w) => (/^([aáeéiíoóöőuúüű]|1|5)/i.test(String(w).trim()) ? 'az' : 'a');
 const initials = (name) => String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
-const percent = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 export const todayLabel = (todayKey) => { const d = dateOf(todayKey); return `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}.`; };
 const todaysEvents = (events, todayKey) => events.filter(e => eventDay(e) === todayKey);
@@ -48,20 +47,57 @@ export function daySummary(events, todayKey) {
   return `${head}: ${today.length} esemény.${rest}`;
 }
 
-// Három szám: ma jelentkezett / várólistán / a következő 7 napban
+// A mai helyek boltonként (2026-12-12, a felhasználó kérése: a három bolt összesített „ma jelentkezett / férőhely”
+// száma félrevezető volt, a boltokat egymás telítettsége nem érdekli). Egy bolt (szűrve, vagy ma csak egyben van
+// jelentkezős esemény): nagy szám a szabad helyekkel; több bolt: boltonként egy sor (szabad hely, sáv, jelentkezett / hely).
+function storesToday(today) {
+  const rows = [];
+  for (const id of Object.keys(SHORT_STORES)) {
+    const list = today.filter(e => storeOf(e) === id).map(e => ({ e, c: capacity(e) })).filter(x => x.c.counted && x.c.max);
+    if (!list.length) continue;
+    const cur = list.reduce((n, x) => n + Math.min(x.c.cur, x.c.max), 0);
+    const max = list.reduce((n, x) => n + x.c.max, 0);
+    const wait = list.reduce((n, x) => n + (x.e.queue_count || 0), 0);
+    rows.push({ id, name: SHORT_STORES[id], cur, max, wait, free: Math.max(0, max - cur), events: list.length });
+  }
+  return rows;
+}
+
+function TodayStores({ rows }) {
+  return (
+    <ul className={s.kpiStores} data-bolt-sorok>
+      {rows.map(r => (
+        <li key={r.id} className={s.kpiStore} data-bolt-sor={r.id}>
+          <b className={s.kpiStoreName}>{r.name}</b>
+          <span className={s.kpiStoreBar}><Bar cur={r.cur} max={r.max} wait={r.wait} /></span>
+          <span className={`${s.kpiStoreText} ${s.num}`}>
+            <span className={s.desk}>{r.free ? <b>{r.free} szabad</b> : <b className={s.full}>betelt</b>}<span className={s.faint}> · {r.cur} / {r.max}</span></span>
+            <span className={s.phone}>{r.free ? <b>{r.free}</b> : <b className={s.full}>tele</b>}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Három szám: ma szabad hely (boltonként) / várólistán / a következő 7 napban
 export function KpiStrip({ events, todayKey }) {
   const today = todaysEvents(events, todayKey);
-  const counted = today.map(e => ({ e, c: capacity(e) })).filter(x => x.c.counted && x.c.max);
-  const cur = counted.reduce((n, x) => n + x.c.cur, 0);
-  const max = counted.reduce((n, x) => n + x.c.max, 0);
+  const stores = storesToday(today);
+  const one = stores.length === 1 ? stores[0] : null;
   const queued = today.filter(e => e.queue_count > 0);
   const queue = queued.reduce((n, e) => n + e.queue_count, 0);
   const end = shiftKey(todayKey, 6);
   const week = events.filter(e => { const k = eventDay(e); return k >= todayKey && k <= end; });
   const perStore = Object.keys(SHORT_STORES).map(id => [id, week.filter(e => storeOf(e) === id).length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const ma = !stores.length
+    ? { label: 'Ma szabad hely', short: 'Szabad ma', value: '–', unit: '', shortUnit: '', note: 'ma nincs jelentkezős esemény' }
+    : one
+      ? { label: `Ma szabad hely, ${one.name}`, short: 'Szabad ma', value: one.free || 'Betelt', unit: one.free ? 'hely' : '', shortUnit: one.free ? 'hely' : '',
+          note: `${one.cur} / ${one.max} jelentkezett, ${one.events} eseményen${one.wait ? `, ${one.wait} várólistán` : ''}` }
+      : { label: 'Ma szabad hely boltonként', short: 'Szabad ma', rows: stores };
   const kpis = [
-    { key: 'ma', label: 'Ma jelentkezett', short: 'Ma', value: cur, unit: max ? `/ ${max} hely` : 'fő', shortUnit: max ? `/ ${max}` : 'fő',
-      note: counted.length ? `${counted.length} eseményen, a helyek ${percent(cur, max)}%-a` : 'ma nincs jelentkezős esemény' },
+    { key: 'ma', ...ma },
     { key: 'varo', label: 'Várólistán', short: 'Várólistán', value: queue, unit: 'fő', shortUnit: 'fő',
       note: queued.length ? queued.slice(0, 2).map(e => `${e.name}, ${timeOf(e)}`).join(' · ') : 'ma senki' },
     { key: 'het', label: 'A következő 7 napban', short: '7 napban', value: week.length, unit: 'esemény', shortUnit: 'esemény',
@@ -72,8 +108,10 @@ export function KpiStrip({ events, todayKey }) {
       {kpis.map(k => (
         <div key={k.key} className={s.kpi} data-szam={k.key}>
           <span className={s.kpiLabel}><span className={s.desk}>{k.label}</span><span className={s.phone}>{k.short}</span></span>
-          <span className={`${s.kpiValue} ${s.num}`}>{k.value} <small><span className={s.desk}>{k.unit}</span><span className={s.phone}>{k.shortUnit}</span></small></span>
-          <span className={`${s.kpiNote} ${s.desk}`}>{k.note}</span>
+          {k.rows ? <TodayStores rows={k.rows} /> : <>
+            <span className={`${s.kpiValue} ${s.num}`}>{k.value} <small><span className={s.desk}>{k.unit}</span><span className={s.phone}>{k.shortUnit}</span></small></span>
+            <span className={`${s.kpiNote} ${s.desk}`}>{k.note}</span>
+          </>}
         </div>
       ))}
     </div>

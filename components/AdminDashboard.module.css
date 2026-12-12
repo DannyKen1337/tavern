@@ -17,6 +17,13 @@
 .kpiValue { font-size: 20px; font-weight: 600; line-height: 1.25; }
 .kpiValue small { color: var(--faint); font-size: 13px; font-weight: 500; }
 .kpiNote { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a mai szabad helyek boltonként: telefonon név + szám, gépen név, sáv, „5 szabad · 1 / 6” */
+.kpiStores { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 0; padding: 0; list-style: none; }
+.kpiStore { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; font-size: 13px; line-height: 1.5; }
+.kpiStoreName { min-width: 0; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.kpiStoreBar { display: none; }
+.kpiStoreText { flex: none; white-space: nowrap; }
+.full { color: #f0c27a; }
 
 /* Dobozok (Ma, A hét a boltokban) */
 .box { border-radius: 12px; background: #181314; padding: 6px 18px 10px; min-width: 0; }
@@ -79,4 +86,7 @@
   .kpiLabel { font-size: 13px; }
   .kpiValue { font-size: 26px; margin-top: 2px; }
   .kpiValue small { font-size: 16px; }
+  .kpiStores { gap: 6px; margin-top: 6px; }
+  .kpiStore { display: grid; grid-template-columns: 76px minmax(32px, 1fr) auto; align-items: center; gap: 10px; font-size: 14px; }
+  .kpiStoreBar { display: block; }
 }

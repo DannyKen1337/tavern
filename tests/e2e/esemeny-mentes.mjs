@@ -67,12 +67,16 @@ try {
   await p.goto(`${BASE}/naptar`, { waitUntil: 'networkidle2' });
   // a lista nézetben az esemény nevére kattintva nyílik az ablak (components/calendar/EventList.jsx)
   await p.waitForFunction((n) => [...document.querySelectorAll('body *')].some(x => x.children.length === 0 && x.textContent.trim() === n), { timeout: 20000 }, 'Mentős külső verseny').catch(() => {});
+  // a lista kártyáján csak a külső jelentkezésű eseménynél van (kisebb) Mentés gomb
+  const cardSave = await p.evaluate(() => [...document.querySelectorAll('.ant-card [data-mentes-gomb]')].map(b => b.closest('.ant-card').innerText));
+  ok(cardSave.length === 1 && /Mentős külső verseny/.test(cardSave[0]) && /Tovább a weboldalra/.test(cardSave[0]), `a lista kártyáján a külső eseménynél Mentés gomb (${cardSave.length})`);
   await p.evaluate((n) => [...document.querySelectorAll('body *')].find(x => x.children.length === 0 && x.textContent.trim() === n)?.click(), 'Mentős külső verseny');
   await p.waitForSelector('.ant-modal [data-mentes-gomb]:not([aria-busy])', { timeout: 10000 }).catch(() => {});
   ok(!!(await p.$('.ant-modal [data-mentes-gomb]')), 'a naptár esemény-ablakában is van Mentés gomb');
   await p.click('.ant-modal [data-mentes-gomb]').catch(() => {});
   for (let i = 0; i < 30 && !(await savedIds()).includes(extEv); i++) await wait(200);
   ok((await savedIds()).includes(extEv), 'az ablakból is elmenti (külső jelentkezésű esemény)');
+  ok(await until(async () => (await p.$eval('.ant-card [data-mentes-gomb]', b => b.getAttribute('aria-pressed')).catch(() => null)) === 'true'), 'a kártya gombja is Mentve lett');
   await p.screenshot({ path: `${SHOTS}mentes-ablak.jpg`, quality: 60 });
   ok((await post({ eventId: regEv }, player)).status === 200 && (await post({ eventId: joinedEv }, player)).status === 200, 'a jelentkezős és a már bejutott esemény is menthető');
 
@@ -96,7 +100,7 @@ try {
   const order = () => p.evaluate(() => [...document.querySelectorAll('[data-fiok-jelentkezesek] [data-jelentkezes]')].map(el => el.getAttribute('data-jelentkezes')));
   const before = await order();
   await p.click('[data-rendezes="uj"]');
-  await wait(300);
+  await until(async () => [joinedEv, regEv].includes((await order())[0]));
   const after = await order();
   ok(after[0] === joinedEv || after[0] === regEv, `legutóbb hozzáadott elöl (${after.join(',')})`);
   ok(JSON.stringify(before) !== JSON.stringify(after) || before.length < 2, 'a sorrend változott');

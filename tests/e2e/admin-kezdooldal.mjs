@@ -46,7 +46,7 @@ try {
     };
   });
   ok(/^Ma, .+: 2 esemény\. A Teszt Liga betelt, 2 fő várólistán\.$/.test(desk.sum), `gép: napi összegzés a cím alatt (${desk.sum})`);
-  ok(/5 \/ 10 hely/.test(desk.kpi[0]) && /2 eseményen, a helyek 50%-a/.test(desk.kpi[0]), `gép: ma jelentkezett (${desk.kpi[0]})`);
+  ok(/boltonként/.test(desk.kpi[0]) && /Debrecen betelt · 4 \/ 4/.test(desk.kpi[0]) && /Miskolc 5 szabad · 1 \/ 6/.test(desk.kpi[0]), `gép: ma szabad hely boltonként (${desk.kpi[0]})`);
   ok(/2 fő/.test(desk.kpi[1]) && /Teszt Liga/.test(desk.kpi[1]), `gép: várólistán (${desk.kpi[1]})`);
   ok(/4 esemény/.test(desk.kpi[2]) && /Debrecen 2/.test(desk.kpi[2]) && /Miskolc 1/.test(desk.kpi[2]) && /JátékCéh 1/.test(desk.kpi[2]), `gép: a következő 7 nap (${desk.kpi[2]})`);
   ok(desk.rows.length === 2 && /Teszt Liga/.test(desk.rows[0].text) && /betelt, 2 várólistán/.test(desk.rows[0].text) && /Kovács Bence/.test(desk.rows[0].text) && /checkin/.test(desk.rows[0].checkin), 'gép: a mai események sorai (létszám, állapot, szervező, Check-in)');
@@ -79,7 +79,8 @@ try {
   await d.waitForSelector('[role="group"][aria-label="Bolt"]');
   await d.evaluate(() => [...document.querySelectorAll('[role="group"][aria-label="Bolt"] button')].find(x => x.textContent.includes('Tavern Miskolc')).click());
   await wait(300);
-  const miskolc = await d.evaluate(() => ({ btn: document.querySelector('[data-bolt-valaszto]').innerText, het: document.querySelector('[data-szam="het"]').innerText, rows: document.querySelectorAll('[data-ma-sor]').length, stores: [...document.querySelectorAll('[data-het] [role="rowheader"]')].map(x => x.textContent) }));
+  const miskolc = await d.evaluate(() => ({ btn: document.querySelector('[data-bolt-valaszto]').innerText, het: document.querySelector('[data-szam="het"]').innerText, ma: document.querySelector('[data-szam="ma"]').innerText.replace(/\s+/g, ' '), rows: document.querySelectorAll('[data-ma-sor]').length, stores: [...document.querySelectorAll('[data-het] [role="rowheader"]')].map(x => x.textContent) }));
+  ok(/Ma szabad hely, Miskolc 5 hely 1 \/ 6 jelentkezett, 1 eseményen/.test(miskolc.ma), `gép: egy boltnál nagy szám a szabad helyekkel (${miskolc.ma})`);
   ok(/Miskolc/.test(miskolc.btn) && /1\s*esemény/.test(miskolc.het) && miskolc.rows === 1 && miskolc.stores.join() === 'Miskolc', `gép: a boltválasztó szűr (${miskolc.btn.trim()}, ${miskolc.stores.join()})`);
   await d.keyboard.press('Escape');
   await wait(200);
@@ -95,6 +96,8 @@ try {
     return {
       tabs: vis('nav[aria-label="Admin"] [data-ful]').filter(e => e.getBoundingClientRect().width > 0).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => e.getAttribute('data-ful')),
       sum: !!vis('[data-napi-osszegzes]').length, kpis: vis('[data-szam]').length,
+      ma: document.querySelector('[data-szam="ma"]')?.innerText.replace(/\s+/g, ' ').trim() || '',
+      maOver: (() => { const k = document.querySelector('[data-szam="ma"]'); return k ? k.scrollWidth > k.clientWidth + 1 : true; })(),
       cards: vis('section[aria-label="Ma"] [data-kartya]').map(c => c.innerText), later: vis('[data-kartya]').length,
       week: vis('[data-het]').length, aside: vis('[data-ma-oldalt]').length,
       wide: document.documentElement.scrollWidth,
@@ -102,6 +105,7 @@ try {
   });
   ok(ph.tabs.join() === 'esemenyek,foglalasok,levelek,checkin,tovabbiak', `telefon: alsó sáv a terv szerint (${ph.tabs.join(', ')})`);
   ok(ph.sum && ph.kpis === 3, 'telefon: napi összegzés és a három szám');
+  ok(ph.ma === 'Szabad ma Debrecen tele Miskolc 5' && !ph.maOver, `telefon: szabad hely boltonként, kilógás nélkül (${ph.ma})`);
   ok(ph.cards.length === 2 && ph.later > 2 && /Teszt Liga/.test(ph.cards[0]) && /Kezdő este/.test(ph.cards[1]), `telefon: a mai kártyák a Ma részben, a többi nap alattuk (${ph.cards.length} + ${ph.later - ph.cards.length})`);
   ok(ph.week === 0 && ph.aside === 0, 'telefon: a hét rácsa és az oldalsáv nem jelenik meg');
   ok(ph.wide === 402, 'telefon: nincs vízszintes görgetés');

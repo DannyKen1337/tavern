@@ -65,7 +65,8 @@ const noSubscribe = () => () => {};
 const useInFrame = () => useSyncExternalStore(noSubscribe, inFrame, () => false);
 
 // autoSave: az eseményoldalon a belépés után (?mentes=1) magától elmenti
-export default function SaveEventButton({ evt, autoSave = false, className = '' }) {
+// compact: kisebb gomb a magyarázó szöveg nélkül (a naptár lista nézetének kártyáján, a külső jelentkezésű eseményeknél)
+export default function SaveEventButton({ evt, autoSave = false, compact = false, className = '' }) {
   const store = useSavedEvents();
   const frame = useInFrame();
   const eventId = idOf(evt);
@@ -107,7 +108,7 @@ export default function SaveEventButton({ evt, autoSave = false, className = '' 
 
   const label = store.status !== 'ready' ? 'Mentés' : saved ? 'Mentve' : 'Mentés';
   return (
-    <div className={`${s.wrap} ${className}`} data-mentes>
+    <div className={`${s.wrap} ${compact ? s.compact : ''} ${className}`} data-mentes>
       <div className={s.row}>
         <button
           type="button"
@@ -122,11 +123,12 @@ export default function SaveEventButton({ evt, autoSave = false, className = '' 
           <svg viewBox="0 0 24 24" aria-hidden="true" className={saved ? s.filled : undefined}><path d={BOOKMARK} /></svg>
           <span>{label}</span>
         </button>
-        <p className={s.note}>
+        {!compact && <p className={s.note}>
           {saved
             ? <>Megtalálod a <a href="/fiok" target={frame ? '_top' : undefined}>Fiókom</a> oldalon, az eseményeid között.</>
             : 'A szervezők látják, hogy elmentetted, és üzenhetnek az eseményről.'}
-        </p>
+        </p>}
+        {compact && saved && <a className={s.compactLink} href="/fiok" target={frame ? '_top' : undefined}>Fiókom</a>}
       </div>
       <p className={s.live} role="status" aria-live="polite">{msg}</p>
       {error && <p className={s.error} role="alert">{error}</p>}
