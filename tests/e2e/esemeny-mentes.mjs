@@ -99,7 +99,12 @@ try {
   // rendezés: Legutóbb hozzáadott (a mentés / jelentkezés ideje szerint), és megmarad
   const order = () => p.evaluate(() => [...document.querySelectorAll('[data-fiok-jelentkezesek] [data-jelentkezes]')].map(el => el.getAttribute('data-jelentkezes')));
   const before = await order();
-  await p.click('[data-rendezes="uj"]');
+  // terhelés alatt a kattintás a betöltés vége előtt elveszhet: addig nyomja, amíg a gomb bekapcsol
+  await until(async () => {
+    if ((await p.$eval('[data-rendezes="uj"]', el => el.getAttribute('aria-pressed')).catch(() => null)) === 'true') return true;
+    await p.click('[data-rendezes="uj"]').catch(() => {});
+    return false;
+  });
   await until(async () => [joinedEv, regEv].includes((await order())[0]));
   const after = await order();
   ok(after[0] === joinedEv || after[0] === regEv, `legutóbb hozzáadott elöl (${after.join(',')})`);

@@ -275,7 +275,9 @@ function RegRow({ r, onRemoved }) {
 // (a jelentkezés, illetve a mentés ideje szerint)
 const SORT_KEY = 'tavern-fiok-rendezes';
 const SORTS = [['ido', 'Időrendben'], ['uj', 'Legutóbb hozzáadott']];
-const byAdded = (a, b) => (Date.parse(b.addedAt || 0) || 0) - (Date.parse(a.addedAt || 0) || 0);
+// new Date(): a Date-objektum (szerverről) és a szöveg is ezredmásodpercre pontos (a Date.parse a Date-et szöveggé alakítva másodpercre kerekítené)
+const addedMs = (x) => (x.addedAt ? new Date(x.addedAt).getTime() || 0 : 0);
+const byAdded = (a, b) => addedMs(b) - addedMs(a);
 
 // a választás a böngészőben (localStorage); ha az nem érhető el (privát mód), csak erre a látogatásra
 let memSort = 'ido';

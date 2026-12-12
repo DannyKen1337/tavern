@@ -27,7 +27,8 @@ try {
   await finished(a);
   const run = await a.$eval('[data-mappa]', el => el.textContent);
   const heads = await a.$$eval('details summary b', els => els.map(e => e.textContent));
-  ok(heads.some(h => /^Nagy verseny · 2026-12-01 · 10 kép/.test(h)), `a 13 képből 10 került az albumba (${heads.join(' | ')})`);
+  // a cím alatt külön sorban a dátum és a képek száma (9566381 óta): „Nagy verseny” + „2026-12-01 · 10 kép”
+  ok(heads.some(h => /^Nagy verseny\s*(· )?2026-12-01 · 10 kép/.test(h)), `a 13 képből 10 került az albumba (${heads.join(' | ')})`);
   ok(/csak 10 kép fért el, 3 kimaradt/.test(run) && /legfeljebb 10 kép/.test(run), `a feltöltő üzenetet kap (${run.slice(0, 220)})`);
   // csak 10 kép (+ a kisebb változatok) ment fel a tárhelyre: a 3 kimaradt fel sem töltődött
   const added = (await mainCount()) - uploadsBefore;

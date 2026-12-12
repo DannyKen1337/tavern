@@ -116,11 +116,20 @@ try {
   await p.goto(`${BASE}/admin`, { waitUntil: 'networkidle2' });
   await p.waitForFunction(() => document.body.innerText.includes('Tömeges kupa'), { timeout: 60000 }).catch(() => {});
   await p.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Jelentkezők')?.click());
-  await p.waitForSelector('.ant-modal [data-tomeges-gomb]', { timeout: 20000 }).catch(() => {});
-  await p.click('.ant-modal [data-tomeges-gomb]');
-  await p.waitForSelector('[data-tomeges-ablak] [data-sablonok]', { timeout: 15000 }).catch(() => {});
-  await p.evaluate(() => [...document.querySelectorAll('[data-sablonok] button')].find(x => x.textContent.includes('Felszabadult'))?.click());
-  await wait(300);
+  await p.waitForSelector('.ant-modal [data-tomeges-gomb]', { timeout: 60000 }).catch(() => {});
+  // a kattintás a betöltés vége előtt elveszhet: addig nyomja, amíg az ablak megnyílik
+  await p.waitForFunction(() => {
+    if (document.querySelector('[data-tomeges-ablak]')) return true;
+    document.querySelector('.ant-modal [data-tomeges-gomb]')?.click();
+    return false;
+  }, { timeout: 60000, polling: 1500 }).catch(() => {});
+  // terhelés alatt (párhuzamos futás) az ablak és a csoportok lassabban jönnek: a sablon gombját addig nyomja, amíg átáll
+  await p.waitForSelector('[data-tomeges-ablak] [data-csatorna="push"] input', { timeout: 60000 }).catch(() => {});
+  await p.waitForFunction(() => {
+    const btn = [...document.querySelectorAll('[data-tomeges-ablak] [data-sablonok] button')].find(x => x.textContent.includes('Felszabadult'));
+    if (btn && btn.getAttribute('aria-pressed') !== 'true') btn.click();
+    return btn?.getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-tomeges-ablak] [data-csoport="registered"] input')?.checked;
+  }, { timeout: 30000, polling: 500 }).catch(() => {});
   ok(await p.evaluate(() => { const c = (g) => !!document.querySelector(`[data-tomeges-ablak] [data-csoport="${g}"] input`)?.checked; return !c('registered') && c('queue') && c('saved'); }), 'a „Felszabadult egy hely” a várólistát és a mentőket jelöli');
   await p.click('[data-csatorna="push"] input');
   await wait(200);
