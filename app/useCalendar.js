@@ -52,6 +52,8 @@ export const useCalendar = ({ eager = false } = {}) => {
   const [tableBookings, setTableBookings] = useState([]);
   // Szervezői üzenetek: { personalData (2. szint), send, replies, unread } (app/api/admin-data, lib/messages.js)
   const [messaging, setMessaging] = useState({ personalData: false, send: false, replies: false, unread: 0 });
+  // tömeges üzenet egy esemény résztvevőinek (components/EventBulkMessage.jsx): { event, template? } | null
+  const [bulkTarget, setBulkTarget] = useState(null);
   const [inbox, setInbox] = useState(null); // az új levelek száma (a „Beérkezett levelek” joggal): az admin felhívásához
   const [fetchedPublicTableBookings, setPublicTableBookings] = useState([]);
   // zárva napok (lib/storeClosures.js): a nyilvános adatból, a naptár fejléce és a figyelmeztetések használják
@@ -314,14 +316,14 @@ export const useCalendar = ({ eager = false } = {}) => {
   const { saveOccupancy, saveBooking, decideTableBooking, deleteBooking } = useBookingActions({ setOccupancy, setBookings, fetchData, postAction });
   const { toggleMaintenance, handleBanEmail, handleUnbanEmail, handleExportDB, handleCleanupOldEvents } = useSystemActions({ setIsMaintenance, blacklistForm, messageApi, fetchData, postAction });
   const { toggleUserRole, initiatePasswordChange, submitPasswordChange, submitOwnPasswordChange, handleDeleteUser, closeCreateUserModal, submitCreateUser, setAdminCategories, markChangelogSeen } = useUserActions({ setLastSeenChangelog, setIsPasswordModalOpen, selectedUserForPassword, setSelectedUserForPassword, setIsOwnPasswordModalOpen, setIsCreateUserModalOpen, setCreatedCredentials, setIsCreatingUser, passwordForm, ownPasswordForm, createUserForm, messageApi, fetchData, postAction });
-  const { handleImageUpload, serverNow, saveEvent, openEditEvent, defaultStoreFor, openCopyEvent, handleDeleteTournament, handleDeleteSeries } = useEventActions({ tournaments, userRole, allowedCategories, allowedStores, features, serverOffsetRef, staffList, setIsEventModalOpen, setIsExternalForm, editingEventId, setEditingEventId, setEditingSeries, setIsCopyingEvent, setIsUploading, eventForm, messageApi, modalApi, fetchData, postAction, eligibleHosts, formatEventDate });
+  const { handleImageUpload, serverNow, saveEvent, openEditEvent, defaultStoreFor, openCopyEvent, handleDeleteTournament, handleDeleteSeries } = useEventActions({ tournaments, userRole, allowedCategories, allowedStores, features, serverOffsetRef, staffList, setIsEventModalOpen, setIsExternalForm, editingEventId, setEditingEventId, setEditingSeries, setIsCopyingEvent, setIsUploading, eventForm, messageApi, modalApi, fetchData, postAction, eligibleHosts, formatEventDate, setBulkTarget, canBulk: !!messaging.canMessage });
   const { initiateJoin, initiateUnsubscribe, submitUnsubscribe, adminAddRegistration, setAttendance, setDecklist, syncRgn, handleRemoveRegistration, handleToggleGate } = useRegistrationActions({ setTournaments, userEmail, setRgnSyncing, setIsEventDetailsModalOpen, selectedEventToJoin, setSelectedEventToJoin, setIsUnsubscribeModalOpen, registrations, setRegistrations, togglingGateId, setTogglingGateId, isUnsubscribing, setIsUnsubscribing, unsubscribeForm, messageApi, pendingMarks, fetchData, postAction });
 
   return {
     tournaments, setTournaments, loading, userRole, userName, userDisplayName, userEmail, userId, usersList, staffList, openEditEvent, openCopyEvent,
     allowedCategories, allowedStores, canManageStore, defaultStoreFor, serverNow, rgnData, selectedRgnEventId, setSelectedRgnEventId, rgnSyncing, syncRgn, features, hasFeature, canPrerelease, canManage, canManageGame, eligibleHosts, hostNames, setAdminCategories, lastSeenChangelog, markChangelogSeen, sessionChecked,
     selectedStore, handleSelectStore, 
-    isMaintenance, toggleMaintenance, occupancy, bookings, publicOccupancy, saveOccupancy, saveBooking, deleteBooking, tableBookings, decideTableBooking, publicTableBookings, publicClosures, messaging, setMessaging, inbox, logs, blacklist, isBlacklistModalOpen, setIsBlacklistModalOpen, handleBanEmail, handleUnbanEmail, blacklistForm, handleExportDB, handleCleanupOldEvents,
+    isMaintenance, toggleMaintenance, occupancy, bookings, publicOccupancy, saveOccupancy, saveBooking, deleteBooking, tableBookings, decideTableBooking, publicTableBookings, publicClosures, messaging, setMessaging, bulkTarget, setBulkTarget, inbox, logs, blacklist, isBlacklistModalOpen, setIsBlacklistModalOpen, handleBanEmail, handleUnbanEmail, blacklistForm, handleExportDB, handleCleanupOldEvents,
     isAuthModalOpen, setIsAuthModalOpen, isRegistering, setIsRegistering, authForm, handleAuthSubmit, handleLogout, toggleUserRole,
     isPasswordModalOpen, setIsPasswordModalOpen, selectedUserForPassword, passwordForm, initiatePasswordChange, submitPasswordChange,
     isOwnPasswordModalOpen, setIsOwnPasswordModalOpen, ownPasswordForm, submitOwnPasswordChange, handleDeleteUser,

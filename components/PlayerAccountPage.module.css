@@ -72,6 +72,7 @@
 .ok { background: var(--ok-bg); color: var(--ok); }
 .wait { background: var(--wait-bg); color: var(--wait); }
 .done { background: var(--raised); color: var(--muted); }
+.keep { background: rgba(229, 177, 93, 0.14); color: var(--accent); }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .primary, .secondary, .ghostDanger, .dangerBtn, .cancel { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background 140ms ease, color 140ms ease, opacity 140ms ease, transform 140ms ease; }
@@ -84,6 +85,10 @@
 .secondary[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 .cancel { padding: 0 12px; background: transparent; color: var(--bad); }
 .cancel:hover { background: #2c1a1a; }
+/* „Kiveszem” (a mentettek közül): nem végleges, ezért nem piros */
+.unsave { color: var(--muted); }
+.unsave:hover { background: var(--raised); color: var(--text); }
+.unsave:disabled { opacity: 0.6; cursor: progress; }
 .ghostDanger { background: transparent; color: var(--bad); box-shadow: inset 0 0 0 1px #5a2d2d; }
 .ghostDanger:hover { background: #2c1a1a; }
 .ghostDanger:disabled { opacity: 0.5; cursor: default; }
@@ -121,7 +126,7 @@
 .cal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .calHead { padding-bottom: 2px; color: var(--meta); font-size: 12px; text-align: center; }
 .calDay > a, .calCell { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; text-decoration: none; }
-.calPast > .calCell { color: #5f5a54; }
+.calPast > .calCell { color: #8a847d; }
 .calToday > a, .calToday > .calCell { box-shadow: inset 0 0 0 1px var(--muted); color: var(--text); font-weight: 700; }
 .calHas > a, .calHas > .calCell { background: var(--raised); color: var(--text); font-weight: 800; }
 .calHas > a:hover { background: #2e2b29; }
@@ -129,9 +134,19 @@
 .mark, .markOpen { --game: var(--accent); display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
 .mark { background: var(--game); }
 .markOpen { box-shadow: inset 0 0 0 1.5px var(--game); }
+/* mentett esemény: kis rombusz (a jelentkezés karikájától eltér) */
+.markSaved { --game: var(--accent); display: inline-block; width: 6px; height: 6px; margin: 0.5px; background: var(--game); transform: rotate(45deg); }
 .calKey { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; color: var(--meta); font-size: 13px; }
 .calKey span { display: inline-flex; align-items: center; gap: 6px; }
-.calKey .mark, .calKey .markOpen { --game: var(--muted); }
+.calKey .mark, .calKey .markOpen, .calKey .markSaved { --game: var(--muted); }
+
+/* az Eseményeim rendezése: két gomb egy sávban */
+.sort { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ground); }
+.sort button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.sort button:hover { color: var(--text); }
+.sort button[aria-pressed='true'] { background: var(--raised); color: var(--text); }
+.sort button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rowError { flex-basis: 100%; color: var(--bad); font-size: 13px; text-align: right; }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; box-shadow: inset 0 1px 0 var(--rule); flex-wrap: wrap; }

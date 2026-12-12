@@ -703,6 +703,15 @@ function EventDialog({ app, evt, onClose }) {
   const manage = app.canManage(e);
   const closed = !e.is_open;
   const run = (fn) => () => { onClose(); fn(); };
+  // törlés előtt: ha van kinek szólni, felajánljuk a tömeges üzenetet „Elmarad” sablonnal (a törlés után a jelentkezők már nincsenek meg)
+  const people = (e.current_players || 0) + (e.queue_count || 0) + (e.saved_count || 0);
+  const offerBulk = manage && app.messaging?.canMessage && people > 0 && String(e.date) > app.serverNow();
+  const deleteNote = (hasRegs || offerBulk) ? (
+    <span style={{ display: 'block', maxWidth: 280 }}>
+      {hasRegs ? 'A jelentkezések is törlődnek. ' : ''}
+      {offerBulk && <>Előtte szólj a résztvevőknek: <button type="button" className={s.inlineLink} onClick={run(() => app.setBulkTarget({ event: e, template: 'elmarad' }))} data-torles-uzenet>Üzenetet írok</button></>}
+    </span>
+  ) : undefined;
   const d = new Date(`${eventDay(e)}T12:00:00`);
   const type = e.eventType && e.eventType !== 'tournament' ? getEventTypeConfig(e.eventType) : null;
   const store = STORE_INFO[e.store || 'debrecen'];
@@ -797,13 +806,14 @@ function EventDialog({ app, evt, onClose }) {
           {manage && action('edit', <EditOutlined />, 'Szerkesztés', { onClick: run(() => app.openEditEvent(e)) })}
           {manage && hasRegs && action('gate', closed ? <UnlockOutlined /> : <LockOutlined />, app.togglingGateId === id ? 'Folyamatban…' : closed ? 'Megnyitás' : 'Lezárás', { onClick: () => app.handleToggleGate(id, closed) })}
           {manage && action('copy', <CopyOutlined />, 'Másolás új időpontra', { onClick: run(() => app.openCopyEvent(e)) })}
+          {manage && app.messaging?.canMessage && action('bulk', <NotificationOutlined />, 'Üzenet mindenkinek', { onClick: run(() => app.setBulkTarget({ event: e })) })}
           {action('share', <ShareAltOutlined />, 'Megosztás', { onClick: share })}
           {hasRegs && action('page', <FormOutlined />, 'Jelentkezési oldal', { href: registrationPageUrl(e), external: true })}
           {e.external_url && action('ext', <LinkOutlined />, isRgn ? 'Riftbound oldal' : 'Külső oldal', { href: e.external_url, external: true })}
         </div>
 
         {manage && (
-          <Popconfirm title="Biztosan törlöd ezt az eseményt?" description={hasRegs ? 'A jelentkezések is törlődnek.' : undefined} onConfirm={run(() => app.handleDeleteTournament(id))} okText="Törlés" cancelText="Mégse" okButtonProps={{ danger: true }}>
+          <Popconfirm title="Biztosan törlöd ezt az eseményt?" description={deleteNote} onConfirm={run(() => app.handleDeleteTournament(id))} okText="Törlés" cancelText="Mégse" okButtonProps={{ danger: true }}>
             <button type="button" className={s.deleteBtn}><DeleteOutlined /> Esemény törlése</button>
           </Popconfirm>
         )}

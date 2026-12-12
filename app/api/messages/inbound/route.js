@@ -3,7 +3,8 @@ import { logSystemError } from '@/lib/systemLog';
 import { getTavernDb } from '@/lib/mongodb';
 import { appUrl } from '@/lib/mailer';
 import { verifySvix, replyTokenFrom, stripQuoted, htmlToText } from '@/lib/messageUtils';
-import { THREADS, appendIncoming, notifyWriter } from '@/lib/messages';
+import { appendIncoming, notifyWriter } from '@/lib/messages';
+import { threadForToken, recipientEmail } from '@/lib/eventBulk';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,8 @@ export async function POST(request) {
     if (!token) return NextResponse.json({ ignored: 'nincs szál' });
 
     const db = await getTavernDb();
-    const thread = await db.collection(THREADS).findOne({ token });
+    // a tömeges üzenetre (lib/eventBulk.js) adott válasznál a szál most nyílik
+    const thread = await threadForToken(db, token, { resolveEmail: recipientEmail });
     if (!thread) return NextResponse.json({ ignored: 'ismeretlen szál' });
 
     const res = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(data.email_id)}`, {

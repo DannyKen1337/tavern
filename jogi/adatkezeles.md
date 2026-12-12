@@ -184,10 +184,11 @@ Időtartam: a napi mentések 30 napig, a takarítás előtti mentések 1 évig m
 
 A látogatók jelszó nélkül, Google- vagy Discord-fiókjukkal nyithatnak fiókot. Fiók nélkül minden szolgáltatás ugyanúgy igénybe vehető.
 Kezelt adatok: a belépéskor a Google-től a fiókazonosító, a név és a megerősített e-mail cím, a Discordtól a fiókazonosító, a felhasználónév, a megjelenített név és a megerősített e-mail cím (ha van); jelszót és profilképet nem kapunk és nem tárolunk. A fiókban megadott becenév és teljes név, az érdeklődés (boltok, játékok, témák), az értesítések módja, a fiókhoz kötött eszközök értesítési címe, a fiók létrehozásának és utolsó használatának ideje. A fiókhoz kapcsolódnak a belépve leadott jelentkezések és előrendelések (4.1., 4.4. pont).
+Elmentett események: ha Ön egy eseményt elment a fiókjába, tároljuk, melyik eseményt és mikor mentette. Az esemény szervezői látják, hogy elmentette (a becenevével vagy nevével; az e-mail címét csak a személyes adatok kezelésére jogosult szervezők), és az eseményről e-mailben vagy telefonos értesítésben üzenhetnek Önnek (például ha elmarad vagy változik az időpontja). Ha válaszol az üzenetre, a válasza a szervezőhöz kerül.
 Az e-mail cím csak a fiók azonosítására és a kért értesítésekre szolgál; a rendszer két fiókot nem köt össze automatikusan az e-mail cím alapján, ezt csak Ön teheti meg a Fiókom oldalon.
-Cél: a belépés, a jelentkezési és az előrendelési űrlap kitöltése, a saját jelentkezések és előrendelések egy helyen, valamint a kért értesítések.
+Cél: a belépés, a jelentkezési és az előrendelési űrlap kitöltése, a saját jelentkezések, elmentett események és előrendelések egy helyen, a kért értesítések, valamint az elmentett eseményekről az előző esti emlékeztető és a szervezők üzenetei.
 Jogalap: a fiók működtetésére GDPR 6. cikk (1) bekezdés b) pont (az Ön kérése); az e-mailes és a telefonos értesítésekre GDPR 6. cikk (1) bekezdés a) pont, az Ön hozzájárulása. Az e-mailes hozzájárulás soha nincs előre bejelölve, és bármikor visszavonható a Fiókom oldalon vagy minden levél alján a leiratkozó linkkel.
-Időtartam: a fiók törléséig, amelyet Ön a Fiókom oldalon bármikor megtehet; a 12 hónapja nem használt fiók automatikusan törlődik. Törléskor a fiókhoz kötött eszközök is törlődnek, a jelentkezések és az előrendelések a saját megőrzési idejükig maradnak (4.1., 4.4. pont).
+Időtartam: a fiók törléséig, amelyet Ön a Fiókom oldalon bármikor megtehet; a 12 hónapja nem használt fiók automatikusan törlődik. Az elmentett esemény a mentés visszavonásakor, az esemény törlésekor, vagy a heti takarítással az esemény után 2 hónappal törlődik. Törléskor a fiókhoz kötött eszközök és az elmentett események is törlődnek, a jelentkezések és az előrendelések a saját megőrzési idejükig maradnak (4.1., 4.4. pont).
 
 ## 5. Sütik és a böngészőben tárolt adatok
 
@@ -198,7 +199,7 @@ A weboldal nem használ analitikai, hirdetési vagy követő sütit. Csak a műk
 - Játékosfiók belépési sütije (tavern_jatekos, csak a játékosfiókkal belépetteknél): a bejelentkezés fenntartása, 90 napig vagy a kilépésig.
 - A Google- vagy Discord-belépés ideiglenes sütije (tavern_oauth): a belépés biztonságos lebonyolítása, 10 percig.
 - „Friss adat” süti: jelentkezés vagy foglalás után 1 percig, hogy a naptár a friss adatot mutassa.
-- A böngészőben tárolt beállítások (localStorage, sessionStorage): a választott naptárnézet és bolt, a betöltőképernyő megjelenése, a telepítési és az értesítési ajánlat bezárása (30, illetve 60 napig). Ezek az Ön gépén maradnak, a weboldal nem küldi el őket.
+- A böngészőben tárolt beállítások (localStorage, sessionStorage): a választott naptárnézet és bolt, a Fiókom oldalon az eseményeim rendezése, a betöltőképernyő megjelenése, a telepítési és az értesítési ajánlat bezárása (30, illetve 60 napig). Ezek az Ön gépén maradnak, a weboldal nem küldi el őket.
 - A már megnyitott nyilvános oldalak, képek és a naptár adatainak másolata, hogy az oldal gyorsabban és internet nélkül is megnyíljon. Ez is az Ön gépén marad, legfeljebb 1 évig, és a böngésző beállításaiban bármikor törölhető.
 
 Mivel csak a működéshez feltétlenül szükséges sütik vannak, ezekhez nem kérünk külön hozzájárulást.

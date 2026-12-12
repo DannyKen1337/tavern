@@ -46,6 +46,7 @@ Rövid összefoglaló a munkához. **A részletek témánként a `docs/jegyzet/`
 
 ## Nyitott teendők
 - **Élesben (2026-12-11, a felhasználó szavára: „mehetnek a fiókok és a pwa élesbe”):** a teljes tesztág (fast-forward): játékosfiók, nyilvános app (PWA), látogatói értesítések, verseny-emlékeztető, Pokémon prerelease, előrendelés-lemondás és előrendelők ablaka. A teljes `npm test` a felhasználó kérésére kimaradt (a korábbi futások rendben voltak). Az adatkezelési tájékoztató új 4.16. pontja (játékosfiók) a kiadással ment ki; a tulajdonosok utólag nézzék át (4.13., 4.16., 5., 6. pont).
+- **Mentett események és „Üzenet mindenkinek” (2026-12-12, a felhasználó kérése):** a tesztágon, élesítés a felhasználó szavára (`jatekosfiok.md`, `levelezes-ertesitesek.md`). Élesítés előtt a tulajdonosok nézzék át az adatkezelési tájékoztató 4.16. pontjának új bekezdését (elmentett események).
 - **A Google- és Discord-belépés élesben (2026-12-11 este):** a négy kód titkosként a Vercelben (Production), utána új deploy; a Google belépő oldala elfogadja a klienst. Ha a Google-nél új secret készült, a régi is él (tesztkörnyezet). Egy valódi belépés mindkettővel: a felhasználó próbálja ki.
 - Az alkalmazás Facebook-posztja kimehet, előtte friss adatokkal újra: `node scripts/app-poszt/keszit.mjs` (`nyilvanos-naptar.md`). A QR-kód nem kell rá (a felhasználó döntése). A hatképes poszt (app + játékosfiók): `node scripts/jatekos-app-poszt/keszit.mjs`, a fiók kódjainak beírása után.
 - Javasolt még: kisebb játéklogók a Fiókom oldalon.

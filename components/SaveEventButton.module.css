@@ -1,0 +1,21 @@
+/* „Mentés” gomb (components/SaveEventButton.jsx): az eseményoldal és a naptár esemény-ablaka sötét alapján is működik.
+   A színek a Tavern arany és a halvány szövegszín; a gomb érintésre legalább 44 px magas. */
+.wrap { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.btn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 14px; border: 1.5px solid rgba(229, 177, 93, 0.55); border-radius: 12px; background: transparent; color: #e5b15d; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; touch-action: manipulation; }
+.btn:hover { background: rgba(229, 177, 93, 0.1); border-color: #e5b15d; }
+.btn:focus-visible { outline: 2px solid #e5b15d; outline-offset: 2px; }
+.btn[aria-pressed="true"] { background: rgba(229, 177, 93, 0.16); border-color: #e5b15d; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.btn svg.filled { fill: currentColor; }
+.note { flex: 1 1 220px; margin: 0; color: #b8aca7; font-size: 14px; line-height: 1.4; }
+.note a { color: #e5b15d; font-weight: 700; }
+.live { margin: 0; color: #9fd7a8; font-size: 14px; font-weight: 700; }
+.live:empty { display: none; }
+.error { margin: 0; color: #ff9e98; font-size: 14px; font-weight: 700; }
+.login { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgba(229, 177, 93, 0.22); }
+.loginText { margin: 0; color: #e8e2d6; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

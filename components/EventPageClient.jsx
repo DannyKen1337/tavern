@@ -12,6 +12,7 @@ import { getGameColor } from '@/lib/gameConfig';
 import s from './EventPage.module.css';
 import EventImage from '@/components/EventImage';
 import BackToAccount from '@/components/BackToAccount';
+import SaveEventButton from '@/components/SaveEventButton';
 
 // Megosztható eseményoldal (/esemeny/[id]). A szerver által betöltött adatokkal azonnal megjelenik,
 // majd a naptár adataiból frissül (pl. jelentkezés után a létszám). A nyilvános naptár kinézete (sötét alap, arany,
@@ -104,6 +105,9 @@ export default function EventPageClient({ eventId, initialEvent, maintenance = f
             <li><Icon d={PIN} />{store?.name || 'Tavern'}</li>
             {evt.price > 0 && <li data-ar><b>{formatFt(evt.price)}</b></li>}
           </ul>
+
+          {/* mentés a játékosfiókba (lib/savedEvents.js); a belépés után ide tér vissza és elmenti */}
+          <SaveEventButton evt={evt} autoSave />
 
           {counted && (
             <section className={s.box} aria-label="Létszám">

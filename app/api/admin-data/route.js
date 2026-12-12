@@ -16,6 +16,7 @@ import { appUrl, mailAccount, mailAccounts } from '@/lib/mailer';
 import { unreadInboxFilter } from '@/lib/inboxUnread';
 import { ObjectId } from 'mongodb';
 import { CLOSURES } from '@/lib/storeClosures';
+import { savedCounts } from '@/lib/savedEvents';
 const oid = (id) => (ObjectId.isValid(String(id)) && String(id).length === 24 ? new ObjectId(String(id)) : null);
 
 export const dynamic = 'force-dynamic';
@@ -92,6 +93,10 @@ export async function GET(request) {
     // Riftbound jelentkezők (Riot-azonosítók) és előzmények: csak a kezelhető eseményekhez
     const rgnIds = tournaments.filter(t => rgnEventId(t.external_url) && manageableIds.has(String(t._id || t.id))).map(t => String(t._id || t.id));
     const rgn = await getRgnRegistrations(db, rgnIds).catch(() => ({ registrations: [], history: [] }));
+
+    // hányan mentették (lib/savedEvents.js): a kezelhető eseményeknél, a tömeges üzenet felajánlásához
+    const saved = await savedCounts(db, [...manageableIds]).catch(() => new Map());
+    for (const t of tournaments) { const n = saved.get(String(t._id)); if (n) t.saved_count = n; }
 
     return NextResponse.json({
         tournaments: attachPublicAttendees(tournaments, registrations),

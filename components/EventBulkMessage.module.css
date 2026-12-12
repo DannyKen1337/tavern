@@ -1,0 +1,63 @@
+/* „Üzenet mindenkinek” ablak (components/EventBulkMessage.jsx): az admin sötét felületén. Gépen balra az űrlap, jobbra az
+   élő előnézet; telefonon egymás alatt. A jelölőnégyzetek és gombok érintésre legalább 44 px magasak. */
+.wrap { display: flex; flex-direction: column; gap: 14px; color: #e0d6c8; }
+.lead { margin: 0; color: #baaaac; line-height: 1.5; }
+.alert { margin: 0; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.field { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.field legend { padding: 0; margin-bottom: 6px; color: #e5b15d; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.checks :global(.ant-checkbox-wrapper) { min-height: 44px; align-items: center; color: #e0d6c8; }
+.templates { display: flex; flex-wrap: wrap; gap: 6px; }
+.templates button { min-height: 44px; padding: 0 14px; border: 1px solid #3a2c2f; border-radius: 999px; background: transparent; color: #e0d6c8; font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation; transition: background-color 140ms ease, border-color 140ms ease; }
+.templates button:hover { border-color: #e5b15d; }
+.templates button[aria-pressed='true'] { background: #e5b15d; border-color: #e5b15d; color: #1a1112; font-weight: 700; }
+.templates button:focus-visible { outline: 2px solid #e5b15d; outline-offset: 2px; }
+.withIcon { display: inline-flex; align-items: center; gap: 6px; }
+.label { display: flex; flex-direction: column; gap: 4px; }
+.label > span:first-child { color: #e0d6c8; font-size: 14px; }
+.counted { margin-bottom: 18px; }
+.hint { margin: 0; color: #9a8a8c; font-size: 13px; line-height: 1.45; }
+.dim { color: #9a8a8c; }
+.error { margin: 0; color: #ff7875; font-weight: 700; }
+
+.preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: #120d0e; box-shadow: inset 0 0 0 1px #2c2124; min-width: 0; }
+.previewHead { margin: 0; color: #9a8a8c; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.mail { padding: 16px; border-radius: 10px; background: #fbf8f3; color: #2a2022; font-size: 14px; line-height: 1.5; }
+.mail p { margin: 0; }
+.mailFrom { color: #6b5d5f; font-size: 13px; overflow-wrap: anywhere; }
+.mailSubject { margin: 4px 0 12px !important; font-size: 16px; font-weight: 800; color: #1c1415; overflow-wrap: anywhere; }
+.mailText { white-space: pre-line; overflow-wrap: anywhere; }
+.mailText + .mailText { margin-top: 14px !important; }
+.mailFoot { margin-top: 16px !important; color: #8a7c7e; font-size: 12px; }
+.push { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: #2b2627; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.pushIcon { flex: none; border-radius: 9px; }
+.pushMain { min-width: 0; }
+.pushMain p { margin: 0; }
+.pushApp { color: #a59a9b; font-size: 12px; }
+.pushTitle { color: #fff; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.pushBody { color: #ddd3d4; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 14px; border-top: 1px solid #2c2124; }
+.count { margin: 0; flex: 1 1 260px; }
+.count b { color: #e5b15d; }
+.actions { display: inline-flex; gap: 8px; }
+.actions :global(.ant-btn) { min-height: 44px; }
+
+.history { border-radius: 10px; background: #1a1314; padding: 0 14px; }
+.history summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #e0d6c8; font-weight: 700; }
+.history ul { list-style: none; margin: 0; padding: 0 0 10px; }
+.history li { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid #2c2124; }
+.histWhen { flex: none; width: 110px; color: #9a8a8c; font-size: 13px; font-variant-numeric: tabular-nums; }
+.histMain { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.histMain .dim { font-size: 13px; }
+
+/* a Jelentkezők ablakban: kik mentették az eseményt */
+.savers { margin: 0 0 14px; border-radius: 10px; background: #1a1314; padding: 0 14px; color: #e0d6c8; }
+.savers summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.savers ul { list-style: none; margin: 8px 0 0; padding: 0 0 10px; }
+.savers li { padding: 8px 0; border-top: 1px solid #2c2124; overflow-wrap: anywhere; }
+.savers b { color: #e5b15d; }
+.savers .hint { margin-bottom: 4px; }

@@ -322,3 +322,6 @@ button.tool:hover, a.tool:hover { background: #1d1617; }
   .sideUserText b { color: var(--ink); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sideUserText span { font-size: 12px; }
 }
+
+/* a törlés megerősítésében: „Üzenetet írok” (tömeges üzenet az esemény résztvevőinek) */
+.inlineLink { display: inline; padding: 0; border: 0; background: none; color: #e5b15d; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

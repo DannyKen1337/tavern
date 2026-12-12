@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { LoginButtons, GoogleIcon, DiscordIcon, loginHref, useOAuthStart } from '@/components/PlayerLogin';
 import PlayerPrefs from '@/components/PlayerPrefs';
 import { getGameConfig } from '@/lib/gameConfig';
 import { topicLabel } from '@/lib/playerPrefs';
 import { markFromAccount } from '@/lib/fromAccount';
+import { setEventSaved } from '@/components/SaveEventButton';
 import s from './PlayerAccountPage.module.css';
 
 // A játékos fiókja (/fiok, app/(naptar)/fiok/page.jsx). Belépés nélkül a belépés gombjai. Belépve (2026-12-08, a felhasználó
@@ -111,8 +112,18 @@ function SignedOut({ providers, error, back, notice }) {
   );
 }
 
+// a mentett (nem jelentkezett) esemény: miért nincs jelentkezés (lib/playerData.js mode)
+const SAVED_MODE = {
+  open: 'Nincs jelentkezés, gyere el nyugodtan',
+  external: 'A jelentkezés a szervező oldalán van',
+  prerelease: 'A jelentkezés linkjét a helyi közösségben osztjuk meg',
+  closed: 'A jelentkezés lezárult',
+  register: 'Még nem jelentkeztél',
+};
+
 function RegStatus({ r }) {
   if (!r.upcoming) return <span className={`${s.chip} ${s.done}`}>Lezajlott</span>;
+  if (r.savedOnly) return <span className={`${s.chip} ${s.keep}`} data-mentve>Mentve</span>;
   if (r.pending) return <span className={`${s.chip} ${s.wait}`}>Megerősítésre vár</span>;
   if (r.queue) return <span className={`${s.chip} ${s.wait}`}>Várólista{r.queuePosition ? `: ${r.queuePosition}.` : ''}</span>;
   return <span className={`${s.chip} ${s.ok}`}>Hely biztosítva</span>;
@@ -125,7 +136,7 @@ function untilText(r, today) {
   return n <= 0 ? 'ma' : n === 1 ? 'holnap' : `${n} nap múlva`;
 }
 
-function NextEvent({ r, today }) {
+function NextEvent({ r, today, onRemoved }) {
   if (!r) {
     return (
       <section className={`${s.ticket} ${s.ticketEmpty}`} aria-labelledby="fiok-kov" data-fiok-kovetkezo="">
@@ -150,6 +161,7 @@ function NextEvent({ r, today }) {
           <h2 id="fiok-kov" className={s.ticketTitle}><a href={eventHref(r)}>{r.name}</a></h2>
           <p className={s.ticketMeta}>{d ? `${d.weekday}, ${d.time}` : formatDate(r.date)}{r.store ? ` · ${r.store}` : ''}</p>
           {r.username && <p className={s.meta}>{r.username} néven jelentkeztél</p>}
+          {r.savedOnly && <p className={s.meta}>{SAVED_MODE[r.mode] || ''}</p>}
         </div>
         <img className={s.ticketLogo} src={g.logo} alt={r.category || 'Esemény'} width="112" height="112" loading="eager" />
       </div>
@@ -157,8 +169,10 @@ function NextEvent({ r, today }) {
         <RegStatus r={r} />
         <span className={s.grow} />
         <span className={s.actions}>
+          {r.canRegister && <a className={s.primary} href={eventHref(r)} data-jelentkezem>Jelentkezem</a>}
           <a className={s.secondary} href={eventHref(r)}>Részletek</a>
           {r.cancelUrl && <a className={s.cancel} href={r.cancelUrl} data-lemondas>Lemondás</a>}
+          {r.savedOnly && <Unsave r={r} onRemoved={onRemoved} />}
         </span>
       </div>
     </section>
@@ -195,8 +209,8 @@ function FourWeeks({ registrations, today }) {
           const n = Number(k.slice(8));
           const past = k < today;
           const cls = [s.calDay, past && s.calPast, k === today && s.calToday, regs.length && s.calHas].filter(Boolean).join(' ');
-          const label = `${monthName(k)} ${n}.${k === today ? ' (ma)' : ''}${regs.length ? `: ${regs.map(r => `${r.name}${r.queue ? ' (várólista)' : ''}`).join(', ')}` : ''}`;
-          const marks = regs.slice(0, 3).map(r => <i key={r.eventId} className={r.queue || r.pending ? s.markOpen : s.mark} style={{ '--game': gameOf(r.category).color }} />);
+          const label = `${monthName(k)} ${n}.${k === today ? ' (ma)' : ''}${regs.length ? `: ${regs.map(r => `${r.name}${r.savedOnly ? ' (mentve)' : r.queue ? ' (várólista)' : ''}`).join(', ')}` : ''}`;
+          const marks = regs.slice(0, 3).map(r => <i key={r.eventId} className={r.savedOnly ? s.markSaved : r.queue || r.pending ? s.markOpen : s.mark} style={{ '--game': gameOf(r.category).color }} />);
           return (
             <li key={k} className={cls}>
               {regs.length && !past
@@ -209,14 +223,34 @@ function FourWeeks({ registrations, today }) {
       <p className={s.calKey}>
         <span><i className={s.mark} /> hely biztosítva</span>
         <span><i className={s.markOpen} /> várólista</span>
+        <span><i className={s.markSaved} /> mentve</span>
         <span className={s.grow} />
-        <span>{count ? `${count} jelentkezés` : 'Nincs jelentkezés'}</span>
+        <span>{count ? `${count} esemény` : 'Nincs eseményed'}</span>
       </p>
     </section>
   );
 }
 
-function RegRow({ r }) {
+// Kivétel a mentettek közül (a lista azonnal frissül; hiba esetén üzenet)
+function Unsave({ r, onRemoved }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const click = async () => {
+    if (busy) return;
+    setBusy(true); setError('');
+    const res = await setEventSaved(r.eventId, false);
+    setBusy(false);
+    if (res.ok) onRemoved?.(r.eventId); else setError(res.error);
+  };
+  return (
+    <>
+      <button type="button" className={`${s.cancel} ${s.unsave}`} onClick={click} disabled={busy} aria-label={`${r.name}: kiveszem a mentettek közül`} data-kiveszem>{busy ? 'Kiveszem…' : 'Kiveszem'}</button>
+      {error && <span className={s.rowError} role="alert">{error}</span>}
+    </>
+  );
+}
+
+function RegRow({ r, onRemoved }) {
   const g = gameOf(r.category);
   const d = dateParts(r.date);
   return (
@@ -225,28 +259,57 @@ function RegRow({ r }) {
       <div className={s.rowMain}>
         <a className={s.rowTitle} href={eventHref(r)}>{r.name}</a>
         <span className={s.rowSub}>{d ? `${d.month} ${d.day}., ${d.weekday}, ${d.time}` : formatDate(r.date)}{r.store ? ` · ${r.store}` : ''}</span>
+        {r.savedOnly && r.upcoming && <span className={s.rowSub}>{SAVED_MODE[r.mode] || ''}</span>}
       </div>
       <div className={s.rowSide}>
         <RegStatus r={r} />
+        {r.canRegister && <a className={s.secondary} href={eventHref(r)} data-jelentkezem>Jelentkezem</a>}
         {r.cancelUrl && <a className={s.cancel} href={r.cancelUrl} data-lemondas>Lemondás</a>}
+        {r.savedOnly && <Unsave r={r} onRemoved={onRemoved} />}
       </div>
     </li>
   );
 }
 
-function Registrations({ upcoming, past, others }) {
+// Az eseményeim rendezése (a böngésző megjegyzi): időrendben (a legközelebbi elöl) vagy a legutóbb hozzáadott elöl
+// (a jelentkezés, illetve a mentés ideje szerint)
+const SORT_KEY = 'tavern-fiok-rendezes';
+const SORTS = [['ido', 'Időrendben'], ['uj', 'Legutóbb hozzáadott']];
+const byAdded = (a, b) => (Date.parse(b.addedAt || 0) || 0) - (Date.parse(a.addedAt || 0) || 0);
+
+// a választás a böngészőben (localStorage); ha az nem érhető el (privát mód), csak erre a látogatásra
+let memSort = 'ido';
+const sortListeners = new Set();
+const readSort = () => { try { const v = window.localStorage.getItem(SORT_KEY); return v === 'uj' || v === 'ido' ? v : memSort; } catch { return memSort; } };
+const subscribeSort = (f) => { sortListeners.add(f); return () => sortListeners.delete(f); };
+function useSort() {
+  const sort = useSyncExternalStore(subscribeSort, readSort, () => 'ido');
+  const choose = (v) => { memSort = v; try { window.localStorage.setItem(SORT_KEY, v); } catch { /* privát mód */ } sortListeners.forEach(f => f()); };
+  return [sort, choose];
+}
+
+function Registrations({ upcoming, past, others, onRemoved }) {
+  const [sort, setSort] = useSort();
+  const list = sort === 'uj' ? [...upcoming].sort(byAdded) : upcoming;
   return (
     <section className={s.block} aria-labelledby="fiok-jel">
       <div className={s.blockHead}>
-        <h2 id="fiok-jel" className={s.h2}>{others ? 'Többi jelentkezésed' : 'Jelentkezéseid'}</h2>
+        <h2 id="fiok-jel" className={s.h2}>{others ? 'Többi eseményed' : 'Eseményeim'}</h2>
         <a className={s.headLink} href="/naptar">Naptár ›</a>
       </div>
-      {upcoming.length ? <ul className={s.list} data-fiok-jelentkezesek>{upcoming.map(r => <RegRow key={r.eventId} r={r} />)}</ul>
-        : <p className={s.empty}>{others ? 'Más közelgő jelentkezésed nincs.' : 'Nincs közelgő jelentkezésed.'}</p>}
+      {upcoming.length > 1 && (
+        <div className={s.sort} role="group" aria-label="Rendezés" data-fiok-rendezes>
+          {SORTS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)} data-rendezes={id}>{label}</button>
+          ))}
+        </div>
+      )}
+      {list.length ? <ul className={s.list} data-fiok-jelentkezesek>{list.map(r => <RegRow key={r.eventId} r={r} onRemoved={onRemoved} />)}</ul>
+        : <p className={s.empty}>{others ? 'Más közelgő eseményed nincs.' : 'Nincs közelgő eseményed. Jelentkezz, vagy ments el egy eseményt a naptárban.'}</p>}
       {past.length > 0 && (
         <details className={s.more}>
           <summary>Korábbi események ({past.length})</summary>
-          <ul className={s.list}>{past.map(r => <RegRow key={r.eventId} r={r} />)}</ul>
+          <ul className={s.list}>{past.map(r => <RegRow key={r.eventId} r={r} onRemoved={onRemoved} />)}</ul>
         </details>
       )}
     </section>
@@ -303,8 +366,8 @@ function Stats({ data }) {
   const active = data.preorders.filter(o => o.status !== 'atveve');
   const ready = data.preorders.filter(o => o.status === 'megerkezett').length;
   const items = [
-    ['Esemény', up.filter(r => !r.queue && !r.pending).length, ''],
-    ['Várólista', up.filter(r => r.queue).length, ''],
+    ['Esemény', up.filter(r => !r.savedOnly && !r.queue && !r.pending).length, ''],
+    ['Várólista', up.filter(r => !r.savedOnly && r.queue).length, ''],
     ['Előrendelés', active.length, ready ? `${ready} átvehető` : ''],
   ];
   return (
@@ -320,8 +383,12 @@ function Stats({ data }) {
 }
 
 function Overview({ account, data, setAccount, back, today }) {
-  const upcoming = data ? data.registrations.filter(r => r.upcoming) : [];
-  const past = data ? data.registrations.filter(r => !r.upcoming) : [];
+  // a „Kiveszem” után a sor azonnal eltűnik (újratöltés nélkül)
+  const [removed, setRemoved] = useState(() => new Set());
+  const onRemoved = (id) => setRemoved(prev => new Set(prev).add(id));
+  const regs = data ? data.registrations.filter(r => !(r.savedOnly && removed.has(r.eventId))) : [];
+  const upcoming = regs.filter(r => r.upcoming);
+  const past = regs.filter(r => !r.upcoming);
   const shownName = account.nick || account.name || 'Játékos';
   const via = Object.keys(account.providers || {}).map(p => LABEL[p]).join(' és ');
   return (
@@ -343,11 +410,11 @@ function Overview({ account, data, setAccount, back, today }) {
       {data ? (
         <>
           <div className={s.lead2}>
-            <NextEvent r={upcoming[0]} today={today} />
+            <NextEvent r={upcoming[0]} today={today} onRemoved={onRemoved} />
             <FourWeeks registrations={upcoming} today={today} />
           </div>
           <div className={s.split}>
-            <Registrations upcoming={upcoming.slice(1)} past={past} others={upcoming.length > 0} />
+            <Registrations upcoming={upcoming.slice(1)} past={past} others={upcoming.length > 0} onRemoved={onRemoved} />
             <Preorders list={data.preorders} />
           </div>
         </>

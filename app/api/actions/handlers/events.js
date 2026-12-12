@@ -8,6 +8,7 @@ import { runCleanup } from '@/lib/cleanup';
 import { normalizeEventDate, budapestDateTime } from '@/lib/eventDates';
 import { SERIES_ID_RE, SERIES_FIELDS, seriesMembers } from '@/lib/series';
 import { rgnEventId } from '@/lib/rgn';
+import { deleteSavedFor } from '@/lib/savedEvents';
 import { applyOpenAttendance, pickTournamentFields, applyCommunity, applyPrerelease, sanitizeHosts, promoteFromQueue, addLog } from '../common';
 
 export async function handle({ request, actionType, payload, session, db, getQuery, noPermission }) {
@@ -96,6 +97,7 @@ export async function handle({ request, actionType, payload, session, db, getQue
         await db.collection('registrations').deleteMany({ tournamentId: { $in: [mid, m._id] } });
         await db.collection('external_registrations').deleteMany({ tournamentId: mid });
         await db.collection('external_registration_events').deleteMany({ tournamentId: mid });
+        await deleteSavedFor(db, [mid]);
         deleted++;
       }
       await addLog(db, session.username, 'SOROZAT TÖRLÉS', `${anchor.name}: ${deleted} alkalom törölve (${scopeText})${skipped ? `, ${skipped} kimaradt (nincs jogosultság)` : ''}`);
@@ -140,6 +142,7 @@ export async function handle({ request, actionType, payload, session, db, getQue
     if (event) {
       await db.collection('external_registrations').deleteMany({ tournamentId: String(event._id || event.id) });
       await db.collection('external_registration_events').deleteMany({ tournamentId: String(event._id || event.id) });
+      await deleteSavedFor(db, [String(event._id)]);
     }
     if (event) await addLog(db, session.username, 'TÖRLÉS', `Törölte az eseményt: ${event.name}`);
     return NextResponse.json({ success: true });

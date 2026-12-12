@@ -1,7 +1,7 @@
 "use client";
 import { Typography, Button, Tag, Space, Popconfirm, Table, Modal, Form, Input, Select, Checkbox, Radio } from "antd";
 import { useState } from "react";
-import { CheckOutlined, StopOutlined, DeleteOutlined, CloseOutlined, EyeOutlined, MobileOutlined, WarningOutlined, MailOutlined } from "@ant-design/icons";
+import { CheckOutlined, StopOutlined, DeleteOutlined, CloseOutlined, EyeOutlined, MobileOutlined, WarningOutlined, MailOutlined, NotificationOutlined } from "@ant-design/icons";
 import { resolveAttendance } from '@/lib/attendance';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import { EVENT_TYPES, showsDecklist, isPokemonPrerelease } from '@/lib/eventTypes';
@@ -9,6 +9,7 @@ import { prereleasePath } from '@/lib/prerelease';
 import { findHostConflicts } from '@/lib/hostConflicts';
 import RgnAttendeesModal from '@/components/RgnAttendeesModal';
 import MessageModal from '@/components/MessageModal';
+import EventBulkMessage, { EventSavers } from '@/components/EventBulkMessage';
 import useIsPhone from '@/lib/useIsPhone';
 import { getOpeningHoursWarning } from '@/lib/storeHours';
 import { STORES, checkinPageUrl, registrationPageUrl } from './shared';
@@ -279,8 +280,10 @@ export const AdminModals = ({ app: v, prerelease = false }) => {
               <Space wrap>
                 <Button icon={<MobileOutlined />} href={checkinPageUrl(attendeesEvent)} target="_blank" rel="noopener">Mobilos check-in</Button>
                 <Button icon={<EyeOutlined />} href={registrationPageUrl(attendeesEvent)} target="_blank" rel="noopener">Jelentkezési oldal megnyitása</Button>
+                {v.setBulkTarget && v.messaging?.canMessage && v.canManage?.(attendeesEvent) && <Button icon={<NotificationOutlined />} onClick={() => v.setBulkTarget({ event: attendeesEvent })} data-tomeges-gomb>Üzenet mindenkinek</Button>}
               </Space>
             </div>
+            <EventSavers key={`m-${attendeesEvent._id || attendeesEvent.id}`} eventId={String(attendeesEvent._id || attendeesEvent.id)} />
             <AddParticipantForm key={String(attendeesEvent._id || attendeesEvent.id)} event={attendeesEvent} app={v} />
           </>
         )}
@@ -318,6 +321,7 @@ export const AdminModals = ({ app: v, prerelease = false }) => {
         )}
       </Modal>
       <MessageModal target={messageTo} status={v.messaging} onClose={() => setMessageTo(null)} />
+      <EventBulkMessage target={v.bulkTarget} senderName={v.userDisplayName || v.userName} onClose={() => v.setBulkTarget?.(null)} />
       <RgnAttendeesModal
         event={(v.tournaments || []).find(t => String(t._id || t.id) === String(v.selectedRgnEventId))}
         data={v.rgnData}

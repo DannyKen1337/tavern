@@ -96,7 +96,7 @@
 .cellPast { background: var(--past); }
 .cellToday { box-shadow: inset 0 0 0 1.5px var(--gold); }
 .dayNum { font-size: 14px; font-weight: 800; color: #d9cdc8; }
-.cellPast .dayNum { color: #7d706d; }
+.cellPast .dayNum { color: #8f8380; }
 .cellToday .dayNum { color: var(--gold); }
 .dayBtn { align-self: flex-start; min-height: 24px; border: 0; background: transparent; padding: 0 4px 0 0; font-family: inherit; text-align: left; cursor: pointer; }
 .dayBtn:focus-visible { outline: none; }
@@ -155,7 +155,7 @@
 .mCellPast { background: var(--past); }
 .mCellSel { box-shadow: inset 0 0 0 1.5px var(--gold); }
 .mNum { font-size: 14px; font-weight: 800; color: #e9e0d6; font-variant-numeric: tabular-nums; }
-.mCellPast .mNum { color: #7d706d; }
+.mCellPast .mNum { color: #8f8380; }
 .mCellToday .mNum { color: var(--gold); }
 .mDots { display: flex; gap: 2px; min-height: 6px; }
 .mDots span { width: 6px; height: 6px; border-radius: 999px; display: block; }

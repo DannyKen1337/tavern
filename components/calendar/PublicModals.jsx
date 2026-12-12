@@ -7,6 +7,7 @@ import { getGameColor, gameInk } from '@/lib/gameConfig';
 import { isSpecialEvent } from '@/lib/eventTypes';
 import { rgnEventId } from '@/lib/rgn';
 import { AttendeeNames, EventTypeTag, STORES, ShareEventButton, defaultLogoUrl, getCategoryImage } from './shared';
+import SaveEventButton from '@/components/SaveEventButton';
 
 const { Title } = Typography;
 
@@ -52,6 +53,8 @@ export const PublicModals = ({ app }) => {
               {!selectedEventDetails.isOpenAttendance && !selectedEventDetails.external_url && ( <p><strong style={{ color: '#E5B15D' }}>Létszám:</strong> {selectedEventDetails.current_players} / {selectedEventDetails.max_players}</p> )}
               {selectedEventDetails.external_url && rgnEventId(selectedEventDetails.external_url) && selectedEventDetails.rgn?.syncedAt && selectedEventDetails.rgn?.ok !== false && ( <p><strong style={{ color: '#E5B15D' }}>Létszám:</strong> {selectedEventDetails.current_players}{selectedEventDetails.rgn.capacity ? ` / ${selectedEventDetails.rgn.capacity}` : ''}{selectedEventDetails.queue_count > 0 ? ` (várólistán: ${selectedEventDetails.queue_count})` : ''} <span style={{ color: '#9a8a8c' }}>· a Riftbound oldal szerint</span></p> )}
             </div>
+            {/* mentés a játékosfiókba (lib/savedEvents.js); a key miatt eseményenként új állapot */}
+            <SaveEventButton key={String(selectedEventDetails._id || selectedEventDetails.id)} evt={selectedEventDetails} />
             {!selectedEventDetails.isOpenAttendance && !selectedEventDetails.external_url && (selectedEventDetails.attendees || []).length > 0 && (() => {
               const active = selectedEventDetails.attendees.filter(a => !a.queue);
               const queued = selectedEventDetails.attendees.filter(a => a.queue);
