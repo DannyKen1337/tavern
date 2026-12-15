@@ -11,7 +11,8 @@ const now = new Date().toISOString().replace(/\.\d+Z$/, '+0000');
 const POSTS = {
   'oldal-deb': [{ id: 'oldal-deb_1001', message: 'Black Friday a Tavernben!', created_time: now, permalink_url: 'https://www.facebook.com/taverndebrecen/posts/1', full_picture: IMG }],
   'oldal-misk': [
-    { id: 'oldal-misk_2001', message: 'Restock Miskolcon', created_time: now, permalink_url: 'https://www.facebook.com/tavernmiskolc/posts/1', full_picture: IMG },
+    // valódi alakú azonosító: a link a bolt oldal-azonosítójával készül, nem a Facebook permalink_url-jéből (az bejelentkezve nem nyílik meg)
+    { id: '1209022745638820_2001', message: 'Restock Miskolcon', created_time: now, permalink_url: 'https://www.facebook.com/122135367669474905/posts/2001', full_picture: IMG },
     // a debreceni poszt megosztása (a Facebook a megosztásnál más előtaggal adja meg az eredetit)
     { id: 'oldal-misk_2002', message: 'Black Friday a Tavernben!', parent_id: '28942209968814549_1001', created_time: now, permalink_url: 'https://www.facebook.com/tavernmiskolc/posts/2', full_picture: IMG },
   ],
@@ -50,6 +51,7 @@ try {
     avatar: el.querySelector('[data-profilkep]')?.getAttribute('src') || null,
     loaded: (() => { const i = el.querySelector('[data-profilkep]'); return !!i && i.complete && i.naturalWidth > 0; })(),
     pics: el.querySelectorAll('img:not([data-profilkep])').length,
+    href: el.querySelector('a')?.getAttribute('href') || null,
   })));
   const deb = cards.find(c => c.who === 'Tavern Debrecen');
   const misk = cards.find(c => c.who === 'Tavern Miskolc');
@@ -60,6 +62,7 @@ try {
   ok(deb?.avatar?.startsWith('data:image/svg') && deb.loaded, 'a debreceni kártyán az oldal profilképe');
   ok(misk && !misk.avatar && /^M/.test(misk.text.trim()), 'sziluettnél marad a bolt betűje');
   ok(deb?.pics === 1 && misk?.pics === 1, 'a poszt képe is megvan');
+  ok(misk?.href === 'https://www.facebook.com/permalink.php?story_fbid=2001&id=1209022745638820', `a poszt linkje a bolt oldal-azonosítójával (${misk?.href})`);
   ok(calls.some(c => c.id === 'oldal-deb' && c.edge === 'picture' && c.token === 'deb-token') && calls.some(c => c.id === 'oldal-misk' && c.edge === 'posts' && c.token === 'misk-token'), 'minden oldal a saját tokenjével kérdez');
   const box = await p.$eval('#hirek [data-profilkep]', i => { const r = i.getBoundingClientRect(); const a = i.parentElement.getBoundingClientRect(); return { w: r.width, h: r.height, aw: a.width, ah: a.height, radius: getComputedStyle(i.parentElement).borderRadius }; });
   ok(Math.round(box.w) === Math.round(box.aw) && Math.round(box.h) === Math.round(box.ah) && box.radius === '50%', `a profilkép kitölti a kerek helyet (${Math.round(box.w)}×${Math.round(box.h)})`);

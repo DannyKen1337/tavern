@@ -11,6 +11,7 @@
 import 'server-only';
 import { dedupeSharedPosts } from './socialDedupe.js';
 import { viaImageProxy } from './socialImage.js';
+import { facebookPostUrl } from './socialLink.js';
 
 // a tesztekhez a Graph API címe helyi hamis szerverre cserélhető (élesben nem)
 const TEST_GRAPH = process.env.NODE_ENV !== 'production' && process.env.META_GRAPH_TEST_BASE;
@@ -65,7 +66,7 @@ export async function getFacebookPosts(limit = 12) {
         const att = p.attachments?.data?.[0];
         const subs = (att?.subattachments?.data || []).map(a => a.media?.image?.src).filter(Boolean);
         const images = (subs.length ? subs : p.full_picture ? [p.full_picture] : []).map(viaImageProxy);
-        return { source: 'facebook', store: page.store, avatar, id: p.id, parentId: p.parent_id || null, text: p.message || '', image: images[0] || null, images, url: p.permalink_url, date: new Date(p.created_time).toISOString() };
+        return { source: 'facebook', store: page.store, avatar, id: p.id, parentId: p.parent_id || null, text: p.message || '', image: images[0] || null, images, url: facebookPostUrl(p.id, p.permalink_url), date: new Date(p.created_time).toISOString() };
       });
   }));
   // a boltok egymás posztjait megosztják: ugyanaz a poszt csak egyszer (lib/socialDedupe.js)
