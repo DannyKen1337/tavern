@@ -1,0 +1,6 @@
+# Biztonsági hibát találtál a www.tavern.hu oldalon? Írj nekünk, köszönjük!
+Contact: mailto:info@tavern.hu
+Expires: 2027-12-15T00:00:00.000Z
+Preferred-Languages: hu, en
+Canonical: https://www.tavern.hu/.well-known/security.txt
+Policy: https://www.tavern.hu/adatkezeles

@@ -32,6 +32,12 @@ try {
   const read = await fetch(`${BASE}/api/public-data`, { headers: { Origin: 'https://gonosz.example' } });
   ok(read.status === 200, 'olvasni idegen Originnel is lehet (GET)');
 
+  // --- security.txt (RFC 9116): elérhető, van kapcsolat és még nem járt le ---
+  const sec = await fetch(`${BASE}/.well-known/security.txt`);
+  const secText = sec.ok ? await sec.text() : '';
+  const expires = Date.parse((secText.match(/^Expires:\s*(.+)$/m) || [])[1] || '');
+  ok(sec.status === 200 && /^Contact: mailto:/m.test(secText) && expires > Date.now(), `security.txt: elérhető, van kapcsolat, nem járt le (${sec.status})`);
+
   // --- Hibás JSON: 400, és nem kerül a szerverhibák közé (a biztonsági átnézés találata, 2026-12-15) ---
   const errsBefore = await db.collection('system_errors').countDocuments({ source: 'actions' });
   const broken = await fetch(`${BASE}/api/actions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"actionType":' });
