@@ -16,7 +16,9 @@ const HANDLERS = [eventsHandler, registrationsHandler, usersHandler, bookingsHan
 
 async function handlePOST(request) {
   try {
-    const body = await request.json();
+    // hibás JSON: a kérés hibája, nem szerverhiba (különben bárki teleírhatná a hibanaplót, és riasztást küldene)
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Hibás kérés.' }, { status: 400 });
     const { actionType, payload } = body;
     
     // 1. Publikus akciók (Jelentkezés, Leiratkozás) - Ezekhez nem kell belépni

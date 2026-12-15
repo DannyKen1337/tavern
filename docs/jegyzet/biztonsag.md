@@ -16,3 +16,22 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - **Második átnézés (2026-11-27):** nem létező esemény törlése 404 (korábban a jelentkezések jogosultság-ellenőrzés nélkül törlődtek), törölt esemény jelentkezőjét csak a tulajdonos törölheti, a karbantartás kapcsoló csak `true`/`false`. A „Megérkezett” értesítőből naponta legfeljebb `ARRIVAL_DAILY_MAX` (300) mehet ki (`rate_limits` `arrival-mail`, 24 órás TTL; a maradék `later`-ként jön vissza, másnap folytatható), hogy a Gmail napi küldési korlátja ne fogyjon el. A nyilvános adatból (`public-data`, `getPublicEvent`) kimarad a létrehozó szervező fiókneve (`adminName`) és a `userRole`. Az időzítők kulcsa állandó idejű összehasonlítással (`lib/cronAuth.js`). A levélválasz az Üzenetekkel közös óránkénti keretből megy (`message:<id>`, 40). Ismert, elfogadott kockázat: a nyilvános űrlapok (jelentkezés, előrendelés, foglalás, kérdés, leiratkozás) címenként és IP-nként korlátozottak, de sok IP-ről a Gmail napi kerete elfogyasztható; élesben a saját domaines küldés (Resend) a megoldás.
 - **E-mail cím ellenőrzése (MX lookup, 2026-11-27, a felhasználó kérése):** `lib/emailDomain.js` (`checkEmailDomain`): fogad-e levelet a domain (MX; „null MX” elutasítva; MX nélkül A / AAAA rekorddal elfogadva; nem létező domain elutasítva; DNS-hiba / 3 mp-es időtúllépés: átengedi; egy órás gyorsítótár), gyakori elírásnál (gmial.com, freemial.hu…) javaslat (`suggestion`). Használja: jelentkezés, kézi jelentkező (ha van e-mail), előrendelés, kérdés az előrendelésről, asztalfoglalás, új fiók (admin és a régi tulajdonosi), regisztráció; a nyilvános űrlapoknál a visszaélés elleni korlát után fut. A hiba `field: 'email'`-lel jön, a mezőnél jelenik meg. A tesztszerver hamis feloldóval fut (`EMAIL_MX_FAKE=1` a `tests/e2e/server.mjs`-ben, élesben hatástalan: `nincs-level.hu` / `.invalid` nem létezik, `null-mx.hu` null MX, `csak-a.hu` csak A rekord, `dns-hiba.hu` időtúllépés). Teszt: `email-ellenorzes`, `elorendeles-kerdes`, `lib/emailDomain.test.mjs`.
 - Teszt: `biztonsag`, `csp`, `admin-kapu`. Élesítési ellenőrzőlista: `docs/elesites.md` (a Vercel / Atlas / domain teendők a felhasználónál).
+
+## Külső biztonsági átnézés (2026-12-15, a felhasználó kérése: „Cloudflare security audit”)
+- Az oldal nem a Cloudflare-en fut (DNS és tárhely: Vercel), ezért a Cloudflare-szkenner ellenőrzései kívülről, kézzel készültek az élő www.tavern.hu-n.
+- **Rendben:**
+  - csak TLS 1.2 / 1.3, HSTS 2 év (includeSubDomains), CAA rekord;
+  - http → https, tavern.hu → www, a régi taverncalendar.vercel.app → www;
+  - CSP noncéval és `strict-dynamic`-kel, `frame-ancestors`, nosniff, Referrer- és Permissions-Policy;
+  - nem szivárog ki semmi (`.env`, `.git`, `package.json`, forrástérképek: 403/404);
+  - a rejtett admin és a szerkesztő 404; az admin API-k 401/403, a cron csak titokkal;
+  - idegen Originről az írás 403, CORS nincs; a Google-belépés nem irányít idegen címre;
+  - az OAuth-süti Secure, HttpOnly, SameSite=Lax;
+  - a deploy-címek Vercel-belépést kérnek; `npm audit --omit=dev`: 0.
+- **Javítva (tesztágon):** a `/api/actions` hibás JSON-ra 500-at adott, és szerverhibaként naplózta (a tulajdonos riasztást is kaphatott róla; bárki teleírhatta a hibanaplót). Most 400, naplózás nélkül. Teszt: `biztonsag` (43 ok). A `/api/auth` nem érintett, mert a kapusüti nélkül 404.
+- **Javaslat, még nincs kérve:**
+  - DKIM a DTanknál és DMARC `p=quarantine` (most `p=none`, így a tavern.hu nevében hamisított levelet sok postafiók nem szűri);
+  - a Vercel tűzfalában a Bot Protection először csak naplózó módban; kivétel kell: `/api/export` (naptár-feliratkozás), a Stripe webhook és a cron;
+  - `/.well-known/security.txt`;
+  - HSTS preload (nem sürgős).
+- A Vercel DDoS-védelme működik: az átnézés előtti napon 775 kérést ellenőrzött, 79-et letiltott (csúcs 2026-12-15 07:00 körül).
