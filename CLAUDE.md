@@ -51,6 +51,7 @@ Rövid összefoglaló a munkához. **A részletek témánként a `docs/jegyzet/`
 - Javasolt még: kisebb játéklogók a Fiókom oldalon.
 - A régi pokemon-debrecen.vercel.app prerelease oldal átirányítása a www.tavern.hu/pokemon/prerelease-debrecen címre, élesítés után (a felhasználó teszi; `nyilvanos-naptar.md` › „Pokémon prerelease oldalak”).
 - **Levelezés (élesben 2026-12-05 óta: info@ és organized.play@tavern.hu, DTank):** a régi Gmail 2026-12-06-án kikerült a kódból (élesben is; `levelezes-ertesitesek.md` › „Élesben”). A felhasználóra vár: a Vercelben az `SMTP_USER` / `SMTP_PASS` törlése (a CLI emberi jóváhagyást kér) és a Gmail-fiók törlése. Nyitott: DKIM (a DTanknál nincs bekapcsolva; csak ha a levelek spambe kerülnek), az „Írj nekünk” visszaigazoló levele a feladónak (felajánlva, a felhasználó még nem döntött), egy hibás postafiók ne lassítsa a többit (fiókonkénti szünet, javasolt).
+- **Biztonság (2026-12-15):** a DMARC `p=quarantine` és a botvédelem figyelő módban élesben; a hibás JSON javítása és a `security.txt` (lejár 2027-12-15) a tesztágon. Nyitott: DKIM a DTanknál, a botvédelem szigorítása pár nap napló után, HSTS preload csak kérésre (`biztonsag.md`).
 - A `taverncalendar.vercel.app` domain törlése (a felhasználó szavára).
 - Search Console: az oldaltérkép beküldése (a felhasználó teszi), később a keresési adatok átnézése.
 - Áruházas (natív, App Store / Google Play) app: egyelőre nem kell (a felhasználó döntése, 2026-12-11). Ha előkerül: előbb a webapp élesítése, utána Android (becsomagolt webapp), az iPhone csak igény esetén.

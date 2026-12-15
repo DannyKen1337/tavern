@@ -35,3 +35,8 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
   - `/.well-known/security.txt`;
   - HSTS preload (nem sürgős).
 - A Vercel DDoS-védelme működik: az átnézés előtti napon 775 kérést ellenőrzött, 79-et letiltott (csúcs 2026-12-15 07:00 körül).
+- **Elvégezve (2026-12-15, a felhasználó kérése: „csináld meg a hibákat sorban”):**
+  - DMARC `v=DMARC1; p=quarantine; adkim=r; aspf=r; pct=100` (Vercel DNS, a régi `p=none` a felhasználó jóváhagyásával törölve). A DTank küldő szervere (194.36.124.45, `panda.dtank.hu` tartományai) benne van az SPF-ben, így a saját levelek DKIM nélkül is átmennek (SPF-illeszkedés). Ha az automatikus továbbítás miatt panasz jön, a DKIM megoldja.
+  - Vercel Bot Protection: „Log” mód (a felhasználó jóváhagyásával élesítve). Nem tilt, csak naplóz. Szigorítás (Challenge) előtt nézd meg: `vercel firewall overview`, `vercel firewall traffic`. Kivétel kell akkor: `/api/export` (naptár-feliratkozás), a Stripe webhook, `/api/cron/*`.
+  - `public/.well-known/security.txt` (info@tavern.hu, **lejár: 2027-12-15**, előtte frissíteni), e2e: `biztonsag` (44 ok). Tesztágon, élesítésre vár.
+  - Még nyitott: DKIM (a DTanknál kell bekapcsoltatni; a kulcsot TXT rekordként a Vercel DNS-be kell tenni), HSTS preload (nehezen visszavonható, csak a felhasználó szavára).
