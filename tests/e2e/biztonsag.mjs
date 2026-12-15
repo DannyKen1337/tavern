@@ -32,6 +32,13 @@ try {
   const read = await fetch(`${BASE}/api/public-data`, { headers: { Origin: 'https://gonosz.example' } });
   ok(read.status === 200, 'olvasni idegen Originnel is lehet (GET)');
 
+  // --- Hibás JSON: 400, és nem kerül a szerverhibák közé (a biztonsági átnézés találata, 2026-12-15) ---
+  const errsBefore = await db.collection('system_errors').countDocuments({ source: 'actions' });
+  const broken = await fetch(`${BASE}/api/actions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"actionType":' });
+  ok(broken.status === 400, `hibás JSON: 400 (${broken.status})`);
+  await wait(300);
+  ok((await db.collection('system_errors').countDocuments({ source: 'actions' })) === errsBefore, 'a hibás JSON nem kerül a szerverhibák közé (nincs riasztás)');
+
   // --- Az esemény mezőinek típusa ---
   const badType = await post('/api/actions', { actionType: 'ADD_TOURNAMENT', payload: { name: { $gt: '' }, category: 'Pokémon TCG', store: 'debrecen', date: '2030-01-01T18:00' } }, { cookie: ownerTok });
   ok(badType.status === 400, `objektum a név helyén: elutasítva (${badType.status})`);
