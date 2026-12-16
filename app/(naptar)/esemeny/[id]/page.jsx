@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { getPublicEvent, isMaintenanceOn, formatEventDateHu } from '@/lib/events';
 import EventPageClient from '@/components/EventPageClient';
 import { eventJsonLd } from '@/lib/storeInfo';
+import { entryFee, feeLabel } from '@/lib/entryFee';
+import { formatFt } from '@/lib/prerelease';
 
 const STORE_NAMES = { debrecen: 'Tavern Debrecen', miskolc: 'Tavern Miskolc', jatekceh: 'JátékCéh' };
 
@@ -13,7 +15,8 @@ export async function generateMetadata({ params }) {
 
   const store = STORE_NAMES[event.store || 'debrecen'] || 'Tavern';
   const when = formatEventDateHu(event.date);
-  const description = [when, store, event.category, event.description].filter(Boolean).join(' · ').slice(0, 200);
+  const fee = entryFee(event) ? `${feeLabel(event)}: ${formatFt(entryFee(event))}` : null;
+  const description = [when, store, event.category, fee, event.description].filter(Boolean).join(' · ').slice(0, 200);
   return {
     title: `${event.name} – ${store}`,
     description,

@@ -6,6 +6,7 @@ import { resolveAttendance } from '@/lib/attendance';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import { EVENT_TYPES, showsDecklist, isPokemonPrerelease } from '@/lib/eventTypes';
 import { prereleasePath } from '@/lib/prerelease';
+import { feeAllowed } from '@/lib/entryFee';
 import { findHostConflicts } from '@/lib/hostConflicts';
 import RgnAttendeesModal from '@/components/RgnAttendeesModal';
 import MessageModal from '@/components/MessageModal';
@@ -226,7 +227,8 @@ export const AdminModals = ({ app: v, prerelease = false }) => {
               return (
                 <>
                   <Form.Item name="max_players" label={isPre ? 'Férőhely' : 'Max Létszám'} extra={isPre ? undefined : '0 = kötetlen létszám (nincs jelentkezés)'}><Input type="number" min={isPre ? 1 : 0} placeholder={isOpenChecked ? 'Kötetlen létszám' : 'Alapértelmezett: 16'} disabled={isOpenChecked} /></Form.Item>
-                  <Form.Item name="price" hidden={!isPre} label="Ár (Ft, nem kötelező)" extra="Csak tájékoztatás, fizetni a boltban lehet."><Input type="number" inputMode="numeric" min={1} max={1000000} placeholder="Pl. 12000" /></Form.Item>
+                  {/* nevezési díj (lib/entryFee.js): nem kötelező; a Riftbound eseményeknél nincs, ott a saját oldalukon van az ár */}
+                  <Form.Item name="price" hidden={!feeAllowed({ category: formCategory, eventType: getFieldValue('eventType') })} label={isPre ? 'Ár (nem kötelező)' : 'Nevezési díj (nem kötelező)'} extra="Forintban. Csak tájékoztatás, fizetni a boltban lehet. Üresen hagyva nem jelenik meg." rules={[{ validator: (_, v) => (v == null || v === '' || (/^\d+$/.test(String(v).trim()) && Number(v) >= 1 && Number(v) <= 1000000) ? Promise.resolve() : Promise.reject(new Error('Egész forintösszeget írj (1 és 1 000 000 között), vagy hagyd üresen.'))) }]}><Input type="number" inputMode="numeric" min={1} max={1000000} placeholder={isPre ? 'Pl. 12000' : 'Pl. 2000'} suffix="Ft" data-nevezesi-dij /></Form.Item>
                   <Form.Item name="external_url" hidden={isPre} label="Külső jelentkezési link (Opcionális)"><Input placeholder="https://..." disabled={isOpenAttendance} /></Form.Item>
                 </>
               );

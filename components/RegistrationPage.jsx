@@ -7,6 +7,8 @@ import { Field, ErrorSummary, SubmitButton, Success, ICONS } from '@/components/
 import RemindMe from '@/components/RemindMe';
 import s from './RegistrationPage.module.css';
 import EventImage from '@/components/EventImage';
+import { entryFee, feeLabel } from '@/lib/entryFee';
+import { formatFt } from '@/lib/prerelease';
 import { AccountStrip } from '@/components/PlayerLogin';
 // az adatkezelési tájékoztató (a weboldalon: /adatkezeles; NEXT_PUBLIC_PRIVACY_URL felülírhatja)
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
@@ -123,6 +125,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
       <p className={s.kicker}>{store} · {event.category || 'Esemény'}</p>
       <h1 className={s.title}>{event.name}</h1>
       <p className={s.when}>{formatDate(event.date)}</p>
+      {entryFee(event) && <p className={s.when} data-ar>{feeLabel(event)}: <b>{formatFt(entryFee(event))}</b></p>}
       {theme.tagline && <p className={s.tagline}>{theme.tagline}</p>}
     </header>
   );

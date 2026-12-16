@@ -5,6 +5,7 @@ import { formatPrice, availableInStore, storeLabel, PREORDER_STORES } from '@/li
 import { categoryFromSlug } from '@/lib/leagues';
 import { getPlayerAccount, publicAccount } from '@/lib/playerAccount';
 import { enabledProviders } from '@/lib/playerOAuth';
+import { preorderJsonLd } from '@/lib/storeInfo';
 
 const DEFAULT_META = {
   title: 'Előrendelés – Tavern',
@@ -40,7 +41,16 @@ export default async function Page({ searchParams }) {
   const focusId = typeof termek === 'string' ? termek : null;
   const focused = focusId ? products.find(p => p.id === focusId) : null;
   // Termék-linknél csak az az egy termék kerül le a böngészőbe
-  if (focused) return <PreorderPage products={[focused]} focusId={focusId} embed={embed} {...who} />;
+  // A termék oldalán a Google-jelölés is (név, ár forintban, előrendelhető-e; a sitemap ezeket a linkeket sorolja fel)
+  if (focused) {
+    const ld = embed ? null : preorderJsonLd(focused);
+    return (
+      <>
+        {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}
+        <PreorderPage products={[focused]} focusId={focusId} embed={embed} {...who} />
+      </>
+    );
+  }
   // Bolt-link: csak annak a boltnak a termékei (ismeretlen boltnál az összes). Ha a boltnak nincs nyitott előrendelése,
   // azt írja ki (nem az összes bolt termékeit, hogy a helyi közösség ne rendeljen elő máshol átvehetőt).
   const store = !focusId && typeof bolt === 'string' && PREORDER_STORES.includes(bolt) ? bolt : null;

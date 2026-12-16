@@ -56,7 +56,8 @@ Rövid összefoglaló a munkához. **A részletek témánként a `docs/jegyzet/`
 - A `taverncalendar.vercel.app` domain törlése (a felhasználó szavára).
 - Search Console: az oldaltérkép beküldése (a felhasználó teszi), később a keresési adatok átnézése.
 - Áruházas (natív, App Store / Google Play) app: egyelőre nem kell (a felhasználó döntése, 2026-12-11). Ha előkerül: előbb a webapp élesítése, utána Android (becsomagolt webapp), az iPhone csak igény esetén.
-- Ajánlott, még nem kérte: nevezési díj mező az eseményekhez (a Google `offers.price`-hoz), a napi telítettség modul bekapcsolása (előtte kipróbálni), a JátékCéh Facebook-oldalához jogosultság.
+- **Nevezési díj és az előrendelések a Google-ben (2026-12-16, a tesztágon):** élesítésre vár (`nyilvanos-naptar.md`, `elorendeles.md`).
+- Ajánlott, még nem kérte: a napi telítettség modul bekapcsolása (előtte kipróbálni), a JátékCéh Facebook-oldalához jogosultság.
 - A Facebook-hozzáférés (Meta token) 2027-02-26-án lejár: a napi hibaösszesítő január elejétől szól; csere után a Vercelen a `META_ACCESS_EXPIRES`-t át kell írni.
 
 ## Látványterv
