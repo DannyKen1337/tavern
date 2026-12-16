@@ -7,12 +7,13 @@ import { getPlayerAccount, publicAccount, clearPlayerSession, deleteAccount } fr
 import { cleanPrefs } from '@/lib/playerPrefs';
 import { newMailToken, validMailToken } from '@/lib/playerMail';
 import { consumeRateLimit } from '@/lib/rateLimit';
+import { markNotificationsSeen } from '@/lib/playerNotifications';
 
 export const dynamic = 'force-dynamic';
 
 // A játékosfiók (lib/playerAccount.js). GET: a belépett játékos adatai és az elérhető belépési módok (a gombokhoz).
 // POST { action }: SAVE (nyilvános név, teljes név), PREFS (érdeklődés és értesítések, lib/playerPrefs.js), UNLINK (egy belépési mód leválasztása, ha marad másik),
-// LOGOUT, LOGOUT_ALL (minden eszközről), DELETE (a fiók törlése).
+// LOGOUT, LOGOUT_ALL (minden eszközről), DELETE (a fiók törlése), NOTIFS_SEEN (megnézte az értesítési előzményeket: már nem újak).
 // A módosítások (SAVE, PREFS, UNLINK) fiókonként óránként legfeljebb 60-szor; a kijelentkezés és a törlés mindig működik.
 const LIMITED = ['SAVE', 'PREFS', 'UNLINK'];
 export async function GET() {
@@ -65,6 +66,10 @@ export async function POST(request) {
       const rest = { ...acc };
       delete rest[p];
       return NextResponse.json({ success: true, account: publicAccount(rest) });
+    }
+    if (action === 'NOTIFS_SEEN') {
+      await markNotificationsSeen(db, acc._id);
+      return NextResponse.json({ success: true });
     }
     if (action === 'LOGOUT_ALL') {
       await col.updateOne({ _id: acc._id }, { $inc: { sessionVersion: 1 } });

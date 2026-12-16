@@ -179,3 +179,15 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - Törlés: a mentés törlődik a fiók törlésekor, az esemény (vagy sorozat) törlésekor, és a heti takarítással a régi eseményekkel együtt (`lib/cleanup.js`, mentés nélkül).
 - Az adatkezelési tájékoztató 4.16. pontjába és az 5. pont böngészőben tárolt beállításai közé bekerült (a PDF is újra elkészült). **A tulajdonosoknak élesítés előtt át kell nézniük.**
 - Tesztek: `lib/savedEvents.test.mjs`, `tests/e2e/esemeny-mentes.mjs` (a játékosfiókos körben).
+
+## Értesítési előzmények (2026-12-16, a felhasználó kérése: „ha valaki kap push értesítést és rányom, utána eltűnik”)
+- A Fiókom › Értesítések nézet tetején „Előzmények”: a fiókhoz kötött készülékekre küldött telefonos értesítések, napok szerint (Ma, Tegnap, dátum), a legújabb elöl, először 8, a többi a „Korábbiak (n)” gombbal (legfeljebb 30). Az egész sor link: oda visz, ahová az értesítés (`data-fiok-elozmenyek`, `data-ertesites=<fajta>`).
+- Fajták a tag eleje szerint (`kindOfTag`): Emlékeztető (`emlekezteto-`), Bejutottál (`bejutott-`), Mentett esemény (`mentett-`), Üzenet a szervezőtől (`uzenet-`), Hír a Taverntől (`tavern-`, a körüzenet). Saját SVG-ikon és tónus fajtánként, a fajta neve szövegként is ott van.
+- „Új”: ami a fiók `notifSeenAt`-je után jött. Arany pötty és „Új” felirat (nem csak szín), a blokk fejlécében „N új”, az Értesítések fülön arany számláló. A nézet megnyitásakor `POST /api/fiok` `NOTIFS_SEEN` (a jelölés az aktuális látogatásra marad, újratöltés után eltűnik).
+- Üres állapot: magyarázat; ha a telefonos értesítés nincs bekapcsolva, „Bekapcsolom” gomb, ami a beállításokhoz görget.
+- **Megőrzés: 30 nap (a felhasználó kérése, 2026-12-16).** TTL index az `at` mezőn (`lib/playerIndexes.js`), és a lista is csak az utolsó 30 napot mutatja (`KEEP_DAYS` a `lib/playerNotifications.js`-ben). Fiókonként egy értesítés egyszer (egyedi `accountId + tag`).
+- Rögzítés (`logNotifications`): `lib/broadcast.js` (körüzenet: a célzott, fiókhoz kötött készülékek fiókjai), `lib/eventReminder.js` (verseny-emlékeztető és „Bejutottál” a `pushTo`-ban, mentett esemény emlékeztetője), `lib/eventBulk.js` (a szervező üzenete, `devicesFor().accounts`). A célzás számít, nem a sikeres kézbesítés. A fiók nélküli, jelentkezéshez kötött készülék (`remindPush`) nem kerül bele. A tesztkörnyezet nem küld pusht, így ott nem is rögzít (kivéve a Push próbát).
+- Törlés: a fiók törlésekor és a takarításkor a fiókkal együtt; a tesztkörnyezet másolata nem viszi át (`app/api/test-env` SKIP).
+- Az adatkezelési tájékoztató 4.16. pontja kiegészült (értesítési előzmények, 30 nap). **A tulajdonosoknak át kell nézniük.**
+- Dizájn: UI UX Pro Max (az adatbázisban nincs értesítési előzmény minta; az üres állapot, 44 px-es érintési felület, kontraszt szabályai) és a taste skill mozgásszabályai (a sor hoverre 2 px-et emelkedik, a nyíl elcsúszik, kattintásra besüpped; görgetésre nincs beúszás; csökkentett mozgásnál semmi).
+- Tesztek: `lib/playerNotifications.test.mjs`, e2e `ertesitesi-elozmenyek` (a játékosfiókos körben).

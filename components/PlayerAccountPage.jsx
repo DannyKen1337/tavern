@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { LoginButtons, GoogleIcon, DiscordIcon, loginHref, useOAuthStart } from '@/components/PlayerLogin';
 import PlayerPrefs from '@/components/PlayerPrefs';
@@ -454,7 +454,91 @@ function PrefsAside({ prefs }) {
   );
 }
 
-function NotificationsView({ account, setAccount }) {
+// Értesítési előzmények (2026-12-16, a felhasználó kérése: a telefonos értesítés koppintás után eltűnik; lib/playerNotifications.js).
+// Napok szerint, a legújabb elöl; az egész sor oda visz, ahová az értesítés vitt. Az „Új” felirattal is látszik, nem csak színnel.
+const NOTIF_KIND = {
+  emlekezteto: { label: 'Emlékeztető', tone: 'nWait', icon: <path d="M12 3a6 6 0 0 0-6 6v3.6L4.5 16h15L18 12.6V9a6 6 0 0 0-6-6Zm-2 15a2 2 0 0 0 4 0" /> },
+  bejutott: { label: 'Bejutottál', tone: 'nOk', icon: <><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12.2 2.4 2.4 4.6-4.9" /></> },
+  mentett: { label: 'Mentett esemény', tone: 'nKeep', icon: <path d="M7 3.5h10v17l-5-3.6-5 3.6z" /> },
+  uzenet: { label: 'Üzenet a szervezőtől', tone: 'nPlain', icon: <path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z" /> },
+  hir: { label: 'Hír a Taverntől', tone: 'nNews', icon: <path d="M4 10v4h3l6 4V6l-6 4H4Zm13.5-1.5a5 5 0 0 1 0 7" /> },
+};
+const NOTIF_FIRST = 8;
+function notifDay(iso, today) {
+  const key = dayKey(iso);
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  if (key === today) return 'Ma';
+  if (key === d.toISOString().slice(0, 10)) return 'Tegnap';
+  const w = when(iso);
+  return w ? w.d.toLocaleDateString('hu-HU', { timeZone: TZ, month: 'long', day: 'numeric', weekday: 'long', ...(key.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) }) : '';
+}
+const notifTime = (iso) => { const w = when(iso); return w ? w.d.toLocaleTimeString('hu-HU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) : ''; };
+
+function NotificationHistory({ list = [], pushOn, today, onSettings }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, NOTIF_FIRST);
+  const fresh = list.filter(n => n.isNew).length;
+  const days = [];
+  for (const n of shown) {
+    const label = notifDay(n.at, today);
+    if (days.at(-1)?.label !== label) days.push({ label, items: [] });
+    days.at(-1).items.push(n);
+  }
+  return (
+    <section className={s.block} aria-labelledby="fiok-elozmeny" data-fiok-elozmenyek>
+      <div className={s.blockHead}>
+        <h2 id="fiok-elozmeny" className={s.h2}>Előzmények</h2>
+        {fresh > 0 && <span className={`${s.chip} ${s.keep}`} data-fiok-elozmeny-uj>{fresh} új</span>}
+      </div>
+      {list.length === 0 ? (
+        <div className={s.notifEmpty} data-fiok-elozmeny-ures>
+          <span className={s.notifEmptyIcon} aria-hidden="true"><svg viewBox="0 0 24 24">{NOTIF_KIND.emlekezteto.icon}</svg></span>
+          <p className={s.muted}>{pushOn
+            ? 'Még nem kaptál telefonos értesítést. Amit küldünk, azt itt is visszanézheted.'
+            : 'Itt nézheted vissza a telefonos értesítéseidet. Ehhez kapcsold be őket a telefonodon.'}</p>
+          {!pushOn && <button type="button" className={s.secondary} onClick={onSettings} data-fiok-elozmeny-beallitas>Bekapcsolom</button>}
+        </div>
+      ) : (
+        <>
+          <p className={s.meta}>Az elmúlt 30 nap telefonos értesítései. Koppints rá, és ott folytathatod, ahová az értesítés vitt.</p>
+          {days.map(day => (
+            <div key={day.label} className={s.notifDay}>
+              <h3 className={s.notifDayLabel}>{day.label}</h3>
+              <ol className={s.notifList}>
+                {day.items.map(n => {
+                  const k = NOTIF_KIND[n.kind] || NOTIF_KIND.hir;
+                  return (
+                    <li key={n.id}>
+                      <a href={n.url} className={`${s.notif} ${n.isNew ? s.notifNew : ''}`} data-ertesites={n.kind} data-uj={n.isNew ? '' : undefined}>
+                        <span className={`${s.notifIcon} ${s[k.tone]}`} aria-hidden="true"><svg viewBox="0 0 24 24">{k.icon}</svg></span>
+                        <span className={s.notifMain}>
+                          <span className={s.notifKind}>
+                            {n.isNew && <b className={s.notifBadge}>Új</b>}
+                            {k.label} · <time dateTime={n.at}>{notifTime(n.at)}</time>
+                          </span>
+                          <span className={s.notifTitle}>{n.title}</span>
+                          {n.body && <span className={s.notifBody}>{n.body}</span>}
+                        </span>
+                        <span className={s.notifGo} aria-hidden="true" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+          {list.length > NOTIF_FIRST && !all && (
+            <button type="button" className={`${s.secondary} ${s.notifMore}`} onClick={() => setAll(true)} data-fiok-elozmeny-tobb>Korábbiak ({list.length - NOTIF_FIRST})</button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function NotificationsView({ account, setAccount, notifications, today }) {
+  const toSettings = () => document.getElementById('fiok-ert')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   return (
     <>
       <div className={s.titleRow}>
@@ -463,6 +547,7 @@ function NotificationsView({ account, setAccount }) {
           <p className={s.lead}>Szólunk az új versenyekről és termékekről, de csak arról, ami érdekel.</p>
         </div>
       </div>
+      <NotificationHistory list={notifications} pushOn={!!account.prefs?.push} today={today} onSettings={toSettings} />
       <SettingRow id="fiok-ert" title="Mi érdekel, és hogyan szóljunk" desc="Most ez van beállítva:" aside={<PrefsAside prefs={account.prefs} />}>
         <PlayerPrefs key={JSON.stringify(account.prefs)} account={account} onSaved={setAccount} />
       </SettingRow>
@@ -639,6 +724,16 @@ export default function PlayerAccountPage({ account: initial, providers = [], da
   const [today] = useState(() => dayKey(Date.now()));
   const view = useView(isProviderNotice(notice) ? 'fiok' : 'attekintes');
   useMarkCalendarLinks(account ? view : '');
+  // az új értesítések száma a fülön; az Értesítések nézet megnyitásakor a szerver megjegyzi, hogy látta (a jelölés most még marad)
+  const [fresh] = useState(() => (data?.notifications || []).filter(n => n.isNew).length);
+  const [seen, setSeen] = useState(false);
+  const seenSent = useRef(false);
+  useEffect(() => {
+    if (view !== 'ertesitesek' || !fresh || !account || seenSent.current) return;
+    seenSent.current = true;
+    post({ action: 'NOTIFS_SEEN' }).then(() => setSeen(true), () => { seenSent.current = false; });
+  }, [view, fresh, account]);
+  const unseen = seen || view === 'ertesitesek' ? 0 : fresh;
   if (!account) {
     return (
       <main className={s.page}>
@@ -659,7 +754,10 @@ export default function PlayerAccountPage({ account: initial, providers = [], da
   }
   const shownName = account.nick || account.name || 'Játékos';
   const nav = VIEWS.map(([id, label]) => (
-    <a key={id} href={`#${id}`} className={s.navItem} aria-current={view === id ? 'page' : undefined} data-nezet={id}>{label}</a>
+    <a key={id} href={`#${id}`} className={s.navItem} aria-current={view === id ? 'page' : undefined} data-nezet={id}>
+      {label}
+      {id === 'ertesitesek' && unseen > 0 && <span className={s.navCount} data-fiok-uj-ertesites>{unseen}<span className={s.srOnly}> új</span></span>}
+    </a>
   ));
   return (
     <div className={s.app}>
@@ -694,7 +792,7 @@ export default function PlayerAccountPage({ account: initial, providers = [], da
         )}
         {back && account.prefs && <p className={s.meta}><a href={back} data-vissza>‹ Vissza oda, ahol jártál</a></p>}
         {view === 'attekintes' && <Overview account={account} data={data} setAccount={setAccount} back={back} today={today} />}
-        {view === 'ertesitesek' && <NotificationsView account={account} setAccount={setAccount} />}
+        {view === 'ertesitesek' && <NotificationsView account={account} setAccount={setAccount} notifications={data?.notifications || []} today={today} />}
         {view === 'fiok' && <AccountView account={account} providers={providers} setAccount={setAccount} />}
         <nav className={s.back} aria-label="Tovább">
           <Link href="/naptar">‹ Naptár</Link>

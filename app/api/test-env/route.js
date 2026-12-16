@@ -14,7 +14,7 @@ export const maxDuration = 300;
 // Az éles adatbázist csak olvassa; a teszt adatbázis gyűjteményeit lecseréli. Ami kimarad: a belépési próbák és
 // korlátok (rate_limits), a telefonos feliratkozások (push_subscriptions: valódi eszközök), a rendszernapló hibái.
 // a játékosfiókok (player_accounts) sem: a tesztben mindenki a saját Google- / Discord-fiókjával próbálhatja ki
-const SKIP = new Set(['rate_limits', 'push_subscriptions', 'public_push', 'system_errors', 'system_runs', 'player_accounts']);
+const SKIP = new Set(['rate_limits', 'push_subscriptions', 'public_push', 'system_errors', 'system_runs', 'player_accounts', 'player_notifications']);
 const BATCH = 500;
 
 export async function GET() {

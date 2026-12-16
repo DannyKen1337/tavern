@@ -195,7 +195,7 @@ function PublicCalendarView({ app, embed, fixedStore }) {
               <div className={s.headLinks}>
                 {player.loaded && (player.account || player.providers.length > 0) && (
                   <a className={`${s.leagues} ${s.account}`} href="/fiok" aria-label={player.account ? 'Fiókom' : 'Belépés a fiókodba'} data-fiok-fejlec>
-                    <UserOutlined aria-hidden="true" /><span>{player.account ? 'Fiókom' : 'Belépés'}</span>
+                    <UserOutlined aria-hidden="true" /><span className={s.accountLabel}>{player.account ? 'Fiókom' : 'Belépés'}</span>
                   </a>
                 )}
                 <Link className={s.leagues} href="/liga" data-ligak-link><TrophyOutlined aria-hidden="true" /><span>Ligák</span></Link>
