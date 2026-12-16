@@ -31,3 +31,7 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 
 ## Élesítések és állapot (napló)
 - Weboldal élesítése a tavern.hu-n: lásd a `tavern-web` README-t (DNS a DTank-nál, a webshop előbb aldomainre).
+
+## 2026-12-16: nevezési díj élesítve
+- A felhasználó szavára („mehet élesbe”) a master fast-forward a `8dad409`-re: nevezési díj (Riftbound nélkül), az előrendelések termékoldalai a sitemapben és az áruk a Google-jelölésben. A tesztágon előtte csak ez és két napló-commit várt. Élesben ellenőrizve: a sitemapben a nyitott előrendelés, a termékoldalon a `Product` jelölés az árral.
+
