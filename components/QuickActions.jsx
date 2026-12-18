@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {
   CopyOutlined, MobileOutlined, ShoppingCartOutlined, TrophyOutlined, BarChartOutlined, TeamOutlined, StarOutlined,
-  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, NotificationOutlined, IdcardOutlined, StopOutlined } from '@ant-design/icons';
+  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, NotificationOutlined, IdcardOutlined, StopOutlined, ShoppingOutlined } from '@ant-design/icons';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import s from './QuickActions.module.css';
 
@@ -20,6 +20,7 @@ export function quickActionsFor(app) {
     Object.keys(GAME_CONFIG).some(g => owner || app.canManageGame?.(g)) && ['Játékosok', '/admin/jatekosok', ContactsOutlined],
     has('personalData') && ['Játékosfiókok', '/admin/jatekosfiokok', IdcardOutlined],
     has('preorders') && ['Előrendelés', '/admin/elorendeles', ShoppingCartOutlined],
+    has('orders') && ['Rendelések', '/admin/rendelesek', ShoppingOutlined],
     app.canPrerelease && ['Pokémon prerelease', '/admin/prerelease', StarOutlined],
     has('broadcast') && ['Értesítés küldése', '/admin/ertesitesek', NotificationOutlined],
     has('closures') && ['Nyitvatartás', '/admin/nyitvatartas', StopOutlined],

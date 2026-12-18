@@ -20,7 +20,7 @@ function checkProductLimits(p, rows, { email, pKey, qty }) {
   const others = rows.filter(r => r.email !== email);
   const stock = productStock(p);
   if (stock !== null) {
-    const left = stock - others.reduce((s, r) => s + (r.quantity || 0), 0);
+    const left = stock - (Number.isInteger(p.reservedStock) ? p.reservedStock : 0) - others.reduce((s, r) => s + (r.quantity || 0), 0);
     if (qty > left) {
       return left <= 0
         ? `A(z) „${p.name}” elfogyott, már nem lehet előrendelni.`
