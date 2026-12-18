@@ -8,7 +8,12 @@ Sorrend: előbb a 3. (termékszerkesztő és képfeltöltés), utána a 4. (nyil
 
 ---
 
-## 3. Termékszerkesztő és képfeltöltés
+## 3. Termékszerkesztő és képfeltöltés – KÉSZ (2026-12-18 este)
+
+Elkészült: `app/api/admin-preorders/image` (sharp → WebP, max 1200 px, metaadat nélkül, `products/` a Blobon), `lib/shop/productImages.js`, `lib/shop/productInput.js`, `components/ProductImagesField.jsx`, a `PreorderAdmin` űrlapja (típus, online fizetés, aktív/rejtett, súly, méret). Teszt: `lib/shop/product.test.mjs` (7), e2e `termekszerkeszto` (11). Eltérés: a Vercel kéréshatára 4,5 MB, ezért a 4 MB-nál nagyobb képet a böngésző előbb kicsinyíti (max 2400 px), a szerver 8 MB-ig fogad. A régi termékek „0 db” készlete eddig korlátlant jelentett, mostantól elfogyottat (`productStock`).
+
+<details><summary>Az eredeti leírás</summary>
+
 
 Vizsgáld meg a meglévő Vercel Blob képfeltöltést (pl. a galéria / weboldal szerkesztő megoldását és a sharp használatát), valamint a meglévő preorder_products szerkesztőjét (components/Admin*, app/api/admin-*).
 
@@ -29,6 +34,8 @@ Bővítsd ki az admin termékkezelőt úgy, hogy teljes értékű webshop-termé
 3. Írj unit teszteket a validációra és a jogosultság-ellenőrzésre, majd futtasd a teszteket és az ESLintet.
 
 Megjegyzés a mai munkából: a webshopban az a termék vehető meg online, amelyiknél `shopEnabled: true`, van ára és nyitott (`lib/shop/pricing.js` `purchasable`). Ezt a kapcsolót a szerkesztőbe is fel kell venni (a „típus” és az „aktív/rejtett” mező mellé). A készletfoglalás a `reservedStock` mezőt használja (`lib/shop/stock.js`).
+
+</details>
 
 ---
 

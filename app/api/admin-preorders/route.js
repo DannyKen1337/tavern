@@ -9,6 +9,8 @@ import { messagingStatus } from '@/lib/messages';
 import { isMailConfigured, sendMail } from '@/lib/mailer';
 import { sanitizeArrival, arrivalMail, arrivalRecipients, recipientStore, ARRIVAL_DAILY_MAX } from '@/lib/arrivalMail';
 import { refreshPublic, TAG } from '@/lib/publicCache';
+import { sanitizeShopFields } from '@/lib/shop/productInput';
+import { deleteProductImages, removedImages } from '@/lib/shop/productImages';
 
 export const dynamic = 'force-dynamic';
 // A „Megérkezett” értesítő sok levelet küldhet egyszerre
@@ -36,7 +38,7 @@ export async function GET() {
       : [];
 
     return NextResponse.json({
-      products: products.map(p => ({ id: String(p._id), name: p.name, category: p.category, description: p.description || '', releaseDate: p.releaseDate || '', stock: productStock(p), price: productPrice(p), stripeUrl: p.stripeUrl || '', stores: productStores(p), pickupChoice: p.pickupChoice === true, arrivalByStore: p.arrivalByStore || null, perPersonLimit: Number.isInteger(p.perPersonLimit) ? p.perPersonLimit : null, isOpen: !!p.isOpen, arrivalNotice: p.arrivalNotice || null, createdAt: p.createdAt, createdBy: p.createdBy || '' })),
+      products: products.map(p => ({ id: String(p._id), name: p.name, category: p.category, description: p.description || '', releaseDate: p.releaseDate || '', stock: productStock(p), price: productPrice(p), stripeUrl: p.stripeUrl || '', stores: productStores(p), kind: p.kind === 'stock' ? 'stock' : 'preorder', shopEnabled: p.shopEnabled === true, images: Array.isArray(p.images) ? p.images : [], weightGrams: Number.isInteger(p.weightGrams) ? p.weightGrams : null, dimensions: p.dimensions || null, reservedStock: Number.isInteger(p.reservedStock) ? p.reservedStock : 0, pickupChoice: p.pickupChoice === true, arrivalByStore: p.arrivalByStore || null, perPersonLimit: Number.isInteger(p.perPersonLimit) ? p.perPersonLimit : null, isOpen: !!p.isOpen, arrivalNotice: p.arrivalNotice || null, createdAt: p.createdAt, createdBy: p.createdBy || '' })),
       // 1. szint: e-mail és telefon nélkül (a rendszeren keresztül írhat nekik: hasEmail); 2. szint: minden adat
       messaging: { personalData: seesPersonalData(session), canMessage: canMessage(session), ...messagingStatus() },
       me: session.displayName || session.username, // a levelek aláírásához (lib/mailSignature.js)
@@ -66,8 +68,12 @@ async function handlePOST(request) {
 
     // Új termék vagy meglévő szerkesztése
     if (actionType === 'SAVE_PRODUCT') {
-      const { product, error } = sanitizeProductInput(payload);
+      const { product: base, error } = sanitizeProductInput(payload);
       if (error) return NextResponse.json({ error }, { status: 400 });
+      const shop = sanitizeShopFields({ ...payload, price: base.price });
+      if (shop.error) return NextResponse.json({ error: shop.error, field: shop.field }, { status: 400 });
+      const sent = Object.fromEntries(Object.entries(shop.fields).filter(([k]) => payload.id ? k in payload : true));
+      const product = { ...base, ...sent };
       if (!canManageCategory(session, product.category)) return noPermission();
 
       if (payload.id) {
@@ -75,13 +81,14 @@ async function handlePOST(request) {
         if (!existing) return NextResponse.json({ error: 'A termék nem található.' }, { status: 404 });
         if (!canManageCategory(session, existing.category)) return noPermission();
         await products.updateOne({ _id: existing._id }, { $set: { ...product, updatedAt: new Date() } });
+        if (product.images) await deleteProductImages(removedImages(existing.images, product.images)).catch(err => logSystemError('admin-preorders: kép törlése', err));
         const stripeNote = (existing.stripeUrl || null) === product.stripeUrl ? '' : product.stripeUrl ? (existing.stripeUrl ? ', Stripe link módosítva' : ', Stripe link hozzáadva') : ', Stripe link törölve';
         await addLog(db, session.username, 'ELŐRENDELÉS TERMÉK SZERKESZTÉSE', `${product.name} (${product.category})${stripeNote}`);
         return NextResponse.json({ success: true, id: String(existing._id) });
       }
 
       // pickupChoice: az új termékeknél az előrendelő kiválasztja az átvétel boltját (a régieknél nem: a felhasználó kérése, 2026-12-01)
-      const inserted = await products.insertOne({ ...product, isOpen: true, pickupChoice: true, createdAt: new Date(), createdBy: session.username });
+      const inserted = await products.insertOne({ isOpen: true, ...product, reservedStock: 0, pickupChoice: true, createdAt: new Date(), createdBy: session.username });
       await addLog(db, session.username, 'ELŐRENDELÉS TERMÉK', `Új termék: ${product.name} (${product.category})`);
       return NextResponse.json({ success: true, id: String(inserted.insertedId) });
     }
@@ -104,6 +111,7 @@ async function handlePOST(request) {
       if (!canManageCategory(session, existing.category)) return noPermission();
       const removed = await db.collection('preorders').deleteMany({ productId: String(existing._id) });
       await products.deleteOne({ _id: existing._id });
+      await deleteProductImages(existing.images).catch(err => logSystemError('admin-preorders: kép törlése', err));
       await addLog(db, session.username, 'ELŐRENDELÉS TERMÉK TÖRLÉSE', `${existing.name} (${existing.category}), ${removed.deletedCount} jelentkezéssel`);
       return NextResponse.json({ success: true });
     }

@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ConfigProvider, Button, Modal, Form, Input, InputNumber, Select, Segmented, Tag, Popconfirm, Typography, message, Empty } from 'antd';
+import { ConfigProvider, Button, Modal, Form, Input, InputNumber, Select, Segmented, Switch, Tag, Popconfirm, Typography, message, Empty } from 'antd';
 import { PlusOutlined, RightOutlined, LinkOutlined, FileExcelOutlined, EditOutlined, DeleteOutlined, LockOutlined, UnlockOutlined, TeamOutlined, EyeOutlined, CloseOutlined, CreditCardOutlined, NotificationOutlined, ShopOutlined, UpOutlined } from '@ant-design/icons';
 import { adminTheme } from '@/components/AdminPage';
 import MessageModal from '@/components/MessageModal';
 import PreorderOrders from '@/components/PreorderOrders';
 import ArrivalNoticeModal from '@/components/ArrivalNoticeModal';
+import ProductImagesField from '@/components/ProductImagesField';
 import { getGameColor } from '@/lib/gameConfig';
 import useLiveRefresh from '@/lib/useLiveRefresh';
 import { preorderLink, preorderGameLink, formatPrice, PRODUCT_NAME_MAX, PRODUCT_DESC_MAX, PRODUCT_RELEASE_MAX, PRODUCT_STOCK_MAX, PRODUCT_LIMIT_MAX, PRODUCT_PRICE_MAX, STRIPE_URL_MAX, normalizeStripeUrl, PREORDER_STORES, storeLabel, preorderStoreLink } from '@/lib/preorders';
@@ -78,7 +79,7 @@ export default function PreorderAdmin() {
 
   const openEditor = (product) => {
     setEditing(product);
-    form.setFieldsValue({ category: product.category, name: product.name || '', releaseDate: product.releaseDate || '', description: product.description || '', stock: product.stock ?? null, perPersonLimit: product.perPersonLimit ?? null, price: product.price ?? null, stripeUrl: product.stripeUrl || '', stores: product.stores || [] });
+    form.setFieldsValue({ category: product.category, name: product.name || '', releaseDate: product.releaseDate || '', description: product.description || '', stock: product.stock ?? null, perPersonLimit: product.perPersonLimit ?? null, price: product.price ?? null, stripeUrl: product.stripeUrl || '', stores: product.stores || [], images: product.images || [], kind: product.kind || 'preorder', shopEnabled: !!product.shopEnabled, isOpen: product.id ? !!product.isOpen : true, weightGrams: product.weightGrams ?? null, dimensions: product.dimensions || { lengthCm: null, widthCm: null, heightCm: null } });
   };
 
   const save = async (values) => {
@@ -342,7 +343,7 @@ export default function PreorderAdmin() {
       )}
 
       <Modal
-        title={<span style={{ fontWeight: 800, color: '#f3ece3' }}>{editing?.id ? 'Termék szerkesztése' : 'Új előrendelhető termék'}</span>}
+        title={<span style={{ fontWeight: 800, color: '#f3ece3' }}>{editing?.id ? 'Termék szerkesztése' : 'Új termék'}</span>}
         open={editing !== null}
         onCancel={() => { setEditing(null); form.resetFields(); }}
         onOk={() => form.submit()}
@@ -354,6 +355,20 @@ export default function PreorderAdmin() {
         forceRender
       >
         <Form form={form} layout="vertical" onFinish={save} requiredMark={false} className="mt-4">
+          <Form.Item name="images" label="Képek (nem kötelező)" valuePropName="value">
+            <ProductImagesField />
+          </Form.Item>
+          <Form.Item name="kind" label="Típus" initialValue="preorder">
+            <Segmented block options={[{ value: 'preorder', label: 'Előrendelés' }, { value: 'stock', label: 'Készletről' }]} data-termek-tipus />
+          </Form.Item>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <Form.Item name="isOpen" label="Látható a nyilvános oldalon" valuePropName="checked" initialValue extra="Kikapcsolva rejtett: nem lehet rendelni, a meglévő rendelések megmaradnak.">
+              <Switch checkedChildren="Aktív" unCheckedChildren="Rejtett" data-termek-aktiv />
+            </Form.Item>
+            <Form.Item name="shopEnabled" label="Online fizetés (webshop)" valuePropName="checked" initialValue={false} extra="Bekapcsolva kosárba tehető és kártyával fizethető. Ehhez ár kell.">
+              <Switch checkedChildren="Be" unCheckedChildren="Ki" data-termek-webshop />
+            </Form.Item>
+          </div>
           <Form.Item name="category" label="Játék" rules={[{ required: true, message: 'Válassz játékot!' }]}>
             <Select options={data.games.map(g => ({ value: g, label: g }))} placeholder="Melyik játékhoz tartozik?" />
           </Form.Item>
@@ -362,13 +377,14 @@ export default function PreorderAdmin() {
           </Form.Item>
           <div className="grid gap-x-4 sm:grid-cols-2">
             <Form.Item name="stock" label="Elérhető mennyiség (nem kötelező)" extra="Összesen ennyi darab rendelhető elő. Ha üresen hagyod, nincs felső határ.">
-              <InputNumber min={1} max={PRODUCT_STOCK_MAX} precision={0} suffix="db" placeholder="Nincs felső határ" style={{ width: '100%' }} />
+              <InputNumber min={0} max={PRODUCT_STOCK_MAX} precision={0} suffix="db" placeholder="Nincs felső határ" style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item name="perPersonLimit" label="Limit személyenként" rules={[{ required: true, message: 'Add meg a limitet (0 = korlátlan)!' }]} extra="Kötelező. A 0 korlátlant jelent. Az azonos e-mail cím és az azonos telefonszám is egy vásárlónak számít.">
               <InputNumber min={0} max={PRODUCT_LIMIT_MAX} precision={0} suffix="db / fő" placeholder="0 = korlátlan" style={{ width: '100%' }} />
             </Form.Item>
           </div>
-          <Form.Item name="price" label="Ár (nem kötelező)" extra="Darabonkénti ár forintban. A vásárló a termék mellett és a végösszegnél is látja.">
+          <Form.Item name="price" label="Ár" dependencies={['shopEnabled']} extra="Darabonkénti ár forintban. Online fizetésnél kötelező, egyébként elhagyható."
+            rules={[({ getFieldValue }) => ({ validator: (_, v) => (getFieldValue('shopEnabled') && !(Number.isInteger(v) && v > 0) ? Promise.reject(new Error('Online fizetéshez adj meg 0-nál nagyobb árat.')) : Promise.resolve()) })]}>
             <InputNumber min={0} max={PRODUCT_PRICE_MAX} precision={0} step={500} suffix="Ft" placeholder="Pl.: 25000" style={{ width: '100%' }} formatter={(val) => (val === undefined || val === null || val === '' ? '' : String(val).replace(/\B(?=(\d{3})+(?!\d))/g, ' '))} parser={(val) => String(val || '').replace(/\D/g, '')} />
           </Form.Item>
           <Form.Item name="stores" label="Bolt (nem kötelező)" extra="Melyik boltban vehető át. Ha üresen hagyod, mindegyikben. A bolt linkjén csak az ott átvehető termékek látszanak, az összesítőn minden.">
@@ -382,6 +398,18 @@ export default function PreorderAdmin() {
           <Form.Item name="releaseDate" label="Megjelenés (nem kötelező)">
             <Input maxLength={PRODUCT_RELEASE_MAX} placeholder="Pl.: 2026. november 14." />
           </Form.Item>
+          <details className="mb-4 rounded-lg border border-[#2a2022] bg-[#140f10] px-3 py-2" data-szallitasi-adatok>
+            <summary className="cursor-pointer min-h-[44px] flex items-center" style={{ color: '#E0D6C8', fontWeight: 600 }}>Szállítási adatok (nem kötelező)</summary>
+            <p style={{ color: '#9a8a8c', fontSize: 13, margin: '4px 0 12px' }}>A csomagküldéshez lesz rá szükség. Most még nem jelenik meg sehol.</p>
+            <Form.Item name="weightGrams" label="Súly csomagolva">
+              <InputNumber min={1} max={100000} precision={0} suffix="g" placeholder="Pl.: 850" style={{ width: '100%' }} />
+            </Form.Item>
+            <div className="grid grid-cols-3 gap-2">
+              <Form.Item name={['dimensions', 'lengthCm']} label="Hossz"><InputNumber min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+              <Form.Item name={['dimensions', 'widthCm']} label="Szélesség"><InputNumber min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+              <Form.Item name={['dimensions', 'heightCm']} label="Magasság"><InputNumber min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+            </div>
+          </details>
           <Form.Item name="description" label="Leírás (nem kötelező)" extra="Pl. tartalom, átvétel módja. A nyilvános oldalon a termék alatt jelenik meg.">
             <Input.TextArea maxLength={PRODUCT_DESC_MAX} autoSize={{ minRows: 3, maxRows: 8 }} />
           </Form.Item>
