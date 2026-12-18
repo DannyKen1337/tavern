@@ -1,5 +1,6 @@
 import { getTavernDb } from '@/lib/mongodb';
 import { ORDERS } from '@/lib/shop/orders';
+import ShopClearCart from '@/components/ShopClearCart';
 
 export const metadata = { title: 'Rendelés – Tavern', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,7 @@ export default async function OrderThanksPage({ searchParams }) {
   return (
     <main className="min-h-screen bg-[#121212] flex items-center justify-center p-4">
       <div className="bg-[#1a1012] p-8 rounded-2xl border-2 border-[#4A2E33] shadow-xl w-full max-w-lg text-center" data-rendeles-allapot={status || 'ismeretlen'}>
+        {paid && <ShopClearCart />}
         <h1 className="text-3xl font-bold text-[#E5B15D] font-serif mb-4">{title}</h1>
         {number && <p className="text-[#E0D6C8] mb-3">A rendelésed száma: <b data-rendelesszam>{number}</b></p>}
         <p className="text-[#E0D6C8]">
@@ -33,7 +35,7 @@ export default async function OrderThanksPage({ searchParams }) {
               ? 'Nem történt fizetés. A termékeket fél órán át még félretesszük neked, utána újra elérhetők lesznek.'
               : 'Ha fizettél, pár másodperc múlva megérkezik a visszaigazoló levél. Ha nem jön, írj nekünk a rendelésszámmal.'}
         </p>
-        <p className="mt-6 flex justify-center gap-6"><a href="/elorendeles" className="text-[#E5B15D] inline-flex items-center min-h-[44px]">Vissza a termékekhez</a></p>
+        <p className="mt-6 flex justify-center gap-6"><a href={cancelled ? '/bolt/kosar' : '/bolt'} className="text-[#E5B15D] inline-flex items-center min-h-[44px]">{cancelled ? 'Vissza a kosárhoz' : 'Vissza a bolthoz'}</a></p>
       </div>
     </main>
   );

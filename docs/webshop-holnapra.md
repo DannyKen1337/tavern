@@ -39,7 +39,14 @@ Megjegyzés a mai munkából: a webshopban az a termék vehető meg online, amel
 
 ---
 
-## 4. Nyilvános bolt: terméklista, termékkártya, terméklap
+## 4. Nyilvános bolt: terméklista, termékkártya, terméklap – KÉSZ (2026-12-18 este)
+
+Elkészült: `/bolt` (lista szűrőchipekkel és rendezéssel), `/bolt/[id]` (galéria, termékadatok, telefonon ragadós vásárlási sáv, `generateMetadata` Open Graph képpel), `/bolt/kosar` (kosár, bolti átvétel, adatok, ÁSZF, „Tovább a fizetéshez”), a kosár a böngészőben (`lib/shop/cart.js`, csak `productId` + `quantity`), fizetés után a köszönő oldal üríti. Modulok: `lib/shop/catalog.js`, `lib/shop/catalogView.js`, `components/Shop*.jsx`, `components/Shop.module.css`. Teszt: `lib/shop/catalog.test.mjs` (5), e2e `bolt` (26). Még nincs: link a weboldalról és a naptárból a bolthoz, `/bolt` a sitemapben (élesítéskor).
+
+Hátravan: az admin „Rendelések” nézet (`components/OrdersAdmin.jsx`) átnézése a felületi skillekkel.
+
+<details><summary>Az eredeti leírás</summary>
+
 
 Készítsd el a nyilvános webshop terméklistázó, termékkártya és részletes terméklap komponenseit a `weblap-szerkesztes` ágon, kifejezetten mobil-first szemlélettel.
 
@@ -76,3 +83,5 @@ Először nézd meg a meglévő nyilvános előrendelési oldalakat (`app/(napta
    - Futtasd a releváns teszteket és az ESLintet.
 
 Megjegyzés a mai munkából: kosár még nincs (a mai fázisban csak a `POST /api/shop/checkout` API készült el: `{ items: [{ productId, quantity }], shipping: { type: 'pickup', store }, customer: { name, email, phone }, acceptTerms: true }`, válasz `{ checkoutUrl, orderNumber }`). A kosarat (localStorage) és a „Tovább a fizetéshez” lépést is ebben a körben kell megépíteni. A fizetés utáni oldal: `/rendeles/koszonjuk?rendeles=<szám>`.
+
+</details>
