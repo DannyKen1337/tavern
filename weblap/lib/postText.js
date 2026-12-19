@@ -18,7 +18,7 @@ export function shortUrl(url) {
   }
 }
 
-function splitLinks(line) {
+export function splitLinks(line) {
   const out = [];
   let last = 0;
   for (const m of line.matchAll(URL_RE)) {
@@ -51,4 +51,16 @@ export function tidyPost(text) {
   const paragraphs = paras.map(p => p.map(splitLinks));
   const plain = paras.map(p => p.join(' ')).join(' ');
   return { paragraphs, tags, long: plain.length > 180 || paras.length > 2 || tags.length > 0 };
+}
+
+export function linkParagraphs(text) {
+  const paras = [];
+  let cur = [];
+  for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+    const l = raw.trim();
+    if (l) cur.push(splitLinks(l));
+    else if (cur.length) { paras.push(cur); cur = []; }
+  }
+  if (cur.length) paras.push(cur);
+  return paras;
 }

@@ -81,7 +81,7 @@ export default function ShopCart({ products, account = null, paymentsOn = true }
                 <Link href={productHref(p)} className={s.lineImg} tabIndex={-1} aria-hidden="true"><ProductImage product={p} /></Link>
                 <div className={s.lineMain}>
                   <div className={s.lineTop}><Link href={productHref(p)} className={s.lineName}>{p.name}</Link><b className={s.lineSum}>{formatHuf(p.price * quantity)}</b></div>
-                  <span className={s.note}>{formatHuf(p.price)} / db{quantity > max ? ` · most csak ${max} db rendelhető` : ''}</span>
+                  <span className={`${s.note} ${s.num}`}>{formatHuf(p.price)} / db{quantity > max ? ` · most csak ${max} db rendelhető` : ''}</span>
                   <div className={s.lineCtl}>
                     <Stepper value={quantity} max={max} name={p.name} onChange={(v) => cart.setQty(p.id, v, max)} />
                     <button type="button" className={s.remove} onClick={() => cart.remove(p.id)}>Törlés</button>
@@ -98,21 +98,24 @@ export default function ShopCart({ products, account = null, paymentsOn = true }
       <form className={s.panel} onSubmit={submit} noValidate data-penztar>
         <h2 className={s.h2}>Átvétel és adatok</h2>
         {!paymentsOn && <p className={s.err} data-fizetes-ki>Az online fizetés hamarosan indul. Addig a termékeket előrendelheted.</p>}
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className={s.note} style={{ marginBottom: 8 }}>Hol veszed át?</legend>
+        <fieldset className={s.group}>
+          <legend className={s.legend}>Hol veszed át?</legend>
           {stores.length === 0
             ? <p className={s.err}>Ezeket a termékeket nem lehet ugyanabban a boltban átvenni. Rendeld meg őket külön.</p>
             : <div className={s.storeOpts}>{stores.map(id => <label key={id} className={s.storeOpt}><input type="radio" name="store" value={id} checked={chosen === id} onChange={() => setStore(id)} />{STORE_LABELS[id]}</label>)}</div>}
           {errors.store && <p className={s.err}>{errors.store}</p>}
         </fieldset>
-        <Field id="kosar-nev" label="Teljes név" icon={ICONS.user} value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoComplete="name" />
-        <Field id="kosar-email" label="E-mail-cím" icon={ICONS.mail} type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} autoComplete="email" hint="Ide küldjük a visszaigazolást és a számlát." />
-        <Field id="kosar-tel" label="Telefonszám" icon={ICONS.phone} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} autoComplete="tel" />
+        <div className={s.group}>
+          <p className={s.legend}>Elérhetőségeid</p>
+          <Field id="kosar-nev" label="Teljes név" icon={ICONS.user} value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoComplete="name" maxLength={120} enterKeyHint="next" />
+          <Field id="kosar-email" label="E-mail-cím" icon={ICONS.mail} type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" hint="Ide küldjük a visszaigazolást és a számlát." />
+          <Field id="kosar-tel" label="Telefonszám" icon={ICONS.phone} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} autoComplete="tel" maxLength={25} enterKeyHint="done" />
+        </div>
         <input className={s.hp} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <label className={s.terms}><span className="tv-check"><input type="checkbox" className="tv-check-input" checked={terms} onChange={(e) => setTerms(e.target.checked)} data-aszf /><Tick /></span><span>Elfogadom az <a href="/aszf" target="_blank" rel="noopener">ÁSZF-et</a> és az <a href="/adatkezeles" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>.</span></label>
         {errors.terms && <p className={s.err}>{errors.terms}</p>}
         {errors.form && <p className={s.err} role="alert" data-penztar-hiba>{errors.form}</p>}
-        <button type="submit" className={s.cta} disabled={busy || !paymentsOn || stores.length === 0} data-fizetes>{busy ? 'Átirányítás a fizetéshez…' : `Tovább a fizetéshez · ${formatHuf(total)}`}</button>
+        <button type="submit" className={`${s.cta} ${s.ctaBig}`} disabled={busy || !paymentsOn || stores.length === 0} data-fizetes>{busy ? 'Átirányítás a fizetéshez…' : `Tovább a fizetéshez · ${formatHuf(total)}`}</button>
       </form>
     </div>
   );

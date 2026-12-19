@@ -74,7 +74,7 @@ try {
   await p.type('#elo-name', v.name);
   await p.type('#elo-email', v.email);
   await p.type('#elo-phone', v.phone);
-  await p.click('[data-aszf] input');
+  await p.$eval('[data-aszf] input', e => e.click());
   await p.click('button[type="submit"]');
   await wait(600);
   ok(/Válaszd ki, melyik boltban veszed át\./.test(await p.evaluate(() => document.body.innerText)) && !(await row(v.email, A)), 'bolt nélkül nem küldi el, és szól');

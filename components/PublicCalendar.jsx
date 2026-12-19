@@ -2,8 +2,8 @@
 import Link from 'next/link';
 
 import { useState } from 'react';
-import { Grid, ConfigProvider, Drawer } from 'antd';
-import { SearchOutlined, CloseCircleFilled, CloseOutlined, DownOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
+import { Grid, ConfigProvider } from 'antd';
+import { SearchOutlined, CloseCircleFilled, CloseOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useCalendar } from '@/app/useCalendar';
 import { EventList } from '@/components/calendar/EventList';
 import { PublicModals } from '@/components/calendar/PublicModals';
@@ -56,7 +56,6 @@ function PublicCalendarView({ app, embed, fixedStore }) {
   const [activeFilters, setActiveFilters] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [gamesOpen, setGamesOpen] = useState(false);
   // játékosfiók (lib/playerAccount.js): a fejlécben „Fiókom” vagy „Belépés” (csak ha van belépési mód; beágyazva nem)
   const player = usePlayerAccount();
   const [view, setView] = useState(() => {
@@ -256,28 +255,15 @@ function PublicCalendarView({ app, embed, fixedStore }) {
               </div>
             )}
             {isSearching && <p className={s.resultCount}>{searchResults.length} találat</p>}
-            <button type="button" className={s.gamesBtn} aria-haspopup="dialog" onClick={() => setGamesOpen(true)}>
-              {activeFilters.length === 0 ? <span>Játékok · mind</span> : <span>Játékok · {activeFilters.length}</span>}
-              <span className={s.gamesDots} aria-hidden="true">{activeFilters.slice(0, 5).map(g => <i key={g} style={{ background: GAME_CONFIG[g]?.color }} />)}</span>
-              <DownOutlined aria-hidden="true" />
-            </button>
-            <Drawer open={gamesOpen} onClose={() => setGamesOpen(false)} placement="bottom" size="auto" title={null} closable={false} rootClassName={s.sheetRoot}>
-              <div className={s.sheet} role="group" aria-label="Játékok">
-                <div className={s.sheetHead}>
-                  <b>Játékok</b>
-                  <button type="button" className={s.linkBtn} onClick={() => setActiveFilters([])}>Minden játék</button>
-                </div>
-                {Object.keys(GAME_CONFIG).filter(g => g !== 'Egyéb').map(game => (
-                  <label key={game} className={s.sheetRow}>
-                    <span className={s.chipDot} style={{ background: GAME_CONFIG[game].color }} aria-hidden="true" />
-                    <span style={{ flex: 1 }}>{game}</span>
-                    <input type="checkbox" checked={activeFilters.includes(game)} onChange={() => toggleFilter(game)} />
-                  </label>
-                ))}
-                <a className={s.sheetLink} href={`/api/export?${icsParams.toString()}`}>Naptárba mentés (ICS)</a>
-                <button type="button" className={s.sheetDone} onClick={() => setGamesOpen(false)}>Kész</button>
-              </div>
-            </Drawer>
+            <div className={s.chipScroll} role="group" aria-label="Játék" data-jatek-csuszka>
+              <button type="button" className={s.chip} aria-pressed={activeFilters.length === 0} onClick={() => setActiveFilters([])}>Minden játék</button>
+              {Object.keys(GAME_CONFIG).filter(g => g !== 'Egyéb').map(game => (
+                <button key={game} type="button" className={s.chip} aria-pressed={activeFilters.includes(game)} onClick={() => toggleFilter(game)}>
+                  <span className={s.chipDot} style={{ background: GAME_CONFIG[game].color }} aria-hidden="true" />{game}
+                </button>
+              ))}
+              {!embed && <a className={s.ics} href={`/api/export?${icsParams.toString()}`}>Naptárba mentés</a>}
+            </div>
           </>
         ) : (
           <>
@@ -303,7 +289,7 @@ function PublicCalendarView({ app, embed, fixedStore }) {
                 <span className={s.chipDot} style={{ background: GAME_CONFIG[game].color }} aria-hidden="true" />{game}
               </button>
             ))}
-            {!embed && <a className={s.ics} href={`/api/export?${icsParams.toString()}`} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Naptárba mentés (ICS)</a>}
+            {!embed && <a className={s.ics} href={`/api/export?${icsParams.toString()}`}>Naptárba mentés (ICS)</a>}
           </div>
   
           </>

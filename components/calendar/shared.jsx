@@ -20,12 +20,24 @@ export const tavernTheme = {
     colorTextHeading: '#E5B15D',
     colorTextPlaceholder: '#a8999b',
     colorError: '#ef7b74', // a sötét háttéren is olvasható piros (az alap #dc4446 kontrasztja kevés)
+    colorTextSecondary: '#b8aca7',
+    colorTextTertiary: '#a3958f',
+    fontFamily: 'var(--font-manrope), system-ui, sans-serif',
+    borderRadius: 10,
+    borderRadiusLG: 16,
+    borderRadiusSM: 6,
+    controlHeightLG: 44,
+    boxShadowSecondary: '0 12px 32px rgba(0, 0, 0, 0.45)',
   },
   components: {
     Modal: { contentBg: '#1a1012', headerBg: '#1a1012', paddingMD: 24 },
     Table: { colorBgContainer: '#2B1A1C', headerBg: '#1a1012', borderColor: '#4A2E33' },
-    Input: { colorBgContainer: '#2B1A1C' },
-    Select: { colorBgContainer: '#2B1A1C' }
+    Input: { colorBgContainer: '#2B1A1C', inputFontSize: 16, inputFontSizeLG: 16 },
+    InputNumber: { inputFontSize: 16, inputFontSizeLG: 16 },
+    Select: { colorBgContainer: '#2B1A1C', fontSize: 16, optionFontSize: 15 },
+    Button: { fontWeight: 700, primaryColor: '#120d0e', primaryShadow: 'none', defaultShadow: 'none', dangerShadow: 'none' },
+    Card: { colorBorderSecondary: '#2f2326', boxShadowTertiary: 'none' },
+    Tag: { defaultBg: '#2a2022' },
   }
 };
 

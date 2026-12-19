@@ -16,6 +16,8 @@ export default function ShopProductCard({ product }) {
   const max = maxForCart(product);
   const state = availability(product);
   const href = productHref(product);
+  const atMax = qty > 0 && qty >= max && max > 0;
+  const limitText = product.perPersonLimit && max === product.perPersonLimit ? `Legfeljebb ${max} db/fő` : `Most legfeljebb ${max} db`;
   const [anim, setAnim] = useState(false);
   const addOne = () => { cart.add(product.id, 1, max); setAnim(true); toast(`Kosárba tettük: ${product.name}`); };
   const change = (v) => { if (v === 0) setAnim(true); cart.setQty(product.id, v, max); };
@@ -33,7 +35,7 @@ export default function ShopProductCard({ product }) {
         <span className={s.game}>{product.category}</span>
         <Link href={href} className={s.name}>{product.name}</Link>
         <b className={s.price} data-ar>{formatHuf(product.price)}</b>
-        <span className={s.avail} data-allapot={state.key}>{state.label}</span>
+        <span className={s.avail} data-allapot={atMax ? 'max' : state.key}>{atMax ? limitText : state.label}</span>
       </div>
       <div className={s.actions}>
         <div className="tv-swap-cell" key={qty > 0 ? 'van' : 'nincs'} data-anim={anim ? '' : undefined}>
@@ -41,7 +43,6 @@ export default function ShopProductCard({ product }) {
             ? <Stepper value={qty} max={max} name={product.name} onChange={change} />
             : <button type="button" className={s.add} disabled={max === 0} onClick={guard(addOne)} data-kosarba>{max === 0 ? 'Elfogyott' : 'Kosárba'}</button>}
         </div>
-        {qty > 0 && qty >= max && max > 0 && <p className={s.hint}>{product.perPersonLimit && max === product.perPersonLimit ? `Legfeljebb ${max} db/fő` : `Ennyi rendelhető most`}</p>}
       </div>
     </article>
   );

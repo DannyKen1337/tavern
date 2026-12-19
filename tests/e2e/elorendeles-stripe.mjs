@@ -46,7 +46,7 @@ try {
   ok(!!(await p.$('[data-megveszem]')) && /később fizetek/.test(await p.evaluate(() => document.body.innerText)), 'van „Megveszem most” és „Csak előrendelem” gomb');
   // ÁSZF nélkül a gombok le vannak tiltva
   ok(await p.$eval('[data-megveszem]', x => x.disabled) && !!(await p.$('[data-aszf-tipp]')), 'az ÁSZF elfogadása nélkül a „Megveszem most” nem nyomható');
-  await p.click('[data-aszf] input');
+  await p.$eval('[data-aszf] input', e => e.click());
   // hiányos adatokkal nem megy tovább
   await p.click('[data-megveszem]');
   await wait(400);
@@ -90,7 +90,7 @@ try {
   await e.type('input[autocomplete="name"]', 'Beépített Béla');
   await e.type('input[autocomplete="email"]', 'bela@pelda.hu');
   await e.type('input[autocomplete="tel"]', '+36 30 333 4444');
-  await e.click('[data-aszf] input');
+  await e.$eval('[data-aszf] input', e => e.click());
   await e.$('[data-atvetel-bolt="debrecen"]').then(x => x?.click()); // átvétel helye (2026-12-01 óta kötelező)
   await e.click('[data-megveszem]');
   const tab = await Promise.race([opened, wait(8000).then(() => null)]);

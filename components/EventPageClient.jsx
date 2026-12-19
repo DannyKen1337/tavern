@@ -14,6 +14,7 @@ import s from './EventPage.module.css';
 import EventImage from '@/components/EventImage';
 import BackToAccount from '@/components/BackToAccount';
 import SaveEventButton from '@/components/SaveEventButton';
+import LinkedText from '@/components/ui/LinkedText';
 
 // Megosztható eseményoldal (/esemeny/[id]). A szerver által betöltött adatokkal azonnal megjelenik,
 // majd a naptár adataiból frissül (pl. jelentkezés után a létszám). A nyilvános naptár kinézete (sötét alap, arany,
@@ -84,7 +85,7 @@ export default function EventPageClient({ eventId, initialEvent, maintenance = f
         <BackToAccount />
         <Link href="/naptar" className={s.back}>‹ Vissza a naptárhoz</Link>
 
-        <article className={s.card} style={{ boxShadow: `inset 0 0 0 1.5px ${special ? special.color : evt.isFeatured ? '#e5b15d' : '#241b1d'}` }}>
+        <article className={s.card} style={{ boxShadow: `inset 0 0 0 1px ${special ? special.color : evt.isFeatured ? '#c9a24a' : '#2f2326'}` }}>
           <div className={s.stripe} style={{ background: special ? special.gradient : color }} aria-hidden="true" />
           <header className={s.head}>
             <span className={s.logo}>
@@ -113,7 +114,7 @@ export default function EventPageClient({ eventId, initialEvent, maintenance = f
           {counted && (
             <section className={s.box} aria-label="Létszám">
               <div className={s.countRow}>
-                <b className={s.count}>{evt.current_players}<span> / {evt.max_players}</span></b>
+                <b className={s.count}>{evt.current_players}<span> / {evt.max_players} fő</span></b>
                 <span className={isFull ? s.full : s.free}>{isFull ? `Betelt${evt.queue_count > 0 ? ` · ${evt.queue_count} várólistán` : ''}` : `${free} hely szabad`}</span>
               </div>
               <span className={s.meter} data-sav aria-hidden="true"><span style={{ width: `${evt.max_players ? Math.min(100, (evt.current_players / evt.max_players) * 100) : 0}%` }} /></span>
@@ -125,7 +126,7 @@ export default function EventPageClient({ eventId, initialEvent, maintenance = f
           {evt.description && (
             <section className={s.box} aria-label="Leírás">
               <p className={s.label}>Leírás</p>
-              <p className={s.desc} data-esemeny-leiras>{evt.description}</p>
+              <LinkedText text={evt.description} className={s.desc} linkClassName={s.descLink} data-esemeny-leiras />
             </section>
           )}
 

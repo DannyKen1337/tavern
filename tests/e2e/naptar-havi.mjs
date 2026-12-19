@@ -42,7 +42,7 @@ try {
   await p.screenshot({ path: `${SHOTS}t6-vaz.jpg`, quality: 60 });
   await pickStore(p);
   ok(!!(await p.$('[data-uj-naptar]')), 'vendég: az új kinézet');
-  ok(!(await p.evaluate(() => [...document.querySelectorAll('button')].some(e => e.textContent.trim() === 'Riftbound' && e.offsetParent))), 'vendég: nincs kifutó chip-sor');
+  ok(await p.$eval('[data-jatek-csuszka]', el => el.getBoundingClientRect().height < 60 && el.scrollWidth > el.clientWidth).catch(() => false), 'vendég: a játékchipek egy görgethető sorban, nem futnak ki több sorba');
   const emb = await page(b, null, 402, 874);
   await emb.goto(`${BASE}/embed?store=debrecen`, { waitUntil: 'networkidle2', timeout: 240000 });
   await emb.waitForSelector('[aria-label="Előző hónap"]', { timeout: 60000 }).catch(() => {});
@@ -65,20 +65,16 @@ try {
   ok(first && second && second > first, '1. nyíllal lehet lépni a napok között');
   ok((await p.$$eval('[aria-label="Helyszín"] button', bs => bs.map(x => x.textContent.trim()).join('|'))).startsWith('Debrecen|'), '2. rövid boltnevek');
   ok((await visible(p, 'input[type=search], input[aria-label="Keresés az események között"]')) === 0 && !!(await p.$('button[aria-label="Keresés"]')), '2. a kereső ikon mögött');
-  ok(!(await p.evaluate(() => [...document.querySelectorAll('button')].some(e => e.textContent.trim() === 'Riftbound' && e.offsetParent))), '2. nincs kifutó chip-sor');
-  await p.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('Játékok')).click());
-  await p.waitForFunction(() => [...document.querySelectorAll('label')].some(l => l.textContent.includes('Riftbound') && l.offsetParent), { timeout: 5000 }).catch(() => {});
-  ok(await p.evaluate(() => [...document.querySelectorAll('label')].some(l => l.textContent.includes('Riftbound') && l.offsetParent)), '2. a Játékok gomb alsó lapot nyit a játékokkal');
+  const strip = await p.$eval('[data-jatek-csuszka]', el => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth, ox: getComputedStyle(el).overflowX, bar: getComputedStyle(el).scrollbarWidth, minH: Math.min(...[...el.querySelectorAll('button')].map(x => x.getBoundingClientRect().height)) }));
+  ok(strip.ox === 'auto' && strip.sw > strip.cw && strip.bar === 'none' && strip.h < 60 && strip.minH >= 44, `2. a játékchipek egy vízszintesen görgethető sorban, rejtett görgetősávval, 44 px-esek (${JSON.stringify(strip)})`);
+  await p.evaluate(() => [...document.querySelectorAll('[data-jatek-csuszka] button')].find(e => e.textContent.includes('Pokémon TCG')).click());
+  await wait(400);
+  const pressed = await p.$$eval('[data-jatek-csuszka] button[aria-pressed="true"]', bs => bs.map(x => x.textContent.trim()));
+  ok(pressed.length === 1 && pressed[0].includes('Pokémon TCG'), `2. a kiválasztott chip aktív, a „Minden játék” nem (${pressed.join(', ')})`);
   await p.screenshot({ path: `${SHOTS}t6-jatekok.jpg`, quality: 60 });
-  await p.evaluate(() => [...document.querySelectorAll('label')].find(l => l.textContent.includes('Pokémon TCG') && l.offsetParent).click());
-  await p.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Kész').click());
+  await p.evaluate(() => [...document.querySelectorAll('[data-jatek-csuszka] button')].find(e => e.textContent.trim() === 'Minden játék').click());
   await wait(600);
-  ok(await p.evaluate(() => [...document.querySelectorAll('button')].some(e => /Játékok · 1/.test(e.textContent))), '2. a gombon látszik, hány játék van kiválasztva');
-  await p.evaluate(() => [...document.querySelectorAll('button')].find(e => /Játékok/.test(e.textContent)).click());
-  await wait(300);
-  await p.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Minden játék').click());
-  await p.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Kész').click());
-  await wait(600);
+  ok((await p.evaluate(() => document.documentElement.scrollWidth)) === 402, '2. a chipsor miatt sincs vízszintes görgetés az oldalon');
 
   // (ha a hónap utolsó napja van, előbb vissza a mai hónapra: ott a mai, üres nap)
   { const t = new Date(); t.setDate(t.getDate() + 1); if (t.getMonth() !== new Date().getMonth()) { await p.click('[aria-label="Előző hónap"]').catch(() => {}); await wait(500); const td = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }); await p.click(`[data-day="${td}"]`).catch(() => {}); await wait(400); } }

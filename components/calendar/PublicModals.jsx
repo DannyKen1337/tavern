@@ -9,6 +9,7 @@ import { isSpecialEvent } from '@/lib/eventTypes';
 import { rgnEventId } from '@/lib/rgn';
 import { AttendeeNames, EventTypeTag, STORES, ShareEventButton, defaultLogoUrl, getCategoryImage } from './shared';
 import SaveEventButton from '@/components/SaveEventButton';
+import LinkedText from '@/components/ui/LinkedText';
 
 const { Title } = Typography;
 
@@ -68,7 +69,7 @@ export const PublicModals = ({ app }) => {
               );
             })()}
             {selectedEventDetails.description && (
-              <div className="bg-[#2B1A1C] p-4 rounded-xl border border-[#4A2E33] mt-4"><strong style={{ color: '#E5B15D' }}>Leírás:</strong><p data-esemeny-leiras style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 8, color: '#baaaac' }}>{selectedEventDetails.description}</p></div>
+              <div className="mt-4 border-t border-[#2f2326] pt-4"><p className="m-0 text-[13px] font-extrabold uppercase tracking-[0.06em] text-[#a3958f]">Leírás</p><LinkedText text={selectedEventDetails.description} data-esemeny-leiras className="mt-2 max-w-[65ch] text-[15px] leading-[1.6] text-[#d9cfc8] [overflow-wrap:anywhere] [&_p]:m-0 [&_p+p]:mt-3" linkClassName="text-[#e5b15d] underline underline-offset-2" /></div>
             )}
             {isPokemonPrerelease(selectedEventDetails) && <p style={{ textAlign: 'center', color: '#E0D6C8' }} data-prerelease-megjegyzes>A jelentkezés linkjét a helyi közösségben osztjuk meg.</p>}
             {!selectedEventDetails.isOpenAttendance && !selectedEventDetails.external_url && !isPokemonPrerelease(selectedEventDetails) && (

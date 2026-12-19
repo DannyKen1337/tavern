@@ -37,6 +37,7 @@ try {
   await ph.goto(`${BASE}/webshop/kosar`, { waitUntil: 'networkidle2' });
   await ph.waitForSelector('[data-aszf]');
   const off = await ph.$eval('.tv-tick-mark', e => getComputedStyle(e).strokeDashoffset);
+  await ph.$eval('[data-aszf]', e => e.scrollIntoView({ block: 'center' }));
   await ph.click('[data-aszf]');
   await wait(450);
   const on = await ph.evaluate(() => ({ dash: getComputedStyle(document.querySelector('.tv-tick-mark')).strokeDashoffset, checked: document.querySelector('[data-aszf]').checked }));

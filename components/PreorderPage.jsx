@@ -12,7 +12,6 @@ import { ArrowLabel } from '@/components/ui/LinkText';
 // a jogi oldalak (a weboldalon: /adatkezeles, /aszf; NEXT_PUBLIC_PRIVACY_URL / NEXT_PUBLIC_TERMS_URL felülírhatja)
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
 // a kis jogi linkek is legalább 44 px magasan koppinthatók (a szöveg sorában)
-const TAP = { display: 'inline-flex', alignItems: 'center', minHeight: 44 };
 const TERMS_URL = process.env.NEXT_PUBLIC_TERMS_URL || '/aszf';
 
 
@@ -47,7 +46,7 @@ function QuantityStepper({ value, onChange, label, max }) {
 const privacyText = (
   <>
     A nevedet, az e-mail címedet és a telefonszámodat csak a bolt munkatársai látják. Kizárólag az előrendelés intézéséhez (értesítés, átvétel) használjuk, harmadik félnek nem adjuk át, és az előrendelés lezárása után legfeljebb 6 hónappal automatikusan töröljük.
-    {' '}<a style={TAP} href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelési tájékoztató</a>
+    <a className={s.privacyLink} href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Adatkezelési tájékoztató</a>
   </>
 );
 
@@ -247,7 +246,7 @@ export default function PreorderPage({ products = [], focusId = null, game = nul
                           {p.releaseDate && <span className={s.release}>Megjelenés: {p.releaseDate}</span>}
                           {p.stores?.length > 0 ? <span className={s.meta} data-atvetel>Átvétel: {storesText(p)}</span> : !store && <span className={s.meta} data-atvetel>Átvétel: bármelyik boltunkban</span>}
                           {!soldOut && (p.perPersonLimit > 0 || p.remaining !== null) && (
-                            <span className={s.meta}>{[p.perPersonLimit > 0 && `Személyenként legfeljebb ${p.perPersonLimit} db`, p.remaining !== null && `Még ${p.remaining} db foglalható`].filter(Boolean).join(' · ')}</span>
+                            <span className={`${s.meta} ${s.num}`}>{[p.perPersonLimit > 0 && `Személyenként legfeljebb ${p.perPersonLimit} db`, p.remaining !== null && `Még ${p.remaining} db foglalható`].filter(Boolean).join(' · ')}</span>
                           )}
                           {p.buyNow && !soldOut && <span className={s.meta}>Most azonnal ki is fizetheted</span>}
                           {p.description && <span className={s.desc}>{p.description}</span>}
@@ -284,6 +283,7 @@ export default function PreorderPage({ products = [], focusId = null, game = nul
         <section className={`${s.panel} ${s.fields}`} aria-labelledby="elo-2">
           <h2 id="elo-2" className={s.h2}>{!(embed && focused) && <span className={s.step}>2</span>}Elérhetőségeid</h2>
           <AccountStrip account={account} providers={providers} embed={embed} text="Belépve kitöltjük helyetted." />
+          {!account && providers.length > 0 && <p className={s.or} aria-hidden="true">vagy add meg kézzel</p>}
           <Field id="elo-name" label="Teljes név" icon={ICONS.user} value={values.name} onChange={set('name')} onBlur={leave('name')}
             error={errorOf('name')} ok={okOf('name')} maxLength={120} autoComplete="name" enterKeyHint="next" />
           <Field id="elo-email" label="E-mail cím" icon={ICONS.mail} type="email" inputMode="email" value={values.email} onChange={set('email')} onBlur={leave('email')}
