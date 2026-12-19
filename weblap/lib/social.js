@@ -12,6 +12,8 @@ import 'server-only';
 import { dedupeSharedPosts } from './socialDedupe.js';
 import { viaImageProxy } from './socialImage.js';
 import { facebookPostUrl } from './socialLink.js';
+import { demoFacebookPosts } from './socialDemo.js';
+import { isTestEnv } from '@/lib/testEnv';
 
 // a tesztekhez a Graph API címe helyi hamis szerverre cserélhető (élesben nem)
 const TEST_GRAPH = process.env.NODE_ENV !== 'production' && process.env.META_GRAPH_TEST_BASE;
@@ -49,8 +51,13 @@ function facebookPages() {
   return process.env.FB_PAGE_ID && process.env.META_ACCESS_TOKEN ? [{ store: 'debrecen', id: process.env.FB_PAGE_ID, token: process.env.META_ACCESS_TOKEN }] : [];
 }
 
+// A tesztkörnyezetben (TEST_ENV=1), ha nincs beállított Facebook-oldal, bemutató posztok jelennek meg (weblap/lib/socialDemo.js;
+// 2026-12-19, a felhasználó kérése). TEST_FB_DEMO=0 kikapcsolja.
+const demoPosts = () => isTestEnv() && process.env.TEST_FB_DEMO !== '0' && facebookPages().length === 0;
+
 // Minden beállított oldal posztjai együtt; mindegyik poszt tudja, melyik bolté (store)
 export async function getFacebookPosts(limit = 12) {
+  if (demoPosts()) return demoFacebookPosts().slice(0, limit);
   const lists = await Promise.all(facebookPages().map(async (page) => {
     // attachments: a több képes (album) posztok összes képe (images); egy képnél csak a full_picture
     const [data, picture] = await Promise.all([
@@ -94,6 +101,6 @@ export async function getInstagramPosts(limit = 12) {
 }
 
 export const socialConfigured = () => ({
-  facebook: facebookPages().length > 0,
+  facebook: facebookPages().length > 0 || demoPosts(),
   instagram: !!(process.env.META_ACCESS_TOKEN && process.env.IG_USER_ID),
 });

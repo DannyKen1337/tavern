@@ -33,6 +33,10 @@ try {
   await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2', timeout: 120000 }), p.keyboard.press('Enter')]);
   await wait(800);
   ok(new URL(p.url()).pathname === '/', `belépés után vissza a weboldalra (${p.url()})`);
+  await p.$eval('#hirek', el => el.scrollIntoView({ block: 'start' }));
+  await p.waitForFunction(() => [...document.querySelectorAll('#hirek [data-poszt] img:not([data-profilkep])')].some(i => i.complete && i.naturalWidth > 0), { timeout: 20000 }).catch(() => {});
+  const demo = await p.$$eval('#hirek [data-poszt="facebook"]', els => els.map(el => ({ who: el.querySelector('b')?.textContent, more: !!el.querySelector('[data-tovabb]'), pics: [...el.querySelectorAll('img:not([data-profilkep])')].filter(i => i.complete && i.naturalWidth > 0).length })));
+  ok(demo.length >= 5 && new Set(demo.map(d => d.who)).size === 3 && demo.some(d => d.more) && demo.some(d => d.pics > 0), `a tesztkörnyezetben bemutató Facebook-posztok mindhárom boltból, képpel és „Tovább olvasom”-mal (${demo.length} db)`);
 
   // teszt postafiók: prerelease jelentkezés → a megerősítő levél a /teszt-posta oldalon → a gombja megerősít
   const d = new Date(); d.setDate(d.getDate() + 10);
