@@ -22,15 +22,27 @@ try {
   ok(await ph.$eval(`[data-termekkartya="${soldOut}"] [data-kosarba]`, e => e.disabled && /Elfogyott/.test(e.innerText)), 'az elfogyott termék gombja tiltva');
 
   await ph.click('[data-szuro="keszleten"]'); await wait(300);
-  ok(await count(ph) === 2, `„Csak készleten”: a készletes, nem elfogyott termékek (${await count(ph)})`);
+  ok(await count(ph) === 2, `„Készleten”: a készletes, nem elfogyott termékek (${await count(ph)})`);
   await ph.click('[data-szuro="elorendeles"]'); await wait(300);
-  ok(await count(ph) === 1 && !!(await ph.$(`[data-termekkartya="${lorcana}"]`)), '„Előrendelések”: csak az előrendelhető');
-  await ph.click('[data-szuro="elorendeles"]'); await wait(300);
-  await ph.click('[data-szuro-bolt="miskolc"]'); await wait(300);
-  ok(await count(ph) === 3 && !(await ph.$(`[data-termekkartya="${box}"]`)), 'bolt szerinti szűrés: a csak Debrecenben átvehető kimarad');
-  await ph.click('[data-szuro-bolt="miskolc"]'); await wait(300);
-  const chips = await ph.$eval('[data-szurok]', e => ({ ox: getComputedStyle(e).overflowX, page: document.documentElement.scrollWidth }));
-  ok(['auto', 'scroll'].includes(chips.ox) && chips.page <= 402, `a chipek sora önmagában görgethető, az oldal nem lóg ki (${chips.ox}, oldal ${chips.page}px)`);
+  ok(await count(ph) === 1 && !!(await ph.$(`[data-termekkartya="${lorcana}"]`)) && await ph.$eval('[data-szuro="keszleten"]', e => e.getAttribute('aria-checked')) === 'false', '„Előrendelés”: csak az előrendelhető, a „Készleten” kikapcsol');
+  await ph.click('[data-szuro="mind"]'); await wait(300);
+  await ph.select('[data-szuro-bolt]', 'miskolc'); await wait(300);
+  ok(await count(ph) === 3 && !(await ph.$(`[data-termekkartya="${box}"]`)), 'átvétel szerinti szűrés: a csak Debrecenben átvehető kimarad');
+  await ph.select('[data-szuro-jatek]', 'Disney Lorcana'); await wait(300);
+  ok(await count(ph) === 1 && !!(await ph.$('[data-szurok-torlese]')), 'játék szerinti szűrés, „Szűrők törlése” link');
+  await ph.click('[data-szurok-torlese]'); await wait(300);
+  ok(await count(ph) === 4, 'a szűrők törlése után újra minden termék látszik');
+  await ph.select('[data-rendezes]', 'price-asc'); await wait(300);
+  const firstPrice = await ph.$eval('[data-termekkartya]', e => e.dataset.termekkartya);
+  ok(firstPrice === String(soldOut), 'rendezés ár szerint növekvőben: a legolcsóbb elöl');
+  await ph.select('[data-rendezes]', 'new'); await wait(300);
+  const layout = await ph.evaluate(() => {
+    const seg = document.querySelector('[data-szuro="mind"]').getBoundingClientRect();
+    const sel = document.querySelector('[data-szuro-bolt]').getBoundingClientRect();
+    const card = document.querySelector('[data-termekkartya]');
+    return { seg: seg.height, sel: sel.height, page: document.documentElement.scrollWidth, border: getComputedStyle(card).borderTopWidth };
+  });
+  ok(layout.seg >= 44 && layout.sel >= 44 && layout.page <= 402 && layout.border === '1px', `szűrők érinthető méretben, a kártyának kerete van, nincs kilógás (${JSON.stringify(layout)})`);
 
   const btn = `[data-termekkartya="${box}"] [data-kosarba]`;
   const h = await ph.$eval(btn, e => e.getBoundingClientRect().height);
