@@ -28,8 +28,8 @@ export function ShopShell({ children, back = null }) {
     <div className={s.page}>
       <header className={s.top}>
         <div className={s.topIn}>
-          {back ? <Link href={back.href} className={s.back}><span aria-hidden="true">‹</span> {back.label}</Link> : <Link href="/bolt" className={s.brand}>Tavern bolt</Link>}
-          <Link href="/bolt/kosar" className={s.cartBtn} aria-label={count ? `Kosár, ${count} termék` : 'Kosár, üres'} data-kosar-gomb>
+          {back ? <Link href={back.href} className={s.back}><span aria-hidden="true">‹</span> {back.label}</Link> : <Link href="/webshop" className={s.brand}>Tavern webshop</Link>}
+          <Link href="/webshop/kosar" className={s.cartBtn} aria-label={count ? `Kosár, ${count} termék` : 'Kosár, üres'} data-kosar-gomb>
             <CartIcon />
             <span>Kosár</span>
             {count > 0 && <span className={s.cartCount} data-kosar-szam>{count}</span>}

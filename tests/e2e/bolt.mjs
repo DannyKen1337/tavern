@@ -14,7 +14,7 @@ const text = (p, sel) => p.$eval(sel, e => e.innerText).catch(() => '');
 const b = await browser();
 try {
   const ph = await page(b, null, 402, 874);
-  await ph.goto(`${BASE}/bolt`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await ph.goto(`${BASE}/webshop`, { waitUntil: 'networkidle2', timeout: 240000 });
   await ph.waitForSelector('[data-termekkartya]', { timeout: 60000 });
   ok(await count(ph) === 4 && !(await ph.$eval('body', e => e.innerText.includes('Rejtett termék'))), 'lista: a 4 online rendelhető termék, a rejtett nem látszik');
   const badges = await text(ph, `[data-termekkartya="${etb}"]`);
@@ -30,8 +30,11 @@ try {
   ok(await count(ph) === 3 && !(await ph.$(`[data-termekkartya="${box}"]`)), 'átvétel szerinti szűrés: a csak Debrecenben átvehető kimarad');
   await ph.select('[data-szuro-jatek]', 'Disney Lorcana'); await wait(300);
   ok(await count(ph) === 1 && !!(await ph.$('[data-szurok-torlese]')), 'játék szerinti szűrés, „Szűrők törlése” link');
+  ok(new URL(ph.url()).pathname === '/webshop/lorcana' && await text(ph, '[data-bolt-cim]') === 'Disney Lorcana', `a játék kiválasztásakor a cím is vált (${new URL(ph.url()).pathname})`);
   await ph.click('[data-szurok-torlese]'); await wait(300);
-  ok(await count(ph) === 4, 'a szűrők törlése után újra minden termék látszik');
+  ok(await count(ph) === 4 && new URL(ph.url()).pathname === '/webshop', 'a szűrők törlése után újra minden termék látszik, a cím /webshop');
+  const etbHref = await ph.$eval(`[data-termekkartya="${etb}"] a[href^="/webshop/"]`, a => a.getAttribute('href'));
+  ok(etbHref === '/webshop/pokemon/keves-etb', `a termék linkje a nevéből készül, a játék alatt (${etbHref})`);
   await ph.select('[data-rendezes]', 'price-asc'); await wait(300);
   const firstPrice = await ph.$eval('[data-termekkartya]', e => e.dataset.termekkartya);
   ok(firstPrice === String(soldOut), 'rendezés ár szerint növekvőben: a legolcsóbb elöl');
@@ -57,6 +60,7 @@ try {
 
   await ph.goto(`${BASE}/bolt/${etb}`, { waitUntil: 'networkidle2' });
   await ph.waitForSelector('[data-vasarlas]', { timeout: 60000 });
+  ok(new URL(ph.url()).pathname === '/webshop/pokemon/keves-etb', `a régi /bolt/<azonosító> link a termék új címére visz (${new URL(ph.url()).pathname})`);
   const bar = await ph.$eval('[data-vasarlas]', e => ({ pos: getComputedStyle(e).position, bottom: Math.round(e.getBoundingClientRect().bottom) }));
   ok(bar.pos === 'fixed' && Math.abs(bar.bottom - 874) <= 2, `telefonon a vásárlás sávja alul ragad (${bar.pos}, alja ${bar.bottom}px)`);
   ok(await text(ph, '[data-galeria-szam]') === '1 / 2', 'galéria: „1 / 2” számláló');
@@ -70,12 +74,21 @@ try {
   ok(/Kosárba tettük: 1 db/.test(await text(ph, '[data-toast]')) && !!(await ph.$('[data-kosar-megnyitas]')), 'visszajelzés és a kosár megnyitásának felajánlása');
   ok(await text(ph, '[data-kosar-szam]') === '3', 'a fejléc darabszáma 3');
 
-  const html = await (await fetch(`${BASE}/bolt/${etb}`)).text();
+  const html = await (await fetch(`${BASE}/webshop/pokemon/keves-etb`)).text();
   ok(/<title>Kevés ETB – 21\s990\sFt \| Tavern<\/title>/.test(html) && /property="og:image" content="[^"]*\/jatekok\/pokemon\.png"/.test(html), 'terméklap: saját cím és megosztási kép');
-  const missing = await fetch(`${BASE}/bolt/${'0'.repeat(24)}`);
+  ok(/rel="canonical" href="[^"]*\/webshop\/pokemon\/keves-etb"/.test(html), 'a terméklap kanonikus címe a nevesített link');
+  const missing = await fetch(`${BASE}/webshop/pokemon/nincs-ilyen-termek`);
   ok(missing.status === 404, `nem létező termék: 404 (${missing.status})`);
-  const hidden = await fetch(`${BASE}/bolt/${hiddenId}`);
+  const hidden = await fetch(`${BASE}/webshop/pokemon/rejtett-termek`);
   ok(hidden.status === 404, `rejtett termék: 404 (${hidden.status})`);
+  const noGame = await fetch(`${BASE}/webshop/nincs-ilyen-jatek`, { redirect: 'manual' });
+  ok([307, 308].includes(noGame.status) && /\/webshop$/.test(noGame.headers.get('location') || ''), `ismeretlen játék (pl. a régi webshop címe): a webshop főoldalára visz (${noGame.status})`);
+  const upper = await fetch(`${BASE}/webshop/MTG`, { redirect: 'manual' });
+  ok([307, 308].includes(upper.status) && /\/webshop\/mtg$/.test(upper.headers.get('location') || ''), `a nagybetűs /webshop/MTG a /webshop/mtg címre visz (${upper.status})`);
+  const oldList = await fetch(`${BASE}/bolt`, { redirect: 'manual' });
+  ok([307, 308].includes(oldList.status) && /\/webshop$/.test(oldList.headers.get('location') || ''), `a régi /bolt a /webshop címre visz (${oldList.status})`);
+  const gamePage = await (await fetch(`${BASE}/webshop/pokemon`)).text();
+  ok(/<title>Pokémon TCG – Webshop – Tavern<\/title>/.test(gamePage) && /data-termekkartya/.test(gamePage) && !/Bolt Lorcana előrendelés/.test(gamePage.replace(/<script[\s\S]*?<\/script>/g, '')), 'a játék oldala: saját cím, csak a játék termékei');
 
   await ph.click('[data-kosar-megnyitas]');
   await ph.waitForSelector('[data-kosar-sor]', { timeout: 60000 });
@@ -98,7 +111,7 @@ try {
   ok(left.stock === 3 && left.reservedStock === 0, `a készlet levonva (${left.stock})`);
 
   const pc = await page(b, null, 1280, 900);
-  await pc.goto(`${BASE}/bolt/${etb}`, { waitUntil: 'networkidle2' });
+  await pc.goto(`${BASE}/webshop/pokemon/keves-etb`, { waitUntil: 'networkidle2' });
   await pc.waitForSelector('[data-vasarlas]', { timeout: 60000 });
   ok(await pc.$eval('[data-vasarlas]', e => getComputedStyle(e).position) !== 'fixed' && (await pc.$$('[data-galeria-belyeg]')).length === 2, 'gépen: a vásárlás a termékadatok alatt, bélyegképek a galéria alatt');
   console.log('  böngészőhibák:', [...ph.errs, ...pc.errs].join(' | ') || 'nincs');

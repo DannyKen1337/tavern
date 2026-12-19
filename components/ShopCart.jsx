@@ -7,6 +7,7 @@ import { maxForCart } from '@/lib/shop/catalogView';
 import { Field, ICONS } from '@/components/FormKit';
 import { ProductImage, Stepper, STORE_LABELS, storeList, useClickGuard } from '@/components/ShopParts';
 import Tick from '@/components/ui/Tick';
+import { productHref } from '@/lib/shop/slug';
 import s from './Shop.module.css';
 
 const commonStores = (lines) => lines.reduce((acc, l) => acc.filter(id => storeList(l.product.stores).includes(id)), Object.keys(STORE_LABELS));
@@ -62,7 +63,7 @@ export default function ShopCart({ products, account = null, paymentsOn = true }
     return (
       <div className={s.empty} data-kosar-ures>
         <p>{gone ? 'A kosaradban lévő termékek már nem rendelhetők.' : 'A kosarad üres.'}</p>
-        <Link href="/bolt" className={s.linkBtn}>Vissza a bolthoz</Link>
+        <Link href="/webshop" className={s.linkBtn}>Vissza a webshopba</Link>
       </div>
     );
   }
@@ -77,9 +78,9 @@ export default function ShopCart({ products, account = null, paymentsOn = true }
             const max = maxForCart(p);
             return (
               <li key={p.id} className={s.line} data-kosar-sor={p.id}>
-                <Link href={`/bolt/${p.id}`} className={s.lineImg} tabIndex={-1} aria-hidden="true"><ProductImage product={p} /></Link>
+                <Link href={productHref(p)} className={s.lineImg} tabIndex={-1} aria-hidden="true"><ProductImage product={p} /></Link>
                 <div className={s.lineMain}>
-                  <div className={s.lineTop}><Link href={`/bolt/${p.id}`} className={s.lineName}>{p.name}</Link><b className={s.lineSum}>{formatHuf(p.price * quantity)}</b></div>
+                  <div className={s.lineTop}><Link href={productHref(p)} className={s.lineName}>{p.name}</Link><b className={s.lineSum}>{formatHuf(p.price * quantity)}</b></div>
                   <span className={s.note}>{formatHuf(p.price)} / db{quantity > max ? ` · most csak ${max} db rendelhető` : ''}</span>
                   <div className={s.lineCtl}>
                     <Stepper value={quantity} max={max} name={p.name} onChange={(v) => cart.setQty(p.id, v, max)} />

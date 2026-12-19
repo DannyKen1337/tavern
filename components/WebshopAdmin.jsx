@@ -50,7 +50,7 @@ function Settings({ status }) {
         {status.access.orders && <Row title="Fizetett rendelések" state="ok" label={`${status.paidOrders} db`} hint={status.invoiceMissing ? `Ebből ${status.invoiceMissing} még számla nélkül.` : null} />}
       </div>
       <div className={s.links}>
-        <Button icon={<EyeOutlined />} href="/bolt" target="_blank" rel="noopener">Bolt megnyitása</Button>
+        <Button icon={<EyeOutlined />} href="/webshop" target="_blank" rel="noopener">Webshop megnyitása</Button>
       </div>
       <p className={s.note}>A Stripe- és a Billingo-kulcsot, valamint a szállítási módokat a fejlesztő állítja be. Ha valami nincs bekapcsolva, szólj neki.</p>
     </div>

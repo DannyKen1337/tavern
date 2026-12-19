@@ -35,7 +35,7 @@ export default async function OrderThanksPage({ searchParams }) {
               ? 'Nem történt fizetés. A termékeket fél órán át még félretesszük neked, utána újra elérhetők lesznek.'
               : 'Ha fizettél, pár másodperc múlva megérkezik a visszaigazoló levél. Ha nem jön, írj nekünk a rendelésszámmal.'}
         </p>
-        <p className="mt-6 flex justify-center gap-6"><a href={cancelled ? '/bolt/kosar' : '/bolt'} className="text-[#E5B15D] inline-flex items-center min-h-[44px]">{cancelled ? 'Vissza a kosárhoz' : 'Vissza a bolthoz'}</a></p>
+        <p className="mt-6 flex justify-center gap-6"><a href={cancelled ? '/webshop/kosar' : '/webshop'} className="text-[#E5B15D] inline-flex items-center min-h-[44px]">{cancelled ? 'Vissza a kosárhoz' : 'Vissza a webshopba'}</a></p>
       </div>
     </main>
   );

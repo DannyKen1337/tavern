@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
+import { productHref } from '@/lib/shop/slug';
 import { useCart } from '@/lib/shop/cart';
 import { formatHuf } from '@/lib/shop/money';
 import { availability, maxForCart } from '@/lib/shop/catalogView';
@@ -14,7 +15,7 @@ export default function ShopProductCard({ product }) {
   const qty = cart.qtyOf(product.id);
   const max = maxForCart(product);
   const state = availability(product);
-  const href = `/bolt/${product.id}`;
+  const href = productHref(product);
   const [anim, setAnim] = useState(false);
   const addOne = () => { cart.add(product.id, 1, max); setAnim(true); toast(`Kosárba tettük: ${product.name}`); };
   const change = (v) => { if (v === 0) setAnim(true); cart.setQty(product.id, v, max); };

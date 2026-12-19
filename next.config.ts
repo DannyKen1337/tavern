@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
       // A régi webshop (megszűnt, 2026-11-30) címei a tavern.hu-n (Google-találatok, könyvjelzők): egyelőre az előrendelésre,
       // a webshop naptár oldala a naptárra. Ideiglenes (307), hogy később máshova is mutathasson.
       { source: "/page/naptar", destination: "/naptar", permanent: false },
-      ...["/page/:path*", "/category/:path*", "/categories/:path*", "/product/:path*", "/products/:path*", "/termek/:path*", "/termekek/:path*", "/shop/:path*", "/webshop/:path*", "/cart", "/kosar", "/checkout", "/penztar", "/search", "/kereses"].map(source => ({ source, destination: "/elorendeles", permanent: false })),
+      ...["/page/:path*", "/category/:path*", "/categories/:path*", "/product/:path*", "/products/:path*", "/termek/:path*", "/termekek/:path*", "/shop/:path*", "/cart", "/kosar", "/checkout", "/penztar", "/search", "/kereses"].map(source => ({ source, destination: "/elorendeles", permanent: false })),
     ];
   },
   headers() {

@@ -8,7 +8,7 @@ const id = (await db.collection('preorder_products').insertOne({ isOpen: true, s
 const b = await browser();
 try {
   const ph = await page(b, null, 390, 844);
-  await ph.goto(`${BASE}/bolt`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await ph.goto(`${BASE}/webshop`, { waitUntil: 'networkidle2', timeout: 240000 });
   await ph.waitForSelector(`[data-termekkartya="${id}"]`, { timeout: 60000 });
   const ms = (v) => (/ms$/.test(v) ? parseFloat(v) : parseFloat(v) * 1000);
   const vars = await ph.evaluate(() => { const c = getComputedStyle(document.documentElement); return ['--motion-fast', '--motion-base', '--motion-panel', '--motion-ease'].map(v => c.getPropertyValue(v).trim()); });
@@ -24,7 +24,7 @@ try {
   await wait(4200);
   ok(!(await ph.$('[data-toast]')), 'a toast pár másodperc után eltűnik');
 
-  await ph.goto(`${BASE}/bolt/${id}`, { waitUntil: 'networkidle2' });
+  await ph.goto(`${BASE}/webshop/pokemon/mozgas-booster-box`, { waitUntil: 'networkidle2' });
   await ph.waitForSelector('[data-kosarba-teszem]');
   const before = await ph.$eval('[data-kosarba-teszem]', e => ({ w: e.offsetWidth, h: e.offsetHeight, text: e.textContent }));
   await ph.click('[data-kosarba-teszem]');
@@ -34,7 +34,7 @@ try {
   const lift = await ph.evaluate(() => { const el = document.querySelector('[data-toast]'); const bar = document.querySelector('[data-vasarlas]'); return el && bar ? { toast: Math.round(el.getBoundingClientRect().bottom), bar: Math.round(bar.getBoundingClientRect().top) } : null; });
   ok(lift && lift.toast <= lift.bar, `a terméklapon a toast a ragadós vásárlási sáv fölött jelenik meg (${JSON.stringify(lift)})`);
 
-  await ph.goto(`${BASE}/bolt/kosar`, { waitUntil: 'networkidle2' });
+  await ph.goto(`${BASE}/webshop/kosar`, { waitUntil: 'networkidle2' });
   await ph.waitForSelector('[data-aszf]');
   const off = await ph.$eval('.tv-tick-mark', e => getComputedStyle(e).strokeDashoffset);
   await ph.click('[data-aszf]');
@@ -75,7 +75,7 @@ try {
 
   const r = await page(b, null, 390, 844);
   await r.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await r.goto(`${BASE}/bolt`, { waitUntil: 'networkidle2' });
+  await r.goto(`${BASE}/webshop`, { waitUntil: 'networkidle2' });
   const rm = await r.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--motion-base').trim());
   ok(ms(rm) === 0, `csökkentett mozgásnál minden időzítés 0 (${rm})`);
 

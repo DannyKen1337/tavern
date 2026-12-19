@@ -54,7 +54,7 @@ export default function ShopProductPage({ product }) {
           <button type="button" className={`${s.cta} ${room === 0 && inCart ? s.ctaDone : ''}`} onClick={add} disabled={room === 0} data-kosarba-teszem>
             <SwapText text={max === 0 ? 'Elfogyott' : room === 0 ? `Kosárban (${inCart} db)` : 'Kosárba teszem'} sizes={['Kosárba teszem', `Kosárban (${max} db)`]} />
           </button>
-          {inCart > 0 && <p className={s.buyMore}><Link href="/bolt/kosar" data-kosar-megnyitas>A kosárban: {inCart} db ·{' '}<ArrowLabel text="Kosár megnyitása ›" /></Link></p>}
+          {inCart > 0 && <p className={s.buyMore}><Link href="/webshop/kosar" data-kosar-megnyitas>A kosárban: {inCart} db ·{' '}<ArrowLabel text="Kosár megnyitása ›" /></Link></p>}
         </div>
       </div>
     </div>

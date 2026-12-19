@@ -11,6 +11,7 @@ import { getGameColor } from '@/lib/gameConfig';
 import useLiveRefresh from '@/lib/useLiveRefresh';
 import { preorderLink, preorderGameLink, formatPrice, PRODUCT_NAME_MAX, PRODUCT_DESC_MAX, PRODUCT_RELEASE_MAX, PRODUCT_STOCK_MAX, PRODUCT_LIMIT_MAX, PRODUCT_PRICE_MAX, STRIPE_URL_MAX, normalizeStripeUrl, PREORDER_STORES, storeLabel, preorderStoreLink } from '@/lib/preorders';
 import { toast } from '@/lib/toast';
+import { withSlugs } from '@/lib/shop/slug';
 
 const { Title, Text } = Typography;
 
@@ -73,6 +74,9 @@ export default function PreorderAdmin({ shopOnly = false }) {
     (data?.preorders || []).forEach(o => { if (!map.has(o.productId)) map.set(o.productId, []); map.get(o.productId).push(o); });
     return map;
   }, [data]);
+
+  const shopLinks = useMemo(() => new Map(withSlugs((data?.products || []).filter(p => p.isOpen && p.shopEnabled && p.price > 0).map(p => ({ id: p.id, name: p.name, category: p.category }))).map(x => [x.id, x.href])), [data]);
+  const shopHref = (p) => shopLinks.get(p.id) || withSlugs([{ id: p.id, name: p.name, category: p.category }])[0].href;
 
   const copy = async (text, okText = 'Kimásoltuk a linket.') => {
     try { await navigator.clipboard.writeText(text); toast(okText); }
@@ -181,8 +185,8 @@ export default function PreorderAdmin({ shopOnly = false }) {
           {p.isOpen
             ? <Button size="small" icon={<LockOutlined />} style={sideBtn} onClick={() => setOpen(p, false)} data-webshop-elrejt>Elrejtés</Button>
             : <Button size="small" icon={<UnlockOutlined />} style={sideBtn} onClick={() => setOpen(p, true)} data-webshop-megjelenit>Megjelenítés</Button>}
-          <Button size="small" icon={<EyeOutlined />} style={sideBtn} href={`/bolt/${p.id}`} target="_blank" rel="noopener" disabled={!p.isOpen}>Bolt oldala</Button>
-          <Button size="small" icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(`${origin}/bolt/${p.id}`)}>Link másolása</Button>
+          <Button size="small" icon={<EyeOutlined />} style={sideBtn} href={shopHref(p)} target="_blank" rel="noopener" disabled={!p.isOpen}>Webshop oldala</Button>
+          <Button size="small" icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(`${origin}${shopHref(p)}`)}>Link másolása</Button>
           <Popconfirm title="Törlöd a terméket?" description={orders.length ? `A hozzá tartozó ${orders.length} előrendelés is törlődik.` : 'A képei is törlődnek.'} onConfirm={() => removeProduct(p)} okText="Törlés" cancelText="Mégse" okButtonProps={{ danger: true }}>
             <Button size="small" danger icon={<DeleteOutlined />}>Törlés</Button>
           </Popconfirm>
@@ -301,11 +305,11 @@ export default function PreorderAdmin({ shopOnly = false }) {
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="primary" icon={<PlusOutlined />} style={{ color: '#000', fontWeight: 'bold' }} onClick={() => openEditor({ category: gameFilter.length === 1 ? gameFilter[0] : undefined, shopEnabled: true, kind: 'stock' })} disabled={data.games.length === 0} data-webshop-uj-termek>Új termék</Button>
-                <Button icon={<EyeOutlined />} style={sideBtn} href="/bolt" target="_blank" rel="noopener">Bolt megnyitása</Button>
-                <Button icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(`${origin}/bolt`)}>Bolt linkjének másolása</Button>
+                <Button icon={<EyeOutlined />} style={sideBtn} href="/webshop" target="_blank" rel="noopener">Webshop megnyitása</Button>
+                <Button icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(`${origin}/webshop`)}>Webshop linkjének másolása</Button>
               </div>
               <Text style={{ color: '#9a8a8c', fontSize: 13 }}>
-                Itt azok a termékek vannak, amelyeknél be van kapcsolva az online fizetés ({products.filter(p => p.isOpen).length} látszik a boltban). Egy előrendelést az Előrendelés oldalon a szerkesztésnél tehetsz a webshopba.
+                Itt azok a termékek vannak, amelyeknél be van kapcsolva az online fizetés ({products.filter(p => p.isOpen).length} látszik a webshopban). Egy előrendelést az Előrendelés oldalon a szerkesztésnél tehetsz a webshopba.
               </Text>
             </>
           ) : (

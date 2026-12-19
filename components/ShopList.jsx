@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from 'react';
 import { filterProducts } from '@/lib/shop/catalogView';
+import { gameHref } from '@/lib/shop/slug';
 import ShopProductCard from '@/components/ShopProductCard';
 import { STORE_LABELS } from '@/components/ShopParts';
 import s from './Shop.module.css';
@@ -9,12 +10,16 @@ const SORTS = [{ value: 'new', label: 'Legújabb elöl' }, { value: 'price-asc',
 
 const KINDS = [{ value: '', label: 'Mind' }, { value: 'stock', label: 'Készleten', id: 'keszleten' }, { value: 'preorder', label: 'Előrendelés', id: 'elorendeles' }];
 
-export default function ShopList({ products }) {
-  const [game, setGame] = useState('');
+export default function ShopList({ products, game: initialGame = '' }) {
+  const [game, setGameState] = useState(initialGame);
+  const setGame = (g) => {
+    setGameState(g);
+    if (typeof window !== 'undefined' && window.location.pathname !== gameHref(g)) window.history.pushState(null, '', gameHref(g));
+  };
   const [store, setStore] = useState('');
   const [kind, setKind] = useState('');
   const [sort, setSort] = useState('new');
-  const games = useMemo(() => [...new Set(products.map(p => p.category))].sort((a, b) => a.localeCompare(b, 'hu')), [products]);
+  const games = useMemo(() => [...new Set([...products.map(p => p.category), initialGame].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hu')), [products, initialGame]);
   const shown = useMemo(() => filterProducts(products, { game, store, inStock: kind === 'stock', preorder: kind === 'preorder', sort }), [products, game, store, kind, sort]);
   const filtered = game || store || kind;
   const reset = () => { setGame(''); setStore(''); setKind(''); };
@@ -22,7 +27,7 @@ export default function ShopList({ products }) {
   return (
     <>
       <div className={s.head}>
-        <h1 className={s.title}>Bolt</h1>
+        <h1 className={s.title} data-bolt-cim>{game || 'Webshop'}</h1>
         <p className={s.sub}>Fizess online, a terméket a boltban veszed át.</p>
       </div>
       {products.length === 0 ? (
@@ -36,7 +41,7 @@ export default function ShopList({ products }) {
               ))}
             </div>
             <div className={s.selects}>
-              {games.length > 1 && (
+              {(games.length > 1 || game) && (
                 <label className={s.selectField}>
                   <span>Játék</span>
                   <select className={s.select} value={game} onChange={(e) => setGame(e.target.value)} data-szuro-jatek>
