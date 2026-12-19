@@ -17,9 +17,10 @@ const panel = 'bg-[#191314] p-4 rounded-xl border border-[#2a2022]';
 const sideBtn = { color: '#E0D6C8', borderColor: '#2a2022', background: '#2a2022' };
 const formatHu = (d) => (d ? new Date(d).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const STATUS_OPTIONS = [{ value: 'all', label: 'Mind' }, { value: 'open', label: 'Nyitott' }, { value: 'closed', label: 'Lezárt' }];
+const SHOP_STATUS_OPTIONS = [{ value: 'all', label: 'Mind' }, { value: 'open', label: 'Látszik' }, { value: 'closed', label: 'Rejtett' }];
 
 // Előrendelések kezelése: termékek játékonként, a beérkezett jelentkezések és Excel export
-export default function PreorderAdmin() {
+export default function PreorderAdmin({ shopOnly = false }) {
   const [messageApi, contextHolder] = message.useMessage();
   const [data, setData] = useState(null);
   const [messageTo, setMessageTo] = useState(null); // üzenet egy előrendelőnek (MessageModal)
@@ -87,7 +88,7 @@ export default function PreorderAdmin() {
     const ok = await post('SAVE_PRODUCT', { ...values, id: editing?.id });
     setSaving(false);
     if (!ok) return;
-    messageApi.success(editing?.id ? 'Termék mentve.' : 'Termék felvéve, az előrendelés nyitott.');
+    messageApi.success(editing?.id ? 'Termék mentve.' : shopOnly ? 'Termék felvéve.' : 'Termék felvéve, az előrendelés nyitott.');
     setEditing(null);
     form.resetFields();
     load();
@@ -95,7 +96,7 @@ export default function PreorderAdmin() {
 
   const setOpen = async (p, isOpen) => {
     if (!(await post('SET_PRODUCT_OPEN', { id: p.id, isOpen }))) return;
-    messageApi.success(isOpen ? 'Előrendelés megnyitva.' : 'Előrendelés lezárva. A jelentkezések megmaradnak.');
+    messageApi.success(shopOnly ? (isOpen ? 'A termék megjelenik a boltban.' : 'A termék el van rejtve a boltból.') : isOpen ? 'Előrendelés megnyitva.' : 'Előrendelés lezárva. A jelentkezések megmaradnak.');
     setCardOpen(c => ({ ...c, [p.id]: true })); // az épp lezárt kártya nyitva marad; a következő betöltéskor már összecsukva jön
     load();
   };
@@ -128,18 +129,65 @@ export default function PreorderAdmin() {
   if (!data) return <div className={panel}><Text style={{ color: '#baaaac' }}>Betöltés...</Text></div>;
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const games = data.games.filter(g => gameFilter.length === 0 || gameFilter.includes(g));
+  const products = shopOnly ? data.products.filter(p => p.shopEnabled) : data.products;
+  const games = data.games.filter(g => (gameFilter.length === 0 || gameFilter.includes(g)) && (!shopOnly || products.some(p => p.category === g)));
   const matchesStatus = (p) => status === 'all' || (status === 'open' ? p.isOpen : !p.isOpen);
-  const openCount = data.products.filter(p => p.isOpen).length;
+  const openCount = products.filter(p => p.isOpen).length;
 
   const productById = new Map(data.products.map(p => [p.id, p]));
   // az ablak sorai: egy termék, vagy egy játék (a szűrésnek megfelelő) összes terméke
-  const listProducts = !listOf ? [] : listOf.productId ? [productById.get(listOf.productId)].filter(Boolean) : data.products.filter(p => p.category === listOf.game && matchesStatus(p));
+  const listProducts = !listOf ? [] : listOf.productId ? [productById.get(listOf.productId)].filter(Boolean) : products.filter(p => p.category === listOf.game && matchesStatus(p));
   const orderActions = {
     paid: setPaid,
     handed: setHandedOver,
     remove: removeOrder,
     message: (o) => setMessageTo({ kind: 'preorder', refId: o.id, name: o.name, context: `Előrendelés: ${productById.get(o.productId)?.name || ''}` }),
+  };
+
+  const renderShopProduct = (p) => {
+    const orders = ordersByProduct.get(p.id) || [];
+    const reserved = p.reservedStock || 0;
+    const free = p.stock === null ? null : Math.max(0, p.stock - reserved - orders.reduce((n, o) => n + (o.quantity || 0), 0));
+    return (
+      <div key={p.id} className="rounded-xl border p-3 sm:p-4 bg-[#2a2022] flex flex-col gap-3" style={{ borderColor: '#3a2d30', opacity: p.isOpen ? 1 : 0.8 }} data-termek-kartya={p.id} data-webshop-termek>
+        <div className="flex gap-3 items-start">
+          <div className="shrink-0 rounded-lg overflow-hidden grid place-items-center" style={{ width: 72, height: 72, background: '#1d1617', border: '1px solid #3a2d30' }}>
+            {p.images?.[0]
+              ? <img src={p.images[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: 4 }} />
+              : <span style={{ width: 14, height: 14, borderRadius: '50%', background: getGameColor({ category: p.category }) }} />}
+          </div>
+          <div className="min-w-0 flex-1 flex flex-col gap-1">
+            <div style={{ color: '#f3ece3', fontSize: 16, fontWeight: 800, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{p.name}</div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Tag color={p.isOpen ? 'green' : 'default'} style={{ margin: 0 }}>{p.isOpen ? 'Látszik a boltban' : 'Rejtett'}</Tag>
+              <Tag style={{ margin: 0 }}>{p.kind === 'stock' ? 'Készletről' : 'Előrendelés'}</Tag>
+              {free === 0 && <Tag color="red" style={{ margin: 0 }}>Elfogyott</Tag>}
+              {p.stores?.length > 0
+                ? p.stores.map(id => <Tag key={id} icon={<ShopOutlined />} style={{ margin: 0 }}>{storeLabel(id)}</Tag>)
+                : <Tag icon={<ShopOutlined />} style={{ margin: 0, color: '#9a8a8c' }}>Minden bolt</Tag>}
+            </div>
+            <div style={{ color: '#baaaac', fontSize: 13 }}>
+              Készlet: <b style={{ color: '#E0D6C8' }}>{free === null ? 'korlátlan' : `${free} db szabad`}</b>
+              {reserved > 0 && <> · <b style={{ color: '#f0b860' }}>{reserved} db fizetésre vár</b></>}
+              {p.perPersonLimit ? <> · Limit: <b style={{ color: '#E0D6C8' }}>{p.perPersonLimit} db / fő</b></> : null}
+              {orders.length > 0 && <> · {orders.length} előrendelő (Előrendelés oldal)</>}
+            </div>
+          </div>
+          <div className="text-right shrink-0" style={{ color: '#E5B15D', fontSize: 18, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{p.price !== null ? formatPrice(p.price) : '—'}</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="small" icon={<EditOutlined />} style={sideBtn} onClick={() => openEditor(p)}>Szerkesztés</Button>
+          {p.isOpen
+            ? <Button size="small" icon={<LockOutlined />} style={sideBtn} onClick={() => setOpen(p, false)} data-webshop-elrejt>Elrejtés</Button>
+            : <Button size="small" icon={<UnlockOutlined />} style={sideBtn} onClick={() => setOpen(p, true)} data-webshop-megjelenit>Megjelenítés</Button>}
+          <Button size="small" icon={<EyeOutlined />} style={sideBtn} href={`/bolt/${p.id}`} target="_blank" rel="noopener" disabled={!p.isOpen}>Bolt oldala</Button>
+          <Button size="small" icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(`${origin}/bolt/${p.id}`)}>Link másolása</Button>
+          <Popconfirm title="Törlöd a terméket?" description={orders.length ? `A hozzá tartozó ${orders.length} előrendelés is törlődik.` : 'A képei is törlődnek.'} onConfirm={() => removeProduct(p)} okText="Törlés" cancelText="Mégse" okButtonProps={{ danger: true }}>
+            <Button size="small" danger icon={<DeleteOutlined />}>Törlés</Button>
+          </Popconfirm>
+        </div>
+      </div>
+    );
   };
 
   const renderProduct = (p) => {
@@ -248,32 +296,48 @@ export default function PreorderAdmin() {
       <MessageModal target={messageTo} status={data.messaging} onClose={() => setMessageTo(null)} />
       <div className="flex flex-col gap-4">
         <div className={`${panel} flex flex-col gap-3`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="primary" icon={<PlusOutlined />} style={{ color: '#000', fontWeight: 'bold' }} onClick={() => openEditor({ category: gameFilter.length === 1 ? gameFilter[0] : undefined })} disabled={data.games.length === 0}>Új termék</Button>
-            <Button icon={<FileExcelOutlined />} style={sideBtn} href="/api/admin-preorders/export" disabled={data.products.length === 0}>Excel (összes termék)</Button>
-            <Button icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(preorderLink(origin))}>Nyilvános link másolása</Button>
-            <Button icon={<EyeOutlined />} style={sideBtn} href="/elorendeles" target="_blank" rel="noopener">Megnyitás</Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2" data-bolt-linkek>
-            <span style={{ color: '#baaaac', fontSize: 13 }}><ShopOutlined /> Bolt linkje (csak annak a boltnak az előrendelései, a helyi közösségnek):</span>
-            {PREORDER_STORES.map(id => (
-              <Button key={id} size="small" icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(preorderStoreLink(origin, id), `${storeLabel(id)} linkje vágólapra másolva!`)} data-bolt-link={id}>{storeLabel(id)}</Button>
-            ))}
-          </div>
-          <Text style={{ color: '#9a8a8c', fontSize: 13 }}>
-            Nyilvános oldal: <span style={{ color: '#E0D6C8' }}>{preorderLink(origin)}</span> · {openCount} nyitott előrendelés. Ez az összesítő: minden játék és minden bolt előrendelése látszik rajta. A termékeknél a „Link másolása” csak azt az egy terméket, a „Játék linkje” annak a játéknak az összes előrendelését mutatja.
-          </Text>
+          {shopOnly ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="primary" icon={<PlusOutlined />} style={{ color: '#000', fontWeight: 'bold' }} onClick={() => openEditor({ category: gameFilter.length === 1 ? gameFilter[0] : undefined, shopEnabled: true, kind: 'stock' })} disabled={data.games.length === 0} data-webshop-uj-termek>Új termék</Button>
+                <Button icon={<EyeOutlined />} style={sideBtn} href="/bolt" target="_blank" rel="noopener">Bolt megnyitása</Button>
+                <Button icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(`${origin}/bolt`)}>Bolt linkjének másolása</Button>
+              </div>
+              <Text style={{ color: '#9a8a8c', fontSize: 13 }}>
+                Itt azok a termékek vannak, amelyeknél be van kapcsolva az online fizetés ({products.filter(p => p.isOpen).length} látszik a boltban). Egy előrendelést az Előrendelés oldalon a szerkesztésnél tehetsz a webshopba.
+              </Text>
+            </>
+          ) : (
+            <>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="primary" icon={<PlusOutlined />} style={{ color: '#000', fontWeight: 'bold' }} onClick={() => openEditor({ category: gameFilter.length === 1 ? gameFilter[0] : undefined })} disabled={data.games.length === 0}>Új termék</Button>
+              <Button icon={<FileExcelOutlined />} style={sideBtn} href="/api/admin-preorders/export" disabled={data.products.length === 0}>Excel (összes termék)</Button>
+              <Button icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(preorderLink(origin))}>Nyilvános link másolása</Button>
+              <Button icon={<EyeOutlined />} style={sideBtn} href="/elorendeles" target="_blank" rel="noopener">Megnyitás</Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2" data-bolt-linkek>
+              <span style={{ color: '#baaaac', fontSize: 13 }}><ShopOutlined /> Bolt linkje (csak annak a boltnak az előrendelései, a helyi közösségnek):</span>
+              {PREORDER_STORES.map(id => (
+                <Button key={id} size="small" icon={<LinkOutlined />} style={sideBtn} onClick={() => copy(preorderStoreLink(origin, id), `${storeLabel(id)} linkje vágólapra másolva!`)} data-bolt-link={id}>{storeLabel(id)}</Button>
+              ))}
+            </div>
+            <Text style={{ color: '#9a8a8c', fontSize: 13 }}>
+              Nyilvános oldal: <span style={{ color: '#E0D6C8' }}>{preorderLink(origin)}</span> · {openCount} nyitott előrendelés. Ez az összesítő: minden játék és minden bolt előrendelése látszik rajta. A termékeknél a „Link másolása” csak azt az egy terméket, a „Játék linkje” annak a játéknak az összes előrendelését mutatja.
+            </Text>
+            </>
+          )}
           <div className="flex flex-wrap items-center gap-3">
-            <Segmented options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+            <Segmented options={shopOnly ? SHOP_STATUS_OPTIONS : STATUS_OPTIONS} value={status} onChange={setStatus} />
             <Select aria-label="Szűrés játék szerint" mode="multiple" allowClear value={gameFilter} onChange={setGameFilter} options={data.games.map(g => ({ value: g, label: g }))} placeholder="Minden játék" maxTagCount="responsive" style={{ minWidth: 220, flex: 1 }} />
           </div>
         </div>
 
+        {shopOnly && data.games.length > 0 && products.length === 0 && <div className={panel} data-webshop-ures><Empty description={<span style={{ color: '#baaaac' }}>Még nincs online rendelhető termék. Az „Új termék” gombbal vehetsz fel egyet.</span>} /></div>}
         {data.games.length === 0 && <div className={panel}><Empty description={<span style={{ color: '#baaaac' }}>Nincs olyan játék, amelynek a termékeit kezelheted.</span>} /></div>}
 
         {games.map(game => {
-          const items = data.products.filter(p => p.category === game && matchesStatus(p));
-          const all = data.products.filter(p => p.category === game);
+          const items = products.filter(p => p.category === game && matchesStatus(p));
+          const all = products.filter(p => p.category === game);
           const gameOrders = items.flatMap(p => ordersByProduct.get(p.id) || []);
           const gameTotal = gameOrders.reduce((s, o) => s + (o.quantity || 0), 0);
           // csak lezárt előrendelés: a játék alapból összecsukva (a „Lezárt” szűrőnél nyitva, hiszen azokat keresi)
@@ -285,27 +349,27 @@ export default function PreorderAdmin() {
                 <Title level={5} style={{ margin: 0, fontWeight: 800, color: '#f3ece3' }}>
                   <button
                     type="button"
-                    disabled={items.length === 0}
+                    disabled={items.length === 0 || (shopOnly && !collapsed)}
                     onClick={() => (collapsed ? setGameShown(g => ({ ...g, [game]: true })) : setListOf({ game }))}
                     aria-expanded={collapsed ? false : undefined}
                     title={collapsed ? 'A lezárt előrendelések megjelenítése' : items.length ? 'A játék összes jelentkezőjének megnyitása' : undefined}
                     className="bg-transparent border-none p-0 flex items-center gap-2 text-left enabled:cursor-pointer enabled:hover:underline"
                     style={{ color: 'inherit', font: 'inherit', textUnderlineOffset: 4 }}
                   >
-                    {items.length > 0 && <RightOutlined style={{ fontSize: 11, color: '#9a8a8c' }} />}
+                    {items.length > 0 && !(shopOnly && !collapsed) && <RightOutlined style={{ fontSize: 11, color: '#9a8a8c' }} />}
                     <span style={{ width: 12, height: 12, borderRadius: '50%', background: getGameColor({ category: game }), display: 'inline-block' }} />
                     {game}
-                    {all.length > 0 && <span style={{ color: '#9a8a8c', fontSize: 13, fontWeight: 'normal', fontFamily: 'inherit' }}>({all.length} {collapsed ? 'lezárt termék' : 'termék'} · {gameOrders.length} jelentkezés · {gameTotal} db)</span>}
+                    {all.length > 0 && <span style={{ color: '#9a8a8c', fontSize: 13, fontWeight: 'normal', fontFamily: 'inherit' }}>({all.length} {collapsed ? (shopOnly ? 'rejtett termék' : 'lezárt termék') : 'termék'}{shopOnly ? '' : ` · ${gameOrders.length} jelentkezés · ${gameTotal} db`})</span>}
                   </button>
                 </Title>
                 <span className="flex flex-wrap gap-2">
                   {onlyClosed && !collapsed && <Button size="small" icon={<UpOutlined />} style={sideBtn} onClick={() => setGameShown(g => ({ ...g, [game]: false }))} data-jatek-osszecsukas>Összecsukás</Button>}
-                  {all.length > 0 && <Button size="small" icon={<FileExcelOutlined />} style={sideBtn} href={`/api/admin-preorders/export?category=${encodeURIComponent(game)}`} title={`A(z) ${game} összes termékének jelentkezői egy Excel fájlban`}>Excel</Button>}
-                  <Button size="small" icon={<PlusOutlined />} style={{ ...sideBtn, color: '#E5B15D' }} onClick={() => openEditor({ category: game })}>Termék hozzáadása</Button>
+                  {!shopOnly && all.length > 0 && <Button size="small" icon={<FileExcelOutlined />} style={sideBtn} href={`/api/admin-preorders/export?category=${encodeURIComponent(game)}`} title={`A(z) ${game} összes termékének jelentkezői egy Excel fájlban`}>Excel</Button>}
+                  <Button size="small" icon={<PlusOutlined />} style={{ ...sideBtn, color: '#E5B15D' }} onClick={() => openEditor(shopOnly ? { category: game, shopEnabled: true, kind: 'stock' } : { category: game })}>Termék hozzáadása</Button>
                 </span>
               </div>
               {collapsed ? null : items.length > 0
-                ? <div className="flex flex-col gap-3">{items.map(renderProduct)}</div>
+                ? <div className="flex flex-col gap-3">{items.map(shopOnly ? renderShopProduct : renderProduct)}</div>
                 : all.length > 0 && <Text style={{ color: '#a3a3ab', fontStyle: 'italic', fontSize: 13 }}>Nincs a szűrésnek megfelelő termék.</Text>}
             </section>
           );

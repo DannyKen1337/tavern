@@ -7,7 +7,7 @@ import {
   SyncOutlined, RightOutlined, LeftOutlined, MobileOutlined, UnorderedListOutlined, EditOutlined, CopyOutlined, LockOutlined,
   UnlockOutlined, DeleteOutlined, LinkOutlined, ShareAltOutlined, FormOutlined, SearchOutlined, CloseOutlined, HistoryOutlined,
   CalendarOutlined, PieChartOutlined, AppstoreOutlined, ScheduleOutlined, PlusOutlined, BarChartOutlined, GlobalOutlined,
-  ShoppingOutlined, TrophyOutlined, ReadOutlined, TeamOutlined, ProfileOutlined, StopOutlined, ToolOutlined, DownloadOutlined,
+  ShoppingOutlined, ShopOutlined, TrophyOutlined, ReadOutlined, TeamOutlined, ProfileOutlined, StopOutlined, ToolOutlined, DownloadOutlined,
   NotificationOutlined, StarOutlined, LogoutOutlined, MailOutlined, InboxOutlined, IdcardOutlined } from '@ant-design/icons';
 import { AdminModals } from '@/components/calendar/AdminModals';
 import { STORES, AttendeeNames, checkinPageUrl, registrationPageUrl, eventShareUrl } from '@/components/calendar/shared';
@@ -515,7 +515,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
         {linkRow(UnorderedListOutlined, 'Generátor', 'Ismétlődő események egyszerre', '/admin/generator')}
         {app.canPrerelease && linkRow(StarOutlined, 'Pokémon prerelease', 'Jelentkezési szabály, közelgő időpontok', '/admin/prerelease')}
         {has('broadcast') && linkRow(NotificationOutlined, 'Értesítés küldése', 'Telefonos értesítés a látogatóknak', '/admin/ertesitesek')}
-        {has('orders') && linkRow(ShoppingOutlined, 'Rendelések', 'Online fizetett rendelések és számlák', '/admin/rendelesek')}
+        {(has('orders') || has('preorders')) && linkRow(ShopOutlined, 'Webshop', 'Rendelések, termékek, fizetés és számlázás', '/admin/webshop')}
         {has('closures') && linkRow(StopOutlined, 'Nyitvatartás', 'Rendkívüli zárás (leltár, ünnep, szabadság)', '/admin/nyitvatartas')}
         {linkRow(MailOutlined, 'Üzenetek', unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Jelentkezőknek és előrendelőknek', '/admin/uzenetek')}
         {Object.keys(GAME_CONFIG).some(g => app.canManageGame(g)) && linkRow(TeamOutlined, 'Játékosok', 'Játékos bázis játékonként', '/admin/jatekosok')}
@@ -638,7 +638,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
               const groups = [
                 [null, [item('/admin/levelek', unreadInbox, 'Beérkezett levelek'), ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], item('/admin/checkin'), item('/admin/generator')]],
                 ['Játékosok', [item('/admin/jatekosok'), item('/admin/jatekosfiokok'), item('/admin/liga')]],
-                ['Bolt és látogatók', [item('/admin/elorendeles'), item('/admin/rendelesek'), item('/admin/prerelease'), item('/admin/ertesitesek'), item('/admin/nyitvatartas')]],
+                ['Bolt és látogatók', [item('/admin/webshop'), item('/admin/elorendeles'), item('/admin/prerelease'), item('/admin/ertesitesek'), item('/admin/nyitvatartas')]],
                 ['Rendszer', [item('/admin/statisztika'), item('/admin/felhasznalok'), item(WEBSITE_ADMIN), item('/admin/rendszer'), item('/naptar')]],
               ];
               groups[3][1].push(...quick.filter(q => !used.has(q)).map(q => [q[0], q[1], q[2], !!q[3], 0]));

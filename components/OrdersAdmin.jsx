@@ -120,7 +120,7 @@ export default function OrdersAdmin() {
       ))}
       {data && data.total > data.pageSize && <Pagination current={data.page} pageSize={data.pageSize} total={data.total} onChange={(page) => set({ page })} showSizeChanger={false} className="self-center" />}
 
-      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `Rendelés ${open.orderNumber}` : ''} width={isPhone ? '100%' : 480} destroyOnHidden>
+      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `Rendelés ${open.orderNumber}` : ''} size={isPhone ? '100%' : 480} destroyOnHidden>
         {open && (
           <div className="flex flex-col gap-4" data-rendeles-reszletek>
             <div className="flex items-center gap-2 flex-wrap"><StatusTag status={open.status} /><InvoiceCell order={open} /></div>

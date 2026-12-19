@@ -39,6 +39,7 @@ try {
   await a.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Új termék').click());
   await a.waitForSelector('[data-kep-feltoltes]', { timeout: 10000 }).catch(() => {});
   ok(!!(await a.$('[data-kep-feltoltes]')) && !!(await a.$('[data-termek-tipus]')) && !!(await a.$('[data-termek-webshop]')) && !!(await a.$('[data-termek-aktiv]')) && !!(await a.$('[data-szallitasi-adatok]')), 'űrlap: képfeltöltés, típus, online fizetés, aktív/rejtett, szállítási adatok');
+  await wait(600);
   const h = await a.$eval('[data-kep-feltoltes]', e => e.getBoundingClientRect().height);
   ok(h >= 44, `a feltöltő mező jól érinthető (${Math.round(h)} px)`);
   await a.click('[data-termek-webshop]');

@@ -2,14 +2,14 @@
 import Link from 'next/link';
 import {
   CopyOutlined, MobileOutlined, ShoppingCartOutlined, TrophyOutlined, BarChartOutlined, TeamOutlined, StarOutlined,
-  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, NotificationOutlined, IdcardOutlined, StopOutlined, ShoppingOutlined } from '@ant-design/icons';
+  DashboardOutlined, GlobalOutlined, CalendarOutlined, ContactsOutlined, InboxOutlined, NotificationOutlined, IdcardOutlined, StopOutlined, ShopOutlined } from '@ant-design/icons';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import s from './QuickActions.module.css';
 
 const WEBSITE_ADMIN = `${process.env.NEXT_PUBLIC_WEBSITE_URL || '/weblapteszt'}/admin`;
 
 // Az admin gyors gombjai a bejelentkezett felhasználó rangja és jogai szerint:
-// mindenkinek Generátor, Check-in, Statisztika, Naptár; a Játékosok annak, aki legalább egy játékot kezel; az Előrendelés, a Pokémon prerelease, a Ligák, a Weboldal és a Felhasználók csak annak,
+// mindenkinek Generátor, Check-in, Statisztika, Naptár; a Játékosok annak, aki legalább egy játékot kezel; az Előrendelés, a Webshop (Rendelések és számlák vagy Előrendelés jog), a Pokémon prerelease, a Ligák, a Weboldal és a Felhasználók csak annak,
 // akinek a csoportja megadja (a Nyitvatartás is: „Nyitvatartás” jog); a Rendszer csak a tulajdonosnak. Telefonon keretes gombok, mind egyszerre látszik (a felhasználó kérése), gépen egy sorban.
 export function quickActionsFor(app) {
   const owner = app.userRole === 'owner';
@@ -20,7 +20,7 @@ export function quickActionsFor(app) {
     Object.keys(GAME_CONFIG).some(g => owner || app.canManageGame?.(g)) && ['Játékosok', '/admin/jatekosok', ContactsOutlined],
     has('personalData') && ['Játékosfiókok', '/admin/jatekosfiokok', IdcardOutlined],
     has('preorders') && ['Előrendelés', '/admin/elorendeles', ShoppingCartOutlined],
-    has('orders') && ['Rendelések', '/admin/rendelesek', ShoppingOutlined],
+    (has('orders') || has('preorders')) && ['Webshop', '/admin/webshop', ShopOutlined],
     app.canPrerelease && ['Pokémon prerelease', '/admin/prerelease', StarOutlined],
     has('broadcast') && ['Értesítés küldése', '/admin/ertesitesek', NotificationOutlined],
     has('closures') && ['Nyitvatartás', '/admin/nyitvatartas', StopOutlined],
