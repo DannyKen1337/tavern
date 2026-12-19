@@ -65,8 +65,9 @@ export default function PreorderCards({ products, allHref }) {
               <img className={s.preorderLogo} src={p.logo} alt="" width={44} height={44} />
               <span className={s.preorderText}>
                 <b>{p.name}</b>
-                <span>
-                  {[p.releaseDate && `Megjelenés: ${p.releaseDate}`, p.price !== null && formatPrice(p.price)].filter(Boolean).join(' · ')}
+                <span className={s.preorderMeta}>
+                  {p.price !== null && <b>{formatPrice(p.price)}</b>}
+                  {p.releaseDate && <span>Megjelenés: {p.releaseDate}</span>}
                   {p.remaining !== null && p.remaining <= 5 && <em className={s.preorderHot} data-utolso>{p.remaining === 0 ? 'Elfogyott' : 'Utolsó darabok!'}</em>}
                 </span>
                 {p.stock > 0 && p.remaining !== null && (

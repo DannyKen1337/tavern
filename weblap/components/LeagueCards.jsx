@@ -65,7 +65,7 @@ export default function LeagueCards({ leagues }) {
                 <li key={r.playerId}>
                   <span className={s.leagueRank} style={MEDALS[r.rank - 1] ? { background: MEDALS[r.rank - 1], color: '#0f0f0f' } : undefined}>{r.rank}</span>
                   <span className={s.leagueName}>{r.nickname}{r.rankChange ? <span className={r.rankChange > 0 ? s.leagueUp : s.leagueDown} data-lep={r.rankChange > 0 ? '' : undefined} title={r.rankChange > 0 ? `${r.rankChange} helyet lépett előre` : `${-r.rankChange} helyet esett vissza`}>{r.rankChange > 0 ? '▲' : '▼'}{Math.abs(r.rankChange)}</span> : r.isNew ? <span className={s.leagueNew}>ÚJ</span> : null}</span>
-                  {r.delta > 0 && <span className={s.leagueDelta}>+{r.delta}</span>}
+                  <span className={s.leagueDelta}>{r.delta > 0 ? `+${r.delta}` : ''}</span>
                   <b className={s.leaguePts} data-pont={r.points}>{r.points}</b>
                 </li>
               ))}

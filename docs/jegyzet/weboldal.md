@@ -47,3 +47,11 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - Pipa: `components/ui/Tick.jsx` (ÁSZF az előrendelésnél és a kosárban, az Értesítések és a Fiókom választói).
 - Toast: `toast(szöveg)` a `lib/toast.js`-ből, a `components/ui/Toaster.jsx` (AppSetup) mutatja: a mobil menüsáv és a terméklap ragadós sávja fölött, popoverként (a nyitott ablak fölé is). Ezt használja a link másolása, az értesítések mentése és a kosárba rakás.
 - Teszt: e2e `mozgasrendszer`.
+
+## Főoldal letisztítása (2026-12-19, a felhasználó kérése, unslop-szemlélet + web-design-guidelines)
+- **Facebook-posztok (csak megjelenítés):** a `weblap/lib/postText.js` (`tidyPost`, `shortUrl`) bekezdésekre bontja a szöveget, a többszörös üres sorokból egy határ lesz, a záró hashtag-sorok külön mennek, az URL felirata `domain/…` (a link a teljes címre mutat). A `weblap/components/PostText.jsx` összecsukva 4 sort mutat (a nagy kártyán 7, telefonon 5; `--clamp`), hashtag nélkül; a „Tovább olvasom” / „Kevesebb” gomb `aria-expanded` + `aria-controls`, csak akkor jelenik meg, ha a szöveg tényleg hosszabb (ResizeObserver) vagy van hashtag. A rács `auto-fill minmax(300px)`, balról jobbra olvasható (a hasábos elrendezés kikerült).
+- **Ritmus:** `--section-y-desktop` / `--section-y-mobile` (a `--section` ezekből, 760 px alatt a mobil), `--head-gap` a cím és a tartalom között, `--measure: 65ch`. A `.disp` címek `text-wrap: balance`, feszesebb betűköz.
+- **Zaj:** a Facebook-oldalak gombjai keretes kapszulák (nem nagy kártyák), a liga kártyáról lekerült az arany belső árnyék, a „hamarosan” szaggatott doboza (nincs kártya a kártyában).
+- **Számok:** a liga sora rács (helyezés | név | +pont | összpont), a +pont oszlop mindig megvan (üresen is), jobbra igazítva, `tabular-nums`. Az előrendelés-kártyán az ár külön, mindig látszó elem (`.preorderMeta b`), az „Utolsó darabok!” nem lóg ki; `tabular-nums` a nyitvatartásban, a boltok állapotsorában, a program időpontjaiban, a záróidőben.
+- **Érintés:** a játékválasztó gombjai és a „Tovább olvasom” legalább 44 px magas.
+- Teszt: e2e `weblap-facebook-posztok` (23: hosszú poszt összecsukva / kinyitva, hashtag, bekezdések, rövid link, 390 px), unit `weblap/lib/postText.test.mjs` (4).

@@ -15,7 +15,11 @@
   --step-display: clamp(2.5rem, 1rem + 6vw, 6rem);
   --margin: clamp(1rem, 2.2vw, 2rem);
   --gutter: clamp(1rem, 2vw, 2rem);
-  --section: clamp(5rem, 12vw, 13rem);
+  --section-y-desktop: clamp(5rem, 8vw, 7.5rem);
+  --section-y-mobile: 4rem;
+  --section: var(--section-y-desktop);
+  --head-gap: clamp(1.75rem, 3.5vw, 2.75rem);
+  --measure: 65ch;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
@@ -36,7 +40,7 @@
 .page :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .page ::selection { background: var(--gold); color: var(--on-gold); }
 
-.disp { font-family: var(--display); font-weight: 700; letter-spacing: 0.01em; line-height: 1.08; }
+.disp { font-family: var(--display); font-weight: 700; letter-spacing: -0.005em; line-height: 1.08; text-wrap: balance; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0 1.4rem; background: var(--gold); color: var(--on-gold) !important; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 140ms var(--ease-out), background-color 180ms ease; }
 .btn:hover { background: var(--gold-hover); }
 .btn:active { transform: scale(0.97); }
@@ -118,11 +122,11 @@
 .heroStores a:hover { background: #2e2e2e; }
 .heroStores a:active { transform: scale(0.985); }
 .heroStores b { font-family: var(--display); font-weight: 700; font-size: var(--step-lead); line-height: 1.15; }
-.heroStoreStatus { color: var(--muted); font-size: 0.95rem; }
+.heroStoreStatus { color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .heroStoreStatus [data-zarva-uzenet] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .heroStoreNext { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heroStoreNext em { font-style: normal; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-.heroFoot p { font-size: var(--step-lead); line-height: 1.35; max-width: 48ch; }
+.heroFoot p { font-size: var(--step-lead); line-height: 1.4; max-width: 48ch; text-wrap: pretty; }
 .heroActions { display: flex; align-items: center; gap: 1.5rem; flex: none; }
 /* másodlagos gomb (a hero-ban): arany keret, a fő hangsúly az Előrendelés sávé és a naptár gombjáé */
 .btnGhost { composes: btn; background: transparent; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px rgba(229, 177, 93, 0.7); }
@@ -184,12 +188,12 @@
 .program { padding: calc(var(--section) * 0.6) var(--margin) var(--section); background: var(--surface); color: var(--ink); }
 .programHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; }
 .programHead h2 { font-size: var(--step-head); }
-.picker { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; font-size: var(--step-body); font-weight: 600; margin-top: 2.25rem; }
-.picker button { padding: 0.35rem 0; color: var(--muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; text-decoration-thickness: 2px; transition: color 180ms ease, text-decoration-color 180ms ease; }
+.picker { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-size: var(--step-body); font-weight: 600; margin-top: var(--head-gap); }
+.picker button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: var(--muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; text-decoration-thickness: 2px; transition: color 180ms ease, text-decoration-color 180ms ease; }
 .picker button:hover { color: var(--ink); }
 .picker button[aria-pressed="true"] { color: var(--ink); text-decoration-color: var(--gold); }
-.cat { margin-top: 5rem; }
-.catHead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+.cat { margin-top: clamp(3rem, 6vw, 4.5rem); }
+.catHead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
 .catHead h3 { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: var(--step-lead); display: flex; align-items: center; gap: 14px; }
 .catHead h3 img { height: 52px; width: auto; }
 .catHead span { color: var(--muted); }
@@ -212,7 +216,7 @@
 /* A bolt „Nyitva” jelzése (StoreStatus): lüktető pont, zárásig hátralévő idő */
 .openDot { position: relative; }
 .openDot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: livePing 1.8s ease-out infinite; }
-.closesIn { color: var(--muted); font-weight: 400; }
+.closesIn { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 /* zárva nap (admin › Zárva napok): az admin üzenete a „Ma zárva” alatt, és a következő két hét zárva napjai */
 .closedNote { color: var(--ink, #f3ece4); font-weight: 400; font-size: 0.92em; line-height: 1.35; max-width: 36ch; }
 .closedAhead { margin: 0; padding: 0.55rem 0.75rem; list-style: none; border-left: 3px solid #e07a5f; background: rgba(224, 122, 95, 0.1); font-size: 0.92em; line-height: 1.4; display: flex; flex-direction: column; gap: 0.3rem; }
@@ -254,40 +258,46 @@
    háttérnél; az egész kártya kattintható (a link ::after-je), rámutatásra világosabb lesz és a kép kicsit nagyít. */
 .news[data-ures] { padding-block: calc(var(--section) * 0.55); }
 .newsNote { flex-basis: 100%; max-width: 46ch; margin: 0 !important; color: var(--ink); font-size: var(--step-lead); }
-.news .fbLinks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: clamp(1.75rem, 3.5vw, 2.75rem) 0 0; padding: 0; list-style: none; }
-.fbLink { display: flex; align-items: center; gap: 1rem; min-height: 76px; padding: 0.9rem 1.25rem 0.9rem 0.9rem; border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; transition: background-color 200ms ease, transform 200ms var(--ease-out); }
-.fbLink:hover { background: var(--raised); }
+.news .fbLinks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: var(--head-gap) 0 0; padding: 0; list-style: none; }
+.fbLink { display: flex; align-items: center; gap: 0.75rem; min-height: 52px; padding: 0.35rem 1rem 0.35rem 0.4rem; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); color: var(--ink); text-decoration: none; transition: background-color var(--motion-base) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease); }
+.fbLink:hover { background: var(--surface); box-shadow: inset 0 0 0 1px rgba(229, 177, 93, 0.6); }
 .fbLink:active { transform: scale(0.985); }
 .fbLink:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.fbLinkPic { position: relative; flex: none; width: 52px; height: 52px; }
-.fbLinkPic > svg { width: 52px; height: 52px; }
-.fbLinkAvatar.socialAvatar { width: 52px; height: 52px; font-size: 1.5rem; }
-.fbLinkBadge { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; transition: background-color 200ms ease; }
+.fbLinkPic { position: relative; flex: none; width: 40px; height: 40px; }
+.fbLinkPic > svg { width: 40px; height: 40px; }
+.fbLinkAvatar.socialAvatar { width: 40px; height: 40px; font-size: 1.15rem; }
+.fbLinkBadge { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; transition: background-color 200ms ease; }
 .fbLink:hover .fbLinkBadge { background: var(--raised); }
-.fbLinkBadge svg { width: 18px; height: 18px; }
+.fbLinkBadge svg { width: 16px; height: 16px; }
 .fbLinkText { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; margin-right: auto; }
-.fbLinkText b { font-family: var(--display); font-weight: 700; font-size: clamp(1.05rem, 0.95rem + 0.35vw, 1.25rem); line-height: 1.2; }
-.fbLinkText small { color: var(--muted); font-size: var(--step-small); }
-.fbLinkGo { flex: none; color: var(--gold); font-size: 1.35rem; transition: transform 220ms var(--ease-out); }
-.fbLink:hover .fbLinkGo { transform: translate(3px, -3px); }
+.fbLinkText b { font-weight: 700; font-size: 1rem; line-height: 1.2; }
+.fbLinkText small { display: none; }
+.fbLinkGo { flex: none; color: var(--gold); font-size: 1rem; }
 
-.socialBlock { margin-top: clamp(2.5rem, 5vw, 4rem); }
+.socialBlock { margin-top: var(--head-gap); }
 .socialTitle { font-family: var(--display); font-weight: 700; font-size: var(--step-lead); color: var(--ink); margin-bottom: 1.5rem !important; }
-.socialGrid { columns: 3 300px; column-gap: 1rem; margin-top: 1rem; }
-.social { position: relative; break-inside: avoid; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; padding: 1.1rem; border-radius: 16px; background: var(--surface); transition: background-color 200ms ease; }
+.socialGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--gutter); margin-top: var(--gutter); align-items: start; }
+.social { position: relative; display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; padding: 1.25rem; border-radius: 16px; background: var(--surface); transition: background-color var(--motion-base) var(--motion-ease); }
 .social:hover { background: var(--raised); }
 .social:has(.socialGo:focus-visible) { outline: 3px solid var(--gold); outline-offset: 3px; }
-.socialHead { display: flex; align-items: center; gap: 0.75rem; }
+.socialHead { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .socialAvatar { position: relative; overflow: hidden; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--on-gold); font-family: var(--display); font-weight: 700; font-size: 1.25rem; }
 .socialAvatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .socialWho { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
-.socialWho b { font-weight: 700; font-size: 1rem; }
-.socialWho small { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: var(--step-small); }
+.socialWho b { font-weight: 700; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.socialWho small { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: var(--step-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .socialIcon { display: inline-grid; width: 16px; height: 16px; }
 .socialIcon svg { width: 16px; height: 16px; }
 .social[data-poszt="facebook"] .socialIcon { color: #4b8bff; }
 .social[data-poszt="instagram"] .socialIcon { color: #e1306c; }
-.socialText { white-space: pre-line; font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.socialBody { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+.socialText { --clamp: 4; max-width: 65ch; font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: var(--clamp); line-clamp: var(--clamp); -webkit-box-orient: vertical; overflow: hidden; }
+.socialText p + p { margin-top: 0.6em; }
+.socialText[data-nyitva] { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.socialUrl { position: relative; z-index: 1; color: var(--gold) !important; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
+.socialTags { margin-top: 0.6em !important; color: var(--muted); font-size: var(--step-small); overflow-wrap: anywhere; }
+.page button.socialMore { position: relative; z-index: 1; display: inline-flex; align-items: center; align-self: start; min-height: 44px; padding: 0; margin: -0.5rem 0; color: var(--ink); font-size: var(--step-small); font-weight: 700; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.page button.socialMore:hover { color: var(--gold); }
 .socialPics { display: grid; gap: 3px; border-radius: 10px; overflow: hidden; }
 .socialPics[data-db="2"], .socialPics[data-db="4"] { grid-template-columns: 1fr 1fr; }
 .socialPics[data-db="3"] { grid-template-columns: 1fr 1fr; }
@@ -304,7 +314,8 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 /* a legfrissebb poszt: gépen a kép balra (7 rész), a szöveg jobbra (5 rész) */
 .socialBig { display: grid; grid-template-columns: 7fr 5fr; grid-template-rows: auto 1fr auto; grid-template-areas: "pics head" "pics text" "pics go"; column-gap: clamp(1.25rem, 3vw, 2.5rem); row-gap: 1rem; padding: clamp(0.9rem, 1.5vw, 1.25rem); margin-bottom: 1rem; }
 .socialBig .socialHead { grid-area: head; padding-top: 0.5rem; }
-.socialBig .socialText { grid-area: text; font-size: var(--step-body); line-height: 1.55; -webkit-line-clamp: 11; align-self: start; }
+.socialBig .socialBody { grid-area: text; align-self: start; }
+.socialBig .socialText { --clamp: 7; font-size: var(--step-body); line-height: 1.55; }
 .socialBig .socialPics { grid-area: pics; align-self: stretch; }
 /* a nagy poszt képei: egy nagy balra, kettő jobbra egymás alatt; együtt 3:2 */
 .socialBig .socialPics { aspect-ratio: 3 / 2; grid-template-rows: 1fr 1fr; }
@@ -319,7 +330,7 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
   .news .fbLinks { grid-template-columns: 1fr; }
   .socialBig { grid-template-columns: 1fr; grid-template-areas: "head" "text" "pics" "go"; }
   .socialBig .socialHead { padding-top: 0; }
-  .socialBig .socialText { -webkit-line-clamp: 6; }
+  .socialBig .socialText { --clamp: 5; }
 }
 /* telefonon a nagy poszt alatt csak három (a többi a boltok Facebook-oldalán, a gombok felül) */
 @media (max-width: 600px) { .socialGrid > .social:nth-child(n+4) { display: none; } }
@@ -373,10 +384,10 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 
 /* --- Ligák: cím, egy mondat, a publikált ranglisták (LeagueCards) --- */
 .liga { padding: var(--section) var(--margin); background: var(--bg); }
-.ligaHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 3rem; margin-bottom: clamp(2rem, 5vh, 3.5rem); }
+.ligaHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 3rem; margin-bottom: var(--head-gap); }
 .ligaTitle { display: flex; flex-direction: column; gap: 1rem; }
 .ligaHead h2 { font-size: var(--step-head); }
-.ligaHead p { font-size: var(--step-lead); line-height: 1.35; max-width: 34ch; color: var(--muted); }
+.ligaHead p { font-size: var(--step-lead); line-height: 1.4; max-width: 34ch; color: var(--muted); text-wrap: pretty; }
 
 /* --- Galéria: nyomatok a cím két oldalán (a cím szabadon marad) --- */
 .prints { position: relative; height: 86svh; min-height: 620px; background: var(--bg); overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--gutter); padding: 0 var(--margin); }
@@ -404,7 +415,7 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 .albumsBtn:hover .albumsStack i:nth-child(2), .prints[data-albumba] .albumsStack i:nth-child(2) { transform: rotate(15deg) translate(6px, -2px); }
 .albumsText { display: flex; flex-direction: column; gap: 0.15rem; }
 .albumsText b { font-weight: 800; font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem); line-height: 1.2; }
-.albumsText small { display: none; }
+.albumsText small { display: none; font-variant-numeric: tabular-nums; }
 .albumsGo { flex: none; width: 32px; height: 52px; display: grid; place-items: center; color: var(--on-gold); transition: transform 220ms var(--ease-out); }
 .albumsGo svg { width: 20px; height: 20px; }
 .albumsBtn:hover .albumsGo { transform: translateX(5px); }
@@ -761,32 +772,33 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 }
 
 /* A Ligák mező ranglistái (LeagueCards): 2–4 liga; a nagy cím alatt, a mező teljes szélességében */
-.leagues { grid-column: 1 / -1; grid-row: 3; margin-top: clamp(2rem, 5vh, 3.5rem); display: grid; gap: var(--gutter); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.leagues { grid-column: 1 / -1; grid-row: 3; margin-top: 0; display: grid; gap: var(--gutter); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leagues[data-count="1"] { grid-template-columns: minmax(0, 560px); }
 .leagues[data-count="3"], .leagues[data-count="5"], .leagues[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (min-width: 1280px) { .leagues[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.league { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(229, 177, 93, 0.18); color: var(--ink); }
+.league { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border-radius: 14px; background: var(--surface); color: var(--ink); }
 .leagueHead { display: flex; align-items: center; gap: 12px; }
 .leagueHead h3 { margin: 0; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(1.02rem, 0.9rem + 0.45vw, 1.3rem); line-height: 1.15; }
 .leagueTitle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .leagueTitle small { color: var(--muted); font-size: 0.875rem; }
-.leagueSoon { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 140px; padding: 18px; border-radius: 10px; border: 1px dashed rgba(229, 177, 93, 0.45); background: rgba(229, 177, 93, 0.06); }
+.leagueSoon { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 140px; padding: 4px 0; }
 .leagueSoon b { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(1.15rem, 0.95rem + 0.6vw, 1.45rem); color: var(--gold); line-height: 1; }
 .leagueSoon span { color: var(--muted); font-size: 0.9375rem; line-height: 1.4; }
 .leagueLogo { flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--bg); display: grid; place-items: center; padding: 6px; box-sizing: border-box; }
 .leagueLogo img { width: 100%; height: 100%; object-fit: contain; }
 .leagueRows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.leagueRows li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.leagueRows li { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(3.5ch, auto) minmax(3ch, auto); align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-variant-numeric: tabular-nums; }
 .leagueRows li:last-child { border-bottom: 0; }
 .leagueRank { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.08); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
 .leagueName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.leagueUp, .leagueDown, .leagueNew { display: inline-block; margin-left: 8px; font-size: 0.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.leagueUp, .leagueDown, .leagueNew { display: inline-block; min-width: 2.2ch; margin-left: 8px; font-size: 0.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .leagueUp { color: #8fd18f; } .leagueDown { color: #ff9b9b; } .leagueNew { color: #8fc7ff; letter-spacing: 0.06em; }
-.leagueDelta { color: #8fd18f; font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.leaguePts { font-variant-numeric: tabular-nums; font-size: 1.125rem; }
+.leagueDelta { color: #8fd18f; font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.leaguePts { font-variant-numeric: tabular-nums; font-size: 1.125rem; text-align: right; }
 .leagueLink { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 700; text-decoration: none; }
 .leagueLink:hover { color: var(--gold-hover); }
 @media (max-width: 760px) {
+  .page { --section: var(--section-y-mobile); }
   .leagues, .leagues[data-count] { grid-template-columns: minmax(0, 1fr); grid-row: auto; }
   .leagueRows li:nth-child(n + 4) { display: none; }
 }
@@ -806,8 +818,12 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 .preorderHot { margin-left: 0.5rem; padding: 1px 8px; border-radius: 999px; background: rgba(255, 93, 77, 0.15); color: #ff9d92; font-size: 0.75rem; font-style: normal; font-weight: 800; white-space: nowrap; }
 .preorderLogo { width: 44px; height: 44px; padding: 5px; box-sizing: border-box; border-radius: 10px; background: var(--bg); object-fit: contain; }
 .preorderText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.preorderText b { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(0.95rem, 0.88rem + 0.3vw, 1.08rem); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preorderText > b { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(0.95rem, 0.88rem + 0.3vw, 1.08rem); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preorderText > span { color: var(--muted); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preorderText > .preorderMeta { display: flex; align-items: center; gap: 0.5rem; min-width: 0; overflow: visible; }
+.preorderMeta b { flex: none; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.preorderMeta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preorderMeta .preorderHot { flex: none; margin-left: 0; }
 .preorderGo { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-weight: 800; font-size: 1.25rem; }
 @media (max-width: 900px) {
   .preorders, .preorders[data-count] { grid-template-columns: minmax(0, 1fr); }

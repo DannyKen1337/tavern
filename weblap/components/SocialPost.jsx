@@ -1,4 +1,6 @@
 import { postDate } from '@/weblap/lib/posts';
+import { tidyPost } from '@/weblap/lib/postText';
+import PostText from '@/weblap/components/PostText';
 import s from '@/weblap/fooldal.module.css';
 import { ArrowLabel } from '@/components/ui/LinkText';
 
@@ -27,6 +29,7 @@ export default function SocialPost({ post: p, big = false }) {
   const images = (p.images?.length ? p.images : p.image ? [p.image] : []).slice(0, 10);
   const shown = images.slice(0, big ? 3 : 4);
   const more = images.length - shown.length;
+  const text = tidyPost(p.text);
   return (
     <article className={`${s.social} ${big ? s.socialBig : ''}`} data-poszt={p.source} data-kepek={images.length} data-nagy={big ? '' : undefined} data-reveal>
       <header className={s.socialHead}>
@@ -36,7 +39,7 @@ export default function SocialPost({ post: p, big = false }) {
           <small><span className={s.socialIcon}>{ICONS[p.source]}</span>{NAMES[p.source]} · <time dateTime={p.date}>{postDate(p.date)}</time></small>
         </span>
       </header>
-      {p.text && <p className={s.socialText}>{p.text}</p>}
+      {text.paragraphs.length > 0 && <PostText id={`poszt-${String(p.key || p.id || '').replace(/[^\w-]/g, '')}`} post={text} />}
       {shown.length > 0 && (
         <div className={s.socialPics} data-db={shown.length}>
           {shown.map((src, i) => (
