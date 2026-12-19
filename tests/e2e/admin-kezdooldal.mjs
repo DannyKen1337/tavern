@@ -76,7 +76,7 @@ try {
 
   // boltválasztó
   await d.click('[data-bolt-valaszto]');
-  await d.waitForSelector('[role="group"][aria-label="Bolt"]');
+  await d.waitForSelector('[role="group"][aria-label="Bolt"]:not([hidden])');
   await d.evaluate(() => [...document.querySelectorAll('[role="group"][aria-label="Bolt"] button')].find(x => x.textContent.includes('Tavern Miskolc')).click());
   await wait(300);
   const miskolc = await d.evaluate(() => ({ btn: document.querySelector('[data-bolt-valaszto]').innerText, het: document.querySelector('[data-szam="het"]').innerText, ma: document.querySelector('[data-szam="ma"]').innerText.replace(/\s+/g, ' '), rows: document.querySelectorAll('[data-ma-sor]').length, stores: [...document.querySelectorAll('[data-het] [role="rowheader"]')].map(x => x.textContent) }));
@@ -84,7 +84,7 @@ try {
   ok(/Miskolc/.test(miskolc.btn) && /1\s*esemény/.test(miskolc.het) && miskolc.rows === 1 && miskolc.stores.join() === 'Miskolc', `gép: a boltválasztó szűr (${miskolc.btn.trim()}, ${miskolc.stores.join()})`);
   await d.keyboard.press('Escape');
   await wait(200);
-  ok(!(await d.$('[role="group"][aria-label="Bolt"]')) && await d.evaluate(() => document.activeElement?.hasAttribute('data-bolt-valaszto')), 'gép: Esc bezárja, a fókusz a gombra kerül vissza');
+  ok(!(await d.$('[role="group"][aria-label="Bolt"]:not([hidden])')) && await d.evaluate(() => document.activeElement?.hasAttribute('data-bolt-valaszto')), 'gép: Esc bezárja, a fókusz a gombra kerül vissza');
 
   // Telefon
   const p = await page(b, tok, 402, 874);

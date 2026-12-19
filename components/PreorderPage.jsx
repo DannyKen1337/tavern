@@ -6,7 +6,9 @@ import { groupByGame, maxSelectable, formatPrice, storesText, pickupOptions, sto
 import { Field, Progress, ErrorSummary, SubmitButton, Success, ICONS } from '@/components/FormKit';
 import PreorderContact from '@/components/PreorderContact';
 import { AccountStrip } from '@/components/PlayerLogin';
+import Tick from '@/components/ui/Tick';
 import s from './PreorderPage.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 // a jogi oldalak (a weboldalon: /adatkezeles, /aszf; NEXT_PUBLIC_PRIVACY_URL / NEXT_PUBLIC_TERMS_URL felülírhatja)
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
 // a kis jogi linkek is legalább 44 px magasan koppinthatók (a szöveg sorában)
@@ -53,7 +55,7 @@ const Shell = ({ children, embed }) => <main className={`${s.page} ${embed ? s.e
 // contact: a „Kérdésed van? Írj nekünk” gomb (és lenyitva az üzenetküldő), a fejléc alján
 const Header = ({ subtitle, game, storeName, showAll, embed, contact }) => (embed ? (
   <>
-    {showAll && <nav className={s.embedTop}><a className={s.allLink} href="/elorendeles?embed=1">Összes előrendelés ›</a></nav>}
+    {showAll && <nav className={s.embedTop}><a className={s.allLink} href="/elorendeles?embed=1"><ArrowLabel text="Összes előrendelés ›" /></a></nav>}
     {contact}
   </>
 ) : (
@@ -62,7 +64,7 @@ const Header = ({ subtitle, game, storeName, showAll, embed, contact }) => (embe
       <p className={s.kicker} data-bolt-fejlec={storeName || undefined}>{storeName || 'Tavern'}{game ? ` · ${game}` : ''}</p>
       <h1 className={s.title}>Előrendelés</h1>
       {subtitle && <p className={s.sub}>{subtitle}</p>}
-      {showAll && <a className={s.allLink} href="/elorendeles">Összes előrendelés ›</a>}
+      {showAll && <a className={s.allLink} href="/elorendeles"><ArrowLabel text="Összes előrendelés ›" /></a>}
     </header>
     {contact}
   </>
@@ -298,7 +300,7 @@ export default function PreorderPage({ products = [], focusId = null, game = nul
             </details>
           ) : <p className={s.privacy}>{privacyText}</p>}
           <label className={s.terms} data-aszf>
-            <input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} aria-describedby={terms ? undefined : 'aszf-tipp'} />
+            <span className="tv-check"><input type="checkbox" className="tv-check-input" checked={terms} onChange={e => setTerms(e.target.checked)} aria-describedby={terms ? undefined : 'aszf-tipp'} /><Tick /></span>
             <span>Elfogadom az <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">ÁSZF</a>-et</span>
           </label>
         </section>

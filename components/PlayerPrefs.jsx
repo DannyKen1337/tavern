@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { STORE_IDS, GAMES, TOPICS, cleanPrefs, defaultPrefs } from '@/lib/playerPrefs';
 import { canNotify, saveNotifications } from '@/lib/publicPush';
+import { toast } from '@/lib/toast';
+import Tick from './ui/Tick';
 import s from './PlayerPrefs.module.css';
 
 // A játékosfiók érdeklődése és értesítései (lib/playerPrefs.js): az első belépés után kérdésként (onboarding), utána a
@@ -41,7 +43,9 @@ export default function PlayerPrefs({ account, onSaved, onboarding = false, back
       }
       onSaved?.(saved);
       if (onboarding && back && !pushNote) { window.location.href = back; return; }
-      setNote({ text: `${kind === 'skip' ? 'Rendben, most nem kérsz értesítést. A Fiókom oldalon bármikor bekapcsolhatod.' : 'Elmentve.'}${pushNote}`, error: !!pushNote });
+      const text = kind === 'skip' ? 'Rendben, most nem kérsz értesítést. A Fiókom oldalon bármikor bekapcsolhatod.' : 'Elmentettük a beállításaidat.';
+      if (pushNote) setNote({ text: `${text}${pushNote}`, error: true });
+      else toast(text);
     } catch (e) {
       setNote({ text: e.message, error: true });
     } finally {
@@ -57,30 +61,30 @@ export default function PlayerPrefs({ account, onSaved, onboarding = false, back
       <fieldset className={s.group}>
         <legend>Melyik bolt érdekel?</legend>
         <div className={s.chips}>
-          {STORE_IDS.map(id => <label key={id} className={s.chip}><input type="checkbox" checked={stores.includes(id)} onChange={() => setStores(v => flip(v, id))} data-bolt={id} /><span>{STORE_LABELS[id]}</span></label>)}
+          {STORE_IDS.map(id => <label key={id} className={s.chip}><input type="checkbox" checked={stores.includes(id)} onChange={() => setStores(v => flip(v, id))} data-bolt={id} /><span><Tick />{STORE_LABELS[id]}</span></label>)}
         </div>
       </fieldset>
       <fieldset className={s.group}>
         <legend>Melyik játék?</legend>
         <div className={s.chips}>
-          <label className={s.chip}><input type="checkbox" checked={!games.length} onChange={() => setGames([])} data-jatek="mind" /><span>Mindegyik</span></label>
-          {GAMES.map(g => <label key={g} className={s.chip}><input type="checkbox" checked={games.includes(g)} onChange={() => setGames(v => flip(v, g))} data-jatek={g} /><span>{g}</span></label>)}
+          <label className={s.chip}><input type="checkbox" checked={!games.length} onChange={() => setGames([])} data-jatek="mind" /><span><Tick />Mindegyik</span></label>
+          {GAMES.map(g => <label key={g} className={s.chip}><input type="checkbox" checked={games.includes(g)} onChange={() => setGames(v => flip(v, g))} data-jatek={g} /><span><Tick />{g}</span></label>)}
         </div>
       </fieldset>
       <fieldset className={s.group}>
         <legend>Miről szóljunk?</legend>
         <div className={s.chips}>
-          {TOPICS.map(([id, label]) => <label key={id} className={s.chip}><input type="checkbox" checked={topics.includes(id)} onChange={() => setTopics(v => flip(v, id))} data-tema={id} /><span>{label}</span></label>)}
+          {TOPICS.map(([id, label]) => <label key={id} className={s.chip}><input type="checkbox" checked={topics.includes(id)} onChange={() => setTopics(v => flip(v, id))} data-tema={id} /><span><Tick />{label}</span></label>)}
         </div>
       </fieldset>
       <fieldset className={s.group}>
         <legend>Hogyan értesítsünk?</legend>
         <label className={s.row}>
-          <input type="checkbox" checked={email} disabled={!account.email} onChange={(e) => setEmail(e.target.checked)} data-mod="email" />
+          <span className="tv-check"><input type="checkbox" className="tv-check-input" checked={email} disabled={!account.email} onChange={(e) => setEmail(e.target.checked)} data-mod="email" /><Tick /></span>
           <span><b>E-mailben</b><small>{account.email ? account.email : 'Ehhez megerősített e-mail-cím kell (a Discordban, vagy köss hozzá Google-fiókot).'}</small></span>
         </label>
         <label className={s.row}>
-          <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} data-mod="push" />
+          <span className="tv-check"><input type="checkbox" className="tv-check-input" checked={push} onChange={(e) => setPush(e.target.checked)} data-mod="push" /><Tick /></span>
           <span><b>Push értesítés a telefonon vagy a böngészőben</b><small>A mentéskor a böngésző engedélyt kér. iPhone-on a kezdőképernyőre tett Tavern alkalmazásban működik.</small></span>
         </label>
         {nothing && <p className={s.hint}>Így nem küldünk értesítést.</p>}

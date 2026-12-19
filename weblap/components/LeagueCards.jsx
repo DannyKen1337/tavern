@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { getGameConfig, DEFAULT_GAME_LOGO } from '@/lib/gameConfig';
 import { leagueUrl } from '@/lib/leagues';
 import s from '@/weblap/fooldal.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // A Ligák mező ranglistái: liganként egy kártya (játéklogó, liga neve, boltjai, az élmezőny, link a teljes ranglistára).
 // Egy játéknak boltonként több ligája is lehet. A még eredmény nélküli (publikált) liga „Hamarosan indul” kártyát kap.
@@ -70,7 +71,7 @@ export default function LeagueCards({ leagues }) {
               ))}
             </ol>
             )}
-            <a className={s.leagueLink} href={leagueUrl(l)} data-cal="" data-title={l.name || l.category}>{l.rows.length ? 'Teljes ranglista ›' : 'A liga oldala ›'}</a>
+            <a className={s.leagueLink} href={leagueUrl(l)} data-cal="" data-title={l.name || l.category}><ArrowLabel text={l.rows.length ? 'Teljes ranglista ›' : 'A liga oldala ›'} /></a>
           </article>
         );
       })}

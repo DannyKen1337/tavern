@@ -6,6 +6,7 @@ import { formatHuf } from '@/lib/shop/money';
 import { maxForCart } from '@/lib/shop/catalogView';
 import { Field, ICONS } from '@/components/FormKit';
 import { ProductImage, Stepper, STORE_LABELS, storeList, useClickGuard } from '@/components/ShopParts';
+import Tick from '@/components/ui/Tick';
 import s from './Shop.module.css';
 
 const commonStores = (lines) => lines.reduce((acc, l) => acc.filter(id => storeList(l.product.stores).includes(id)), Object.keys(STORE_LABELS));
@@ -107,7 +108,7 @@ export default function ShopCart({ products, account = null, paymentsOn = true }
         <Field id="kosar-email" label="E-mail-cím" icon={ICONS.mail} type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} autoComplete="email" hint="Ide küldjük a visszaigazolást és a számlát." />
         <Field id="kosar-tel" label="Telefonszám" icon={ICONS.phone} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} autoComplete="tel" />
         <input className={s.hp} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-        <label className={s.terms}><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} data-aszf /><span>Elfogadom az <a href="/aszf" target="_blank" rel="noopener">ÁSZF-et</a> és az <a href="/adatkezeles" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>.</span></label>
+        <label className={s.terms}><span className="tv-check"><input type="checkbox" className="tv-check-input" checked={terms} onChange={(e) => setTerms(e.target.checked)} data-aszf /><Tick /></span><span>Elfogadom az <a href="/aszf" target="_blank" rel="noopener">ÁSZF-et</a> és az <a href="/adatkezeles" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>.</span></label>
         {errors.terms && <p className={s.err}>{errors.terms}</p>}
         {errors.form && <p className={s.err} role="alert" data-penztar-hiba>{errors.form}</p>}
         <button type="submit" className={s.cta} disabled={busy || !paymentsOn || stores.length === 0} data-fizetes>{busy ? 'Átirányítás a fizetéshez…' : `Tovább a fizetéshez · ${formatHuf(total)}`}</button>

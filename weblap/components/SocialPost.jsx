@@ -1,5 +1,6 @@
 import { postDate } from '@/weblap/lib/posts';
 import s from '@/weblap/fooldal.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // Egy Facebookról / Instagramról behúzott poszt a főoldal Hírek részében, a közösségi oldalak megszokott formájában:
 // fejléc (a bolt profilképe, neve, forrás, dátum), a szöveg (hosszúnál levágva) és a képek (1 kép nagyban; 2: két
@@ -50,7 +51,7 @@ export default function SocialPost({ post: p, big = false }) {
       )}
       {/* a link az egész kártyát lefedi (::after), így bárhol rá lehet kattintani */}
       {p.url
-        ? <a className={s.socialGo} href={p.url} target="_blank" rel="noopener noreferrer">Megnézem a {NAMES[p.source]}on <span aria-hidden="true">↗</span></a>
+        ? <a className={s.socialGo} href={p.url} target="_blank" rel="noopener noreferrer"><ArrowLabel text={`Megnézem a ${NAMES[p.source]}on ↗`} /></a>
         : <span className={s.socialGo}>{NAMES[p.source]}</span>}
     </article>
   );

@@ -24,7 +24,7 @@ export default function AlbumsLink({ href, count }) {
     const cx = btn.left + btn.width / 2, cy = btn.top + btn.height / 2;
     const section = ref.current.closest('section');
     section.querySelectorAll('[data-nyomat]').forEach((el, i) => {
-      const r = el.getBoundingClientRect();
+      const r = (el.parentElement?.hasAttribute('data-pakli') ? el.parentElement : el).getBoundingClientRect();
       el.style.setProperty('--dx', `${Math.round(cx - (r.left + r.width / 2))}px`);
       el.style.setProperty('--dy', `${Math.round(cy - (r.top + r.height / 2))}px`);
       el.style.setProperty('--i', String(i));

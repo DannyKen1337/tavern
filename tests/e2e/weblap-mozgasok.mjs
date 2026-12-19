@@ -1,6 +1,6 @@
 // Weboldal, mozgások: játékszűrő (FLIP), telítettség-sáv (feltöltődik, amikor látszik), „Most zajlik” / „Hamarosan kezdődik” (telefonon „Hamarosan”),
 // a bolt „Nyitva” visszaszámlálása, ligakártya felpörgése, „Utolsó darabok” (rázkódás, készletsáv), a Galéria fotóinak
-// billenése, sikeres asztalfoglalás után felbillenő „FOGLALT” tábla, albumnyitás átnövéssel (ViewTransition).
+// paklija, sikeres asztalfoglalás után felbillenő „FOGLALT” tábla, albumnyitás átnövéssel (ViewTransition).
 // Csökkentett mozgásnál a szűrés nem animál.
 import { openDb, browser, page, ok, summary, wait, SHOTS, BASE } from './lib.mjs';
 
@@ -89,21 +89,20 @@ try {
   const pre = await p.$eval('[data-elorendeles-sav]', el => ({ fut: el.hasAttribute('data-keszlet-fut'), shake: getComputedStyle(el.querySelector('[data-utolso]')).animationName, bar: (() => { const m = getComputedStyle(el.querySelector('[data-keszlet] i')).transform; return m === 'none' ? 1 : Number(m.match(/matrix\(([^,]+)/)?.[1]); })(), label: el.querySelector('[data-keszlet]').getAttribute('aria-label') }));
   ok(pre.fut && /lastShake/.test(pre.shake) && Math.abs(pre.bar - 0.2) < 0.05 && /Még 2 darab a 10/.test(pre.label), `„Utolsó darabok!” megrázkódik, a készletsáv 20%-ra fogyott (${pre.bar.toFixed(2)}, ${pre.label})`);
 
-  // Galéria fotói: egérrel billennek, és beúszás után is ferdék
+  // Galéria: a három fotó pakliban áll, egérrel fölé menve legyezőszerűen szétnyílik, elengedve visszaáll
   await p.$eval('#galeria', el => el.scrollIntoView({ block: 'center' }));
   await wait(1200);
-  const photo = await p.$('[data-nyomat]');
-  const box = await photo.boundingBox();
-  await p.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.45);
-  await p.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4);
-  await wait(150);
-  const tilted = await p.$eval('[data-nyomat]', el => ({ on: el.hasAttribute('data-billen'), ry: el.style.getPropertyValue('--ry') }));
-  ok(tilted.on && Math.abs(parseFloat(tilted.ry)) > 1, `egérrel fölé menve megbillen (${tilted.ry})`);
-  await p.screenshot({ path: `${SHOTS}mozgas-galeria-billen.jpg`, quality: 60 });
+  const spread = () => p.$$eval('[data-pakli] [data-nyomat]', els => { const r = els.map(e => e.getBoundingClientRect()); return Math.max(...r.map(x => x.right)) - Math.min(...r.map(x => x.left)); });
+  const closed = await spread();
+  const stack = await (await p.$('[data-pakli]')).boundingBox();
+  await p.mouse.move(stack.x + stack.width / 2, stack.y + stack.height / 2);
+  await wait(500);
+  const fanned = await spread();
+  ok(fanned > closed * 1.6, `egérrel fölé menve a pakli szétnyílik (${Math.round(closed)} → ${Math.round(fanned)} px)`);
+  await p.screenshot({ path: `${SHOTS}mozgas-galeria-pakli.jpg`, quality: 60 });
   await p.mouse.move(5, 5);
   await wait(500);
-  const rest = await p.$eval('[data-nyomat]', el => ({ on: el.hasAttribute('data-billen'), t: getComputedStyle(el).transform }));
-  ok(!rest.on && rest.t !== 'none' && !/^matrix\(1, 0, 0, 1/.test(rest.t), 'elengedve visszaáll, és ferde marad (nem egyenesedik ki)');
+  ok(Math.abs((await spread()) - closed) < 4, 'elengedve visszaáll a pakliba');
 
   // sikeres asztalfoglalás: az ablak bezárásakor felbillen a „FOGLALT” tábla az adatokkal
   await p.$eval('[data-asztalfoglalas]', el => el.scrollIntoView({ block: 'center' }));

@@ -30,6 +30,8 @@ import AdminAlerts from './AdminAlerts';
 import { BookingAlertDetails, MailAlertDetails, bookingDay } from './AdminAlertDetails';
 import { capacity } from '@/lib/adminCapacity';
 import { daySummary, KpiStrip, TodayRows, WeekGrid, TodayAside } from './AdminDashboard';
+import { toast } from '@/lib/toast';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // Az admin felület (tulajdonos és szervezők): egyszerű és gyors, telefonra (iPhone, Safari web app) és gépre.
 // Fülek: Események (hónaponként, ez a kezdőoldal), Telítettség (napi telítettség, kézi helyfoglalás; a tulajdonosnak a modul
@@ -85,12 +87,10 @@ function StoreMenu({ stores, setStores }) {
       <button ref={btnRef} type="button" className={s.storeBtn} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(o => !o)} data-bolt-valaszto>
         {label || <><span className={s.deskOnlyInline}>Mindhárom bolt</span><span className={s.phoneOnlyInline}>3 bolt</span></>} <span aria-hidden="true">▾</span>
       </button>
-      {open && (
-        <div className={s.storePop} role="group" aria-label="Bolt">
+      <div className={s.storePop} role="group" aria-label="Bolt" hidden={!open} data-morph>
           <button type="button" className={s.storeOpt} aria-pressed={stores.length === 0} onClick={() => { setStores([]); setOpen(false); }}>Mindhárom bolt</button>
           {STORE_IDS.map(id => <button key={id} type="button" className={s.storeOpt} aria-pressed={stores.includes(id)} onClick={() => toggle(id)}>{STORE_NAMES[id]}</button>)}
-        </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -395,7 +395,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
     const anyCap = rows.some(r => r.o.cap);
     return (
       <button type="button" className={s.occCard} onClick={() => goTab('telitettseg')}>
-        <span className={s.occHead}><b>Napi telítettség · ma</b><span className={s.quiet}>{isOwner ? 'Foglalás, beállítás ›' : 'Foglalás ›'}</span></span>
+        <span className={s.occHead}><b>Napi telítettség · ma</b><span className={s.quiet}><ArrowLabel text={isOwner ? 'Foglalás, beállítás ›' : 'Foglalás ›'} /></span></span>
         {isOwner && !occ.enabled && <span className={s.hint}>A modul ki van kapcsolva: csak te látod.</span>}
         {anyCap ? <span className={s.occRows}>{rows.map(({ id, o }) => (
           <span key={id} className={s.occRow}>
@@ -724,7 +724,7 @@ function EventDialog({ app, evt, onClose }) {
     const url = eventShareUrl(e);
     try {
       if (navigator.share) await navigator.share({ title: e.name, url });
-      else { await navigator.clipboard.writeText(url); app.messageApi?.success('Link kimásolva.'); }
+      else { await navigator.clipboard.writeText(url); toast('Kimásoltuk a linket.'); }
     } catch { /* a megosztás bezárása nem hiba */ }
   };
 

@@ -1,5 +1,7 @@
 "use client";
+import { useState } from 'react';
 import Link from 'next/link';
+import { toast } from '@/lib/toast';
 import { useCart } from '@/lib/shop/cart';
 import { formatHuf } from '@/lib/shop/money';
 import { availability, maxForCart } from '@/lib/shop/catalogView';
@@ -13,6 +15,9 @@ export default function ShopProductCard({ product }) {
   const max = maxForCart(product);
   const state = availability(product);
   const href = `/bolt/${product.id}`;
+  const [anim, setAnim] = useState(false);
+  const addOne = () => { cart.add(product.id, 1, max); setAnim(true); toast(`Kosárba tettük: ${product.name}`); };
+  const change = (v) => { if (v === 0) setAnim(true); cart.setQty(product.id, v, max); };
   return (
     <article className={s.card} data-termekkartya={product.id}>
       <Link href={href} className={s.media} aria-label={product.name} tabIndex={-1}>
@@ -30,9 +35,11 @@ export default function ShopProductCard({ product }) {
         <span className={s.avail} data-allapot={state.key}>{state.label}</span>
       </div>
       <div className={s.actions}>
-        {qty > 0
-          ? <Stepper value={qty} max={max} name={product.name} onChange={(v) => cart.setQty(product.id, v, max)} />
-          : <button type="button" className={s.add} disabled={max === 0} onClick={guard(() => cart.add(product.id, 1, max))} data-kosarba>{max === 0 ? 'Elfogyott' : 'Kosárba'}</button>}
+        <div className="tv-swap-cell" key={qty > 0 ? 'van' : 'nincs'} data-anim={anim ? '' : undefined}>
+          {qty > 0
+            ? <Stepper value={qty} max={max} name={product.name} onChange={change} />
+            : <button type="button" className={s.add} disabled={max === 0} onClick={guard(addOne)} data-kosarba>{max === 0 ? 'Elfogyott' : 'Kosárba'}</button>}
+        </div>
         {qty > 0 && qty >= max && max > 0 && <p className={s.hint}>{product.perPersonLimit && max === product.perPersonLimit ? `Legfeljebb ${max} db/fő` : `Ennyi rendelhető most`}</p>}
       </div>
     </article>

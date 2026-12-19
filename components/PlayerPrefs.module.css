@@ -6,15 +6,13 @@
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { position: relative; display: inline-flex; }
 .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #232120; color: #c9c3ba; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px #3a3632; transition: background 140ms ease, color 140ms ease; }
+.chip span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; --tick-size: 18px; --tick-line: #5a544e; --tick-bg: #0e0d0c; --tick-ink: #ffffff; --tick-ring: none; border-radius: 999px; background: #232120; color: #c9c3ba; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px #3a3632; transition: background 140ms ease, color 140ms ease; }
 .chip span:hover { background: #2e2b29; color: #ffffff; }
 .chip input:checked + span { background: #ffffff; color: #0e0d0c; box-shadow: none; }
-.chip input:checked + span::before { content: ''; width: 9px; height: 5px; margin: -3px 9px 0 0; border-left: 2px solid #0e0d0c; border-bottom: 2px solid #0e0d0c; transform: rotate(-45deg); }
 .chip input:focus-visible + span { outline: 2px solid #ffffff; outline-offset: 2px; }
 .row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #232120; cursor: pointer; }
-.row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: #ffffff; }
-.row input:disabled { opacity: 0.4; }
-.row span { display: flex; flex-direction: column; }
+.row .tv-check { margin-top: 1px; --tick-line: #8a837b; --tick-bg: #ffffff; --tick-ink: #0e0d0c; --tick-ring: none; }
+.row > span:last-child { display: flex; flex-direction: column; }
 .row b { color: #ffffff; }
 .row small { color: #a8a29a; font-size: 13px; overflow-wrap: anywhere; }
 .hint, .small { margin: 0; color: #949494; font-size: 13px; line-height: 1.6; }

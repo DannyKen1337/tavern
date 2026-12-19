@@ -1,6 +1,7 @@
 "use client";
 import { useState } from 'react';
 import s from '@/weblap/fooldal.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // A főoldal hírei: az első (a szűrés után) nagyban, a többi sorokban; boltszűrő, ha több bolt posztjai is vannak.
 // posts: [{ key, store, who, date, image, heading, href, external, go }]; stores: [{ id, name }] a szűrőhöz
@@ -29,7 +30,7 @@ export default function NewsList({ posts, stores, allLabel }) {
             <div>
               <span className={s.who}>{p.who} · {p.date}</span>
               <p>{p.heading}</p>
-              <span className={s.go}>{p.go}</span>
+              <span className={s.go}><ArrowLabel text={p.go} /></span>
             </div>
           </a>
         ))}

@@ -11,6 +11,7 @@ import OpCsvImportModal from '@/components/OpCsvImportModal';
 import { TDF_CATEGORY } from '@/lib/tdf';
 import { OP_CSV_CATEGORY } from '@/lib/opCsv';
 import m from './LeagueAdmin.module.css';
+import { toast } from '@/lib/toast';
 import {
   POINTS_MAX, LEAGUE_NAME_MAX, SESSION_TITLE_MAX,
   computeStandings, buildSnapshot, hasUnpublishedChanges, resultPoints, leagueUrl, usesTotalPoints, nicknameKey,
@@ -143,7 +144,7 @@ export default function LeagueAdmin() {
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); messageApi.success('Link vágólapra másolva!'); }
+    try { await navigator.clipboard.writeText(text); toast('Kimásoltuk a linket.'); }
     catch { messageApi.info({ content: text, duration: 10 }); }
   };
   const addedNote = (added) => (added ? ` ${added} játékos bekerült az eseményekről.` : '');

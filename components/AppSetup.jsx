@@ -5,6 +5,7 @@ import { isBarPage, isPublicTop, savePage, setupApp, subscribeOnline } from '@/l
 import AppBar from './AppBar';
 import InstallPrompt from './InstallPrompt';
 import Notifications from './Notifications';
+import Toaster from './ui/Toaster';
 import s from './AppSetup.module.css';
 
 export default function AppSetup() {
@@ -18,6 +19,7 @@ export default function AppSetup() {
       {!offline && <InstallPrompt pathname={pathname} />}
       <AppBar pathname={pathname} />
       {isBarPage(pathname) && <Notifications pathname={pathname} />}
+      <Toaster />
     </>
   );
 }

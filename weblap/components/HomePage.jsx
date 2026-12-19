@@ -28,6 +28,7 @@ import PreorderContact from '@/components/PreorderContact';
 import InstallApp from '@/components/InstallApp';
 import { LEGAL_PAGES } from '@/weblap/lib/legalPages';
 import s from '@/weblap/fooldal.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 const SHORT_DAYS = ['V', 'H', 'K', 'Sze', 'Cs', 'P', 'Szo'];
 const FB_ICON = <svg className={s.fbLinkIcon} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877f2" /><path fill="#fff" d="M13.4 19.5v-6.1h2.1l.3-2.5h-2.4V9.4c0-.7.2-1.2 1.2-1.2h1.3V6c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.7v2.5h2.1v6.1h2.6z" /></svg>;
@@ -229,7 +230,7 @@ export default async function HomePage({ content, feed, previewBar = null, base 
                     {avatarOf(st.id) && <span className={s.fbLinkBadge}>{FB_ICON}</span>}
                   </span>
                   <span className={s.fbLinkText}><b>{st.name}</b><small>Kövesd a Facebookon</small></span>
-                  <span className={s.fbLinkGo} aria-hidden="true">↗</span>
+                  <span className={s.fbLinkGo} aria-hidden="true"><span className="tv-arrow tv-arrow-ne">↗</span></span>
                 </a>
               </li>
             ))}
@@ -258,11 +259,13 @@ export default async function HomePage({ content, feed, previewBar = null, base 
         {gallery.pictures.length > 0 && (
           <section className={s.prints} id="galeria" aria-labelledby="galeria-cim">
             <h2 id="galeria-cim" className={s.disp} data-reveal>Galéria</h2>
-            {gallery.pictures.slice(0, 3).map((g, i) => (
-              <figure key={g.id || i} className={s.print} data-reveal data-nyomat>
-                <Image src={g.picture.src} alt={g.picture.alt} width={600} height={800} sizes="20vw" style={{ objectPosition: g.picture.position }} />
-              </figure>
-            ))}
+            <div className={s.stack} data-reveal data-pakli>
+              {gallery.pictures.slice(0, 3).map((g, i) => (
+                <figure key={g.id || i} className={s.print} data-nyomat>
+                  <Image src={g.picture.src} alt={g.picture.alt} width={600} height={800} sizes="(max-width: 900px) 44vw, 18vw" style={{ objectPosition: g.picture.position }} />
+                </figure>
+              ))}
+            </div>
             {visibleAlbums(content.albums?.albums).length > 0 && <AlbumsLink href={withBase(`${base}/galeria`)} count={visibleAlbums(content.albums?.albums).length} />}
           </section>
         )}
@@ -278,7 +281,7 @@ export default async function HomePage({ content, feed, previewBar = null, base 
                 <div className={s.rowMain}>
                   <h3>{st.name}</h3>
                   <small>{streetOf(st.address)}{st.where ? `, ${st.where[0].toLowerCase()}${st.where.slice(1)}` : ''}</small>
-                  <span className={s.rowMap}>Térkép és útvonal ›</span>
+                  <span className={s.rowMap}><ArrowLabel text="Térkép és útvonal ›" /></span>
                 </div>
                 {days && (
                   <div className={s.hours} data-nyitvatartas>

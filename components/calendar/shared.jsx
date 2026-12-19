@@ -4,6 +4,9 @@ import { ShareAltOutlined } from "@ant-design/icons";
 import { getGameConfig } from '@/lib/gameConfig';
 import { getEventTypeConfig, isSpecialEvent, isPokemonPrerelease } from '@/lib/eventTypes';
 import { prereleasePath } from '@/lib/prerelease';
+import { useEffect, useState } from 'react';
+import { copyText } from '@/lib/toast';
+import SwapText from '@/components/ui/SwapText';
 
 export const tavernTheme = {
   algorithm: theme.darkAlgorithm,
@@ -50,20 +53,22 @@ export const eventShareUrl = (evt) => `${window.location.origin}/esemeny/${encod
 // Esemény megosztása: telefonon a rendszer megosztó menüje, gépen a link vágólapra másolása.
 // copyOnly: mindig azonnal vágólapra másol (admin felület); iconOnly: csak ikon, felirat nélkül
 export const ShareEventButton = ({ evt, messageApi, copyOnly = false, iconOnly = false, ...buttonProps }) => {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
   const share = async () => {
     const url = eventShareUrl(evt);
     if (!copyOnly && navigator.share) {
       try { await navigator.share({ title: evt.name, url }); return; }
       catch (e) { if (e?.name === 'AbortError') return; /* egyébként vágólapra másolunk */ }
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      messageApi?.success('Link vágólapra másolva!');
-    } catch {
-      messageApi?.info({ content: url, duration: 10 });
-    }
+    if (await copyText(url)) setCopied(true);
+    else messageApi?.info({ content: url, duration: 10 });
   };
-  return <Button icon={<ShareAltOutlined />} onClick={share} title={copyOnly ? 'Megosztás – link másolása' : undefined} {...buttonProps}>{iconOnly ? null : 'Megosztás'}</Button>;
+  return <Button icon={<ShareAltOutlined />} onClick={share} title={copyOnly ? 'Megosztás – link másolása' : undefined} {...buttonProps}>{iconOnly ? null : <SwapText text={copied ? 'Kimásolva' : 'Megosztás'} sizes={['Megosztás', 'Kimásolva']} />}</Button>;
 };
 
 // Különleges esemény (szett megjelenés, expo...) címkéje; versenynél nem jelenik meg

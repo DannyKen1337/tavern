@@ -8,6 +8,7 @@ import { topicLabel } from '@/lib/playerPrefs';
 import { markFromAccount } from '@/lib/fromAccount';
 import { setEventSaved } from '@/components/SaveEventButton';
 import s from './PlayerAccountPage.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // A játékos fiókja (/fiok, app/(naptar)/fiok/page.jsx). Belépés nélkül a belépés gombjai. Belépve (2026-12-08, a felhasználó
 // kérése: gépen ne legyen lineáris) három nézet: Áttekintés (a következő esemény, a négy hét naptára, a jelentkezések és az
@@ -297,7 +298,7 @@ function Registrations({ upcoming, past, others, onRemoved }) {
     <section className={s.block} aria-labelledby="fiok-jel">
       <div className={s.blockHead}>
         <h2 id="fiok-jel" className={s.h2}>{others ? 'Többi eseményed' : 'Eseményeim'}</h2>
-        <a className={s.headLink} href="/naptar">Naptár ›</a>
+        <a className={s.headLink} href="/naptar"><ArrowLabel text="Naptár ›" /></a>
       </div>
       {upcoming.length > 1 && (
         <div className={s.sort} role="group" aria-label="Rendezés" data-fiok-rendezes>
@@ -323,7 +324,7 @@ function Preorders({ list }) {
     <section className={s.block} aria-labelledby="fiok-elo">
       <div className={s.blockHead}>
         <h2 id="fiok-elo" className={s.h2}>Előrendeléseid</h2>
-        <a className={s.headLink} href="/elorendeles">Új előrendelés ›</a>
+        <a className={s.headLink} href="/elorendeles"><ArrowLabel text="Új előrendelés ›" /></a>
       </div>
       {!list ? <p className={s.error}>Az előrendeléseidet most nem sikerült betölteni.</p>
         : !list.length ? <p className={s.empty}>Még nincs előrendelésed.</p>

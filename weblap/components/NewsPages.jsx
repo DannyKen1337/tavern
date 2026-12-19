@@ -6,6 +6,7 @@ import { getFeed, getManualPost, postDate } from '@/weblap/lib/posts';
 import { STORE_IDS } from '@/weblap/lib/contentSchema';
 import { withBase } from '@/weblap/lib/basePath';
 import s from '@/weblap/fooldal.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // A Hírek oldal és egy hír oldala, élesben és az előnézetben is (preview: { bar, base }).
 // A szövegek a tartalom „Hírek rész” fülén szerkeszthetők.
@@ -31,7 +32,7 @@ export async function NewsIndex({ content, preview = null }) {
         )}
         {social.length > 0 && (
           <div className={s.postsMore}>
-            {social.map(l => <a key={l.href} className={s.textlink} href={l.href}>{l.label}</a>)}
+            {social.map(l => <a key={l.href} className={s.textlink} href={l.href}><ArrowLabel text={l.label} /></a>)}
           </div>
         )}
       </section>

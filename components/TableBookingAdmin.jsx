@@ -4,6 +4,7 @@ import { STORES } from '@/components/calendar/shared';
 import { eventDay } from '@/lib/occupancy';
 import TableBookingMailModal from '@/components/TableBookingMailModal';
 import s from './TableBookingAdmin.module.css';
+import { toast } from '@/lib/toast';
 
 export const DEFAULT_SEATS = 4;
 const dayLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).replace(/^./, c => c.toUpperCase());
@@ -99,7 +100,7 @@ export default function TableBookingAdmin({ app, todayKey }) {
   const accepted = all.filter(b => b.status === 'accepted' && b.date >= todayKey).sort(byTime);
   const closed = all.filter(b => !pending.includes(b) && !accepted.includes(b)).sort((a, b) => byTime(b, a));
   const copyLink = async () => {
-    try { await navigator.clipboard.writeText(`${window.location.origin}/asztalfoglalas`); app.messageApi?.success('Link kimásolva.'); }
+    try { await navigator.clipboard.writeText(`${window.location.origin}/asztalfoglalas`); toast('Kimásoltuk a linket.'); }
     catch { app.messageApi?.error('Nem sikerült kimásolni.'); }
   };
   const list = (items) => items.map(b => <BookingCard key={b.id} b={b} app={app} todayKey={todayKey} />);

@@ -23,6 +23,7 @@ import InstallApp from '@/components/InstallApp';
 import { usePlayerAccount } from '@/components/PlayerLogin';
 import BackToAccount from '@/components/BackToAccount';
 import s from './PublicCalendar.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // Ugyanabban a városban lévő boltok: játékszűrésnél egymás minden eseménye látszik (halványan)
 const LINKED_STORES = { debrecen: ['jatekceh'], jatekceh: ['debrecen'] };
@@ -132,7 +133,7 @@ function PublicCalendarView({ app, embed, fixedStore }) {
                 <button key={st.id} type="button" className={s.pickStore} onClick={() => app.handleSelectStore(st.id)}>
                   <span className={s.pickName}>{st.name}</span>
                   <span className={s.sub}>{hoursLabel(st.id)}{o ? ` · ${o.used} / ${o.cap} hely foglalt` : ''}</span>
-                  <span className={s.pickGo}>Megnyitom ›</span>
+                  <span className={s.pickGo}><ArrowLabel text="Megnyitom ›" /></span>
                 </button>
               );
             })}

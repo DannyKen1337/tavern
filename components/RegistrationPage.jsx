@@ -10,6 +10,7 @@ import EventImage from '@/components/EventImage';
 import { entryFee, feeLabel } from '@/lib/entryFee';
 import { formatFt } from '@/lib/prerelease';
 import { AccountStrip } from '@/components/PlayerLogin';
+import { ArrowLabel } from '@/components/ui/LinkText';
 // az adatkezelési tájékoztató (a weboldalon: /adatkezeles; NEXT_PUBLIC_PRIVACY_URL felülírhatja)
 const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || '/adatkezeles';
 // a kis jogi linkek is legalább 44 px magasan koppinthatók (a szöveg sorában)
@@ -172,7 +173,7 @@ export default function RegistrationPage({ event, embed = false, maintenance = f
           {blocked ? <p className={s.p}>{blocked}</p> : (
             <>
               <p className={s.p}>Erre az eseményre a szervező oldalán lehet jelentkezni.</p>
-              <a className={s.cta} href={event.external_url} target="_blank" rel="noopener noreferrer">Tovább a jelentkezéshez ↗</a>
+              <a className={s.cta} href={event.external_url} target="_blank" rel="noopener noreferrer"><ArrowLabel text="Tovább a jelentkezéshez ↗" /></a>
             </>
           )}
         </div>

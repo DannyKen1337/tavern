@@ -19,18 +19,23 @@ try {
   const head = await p.$eval('[data-elorendeles-sav]', el => ({ text: el.textContent, dot: getComputedStyle(el.querySelector('[data-elo]')).animationName }));
   ok(cards.length === 2, `a két nyitott előrendelés kártyája (${cards.length})`);
   ok(cards.some(c => /Mega Evolution Booster Box/.test(c.text) && /52\s990\sFt/.test(c.text) && /december 5/.test(c.text)), 'név, ár, megjelenés');
-  ok(/ÉLŐ/i.test(head.text) && head.dot !== 'none', 'a sáv tetején lüktető „Élő előrendelés” jelzés');
+  ok(/ÉLŐ/i.test(head.text) && head.dot !== 'none', 'a sáv tetején „Élő előrendelés” jelzés');
   ok(cards.some(c => /OP-14/.test(c.text) && /Utolsó darabok/i.test(c.text)), 'kevés darabnál „Utolsó darabok!”');
   ok(cards.some(c => c.href.endsWith(`/elorendeles?termek=${ids[0]}`)), 'a kártya az adott termék előrendelésére visz');
 
-  // kattintás: szikrák és animáció, utána a naptárablak az előrendeléssel
+  // egérrel fölé menve legfeljebb 4°-ot billen, fólia és szikra nélkül; kattintásra a naptárablak az előrendeléssel
   await p.$eval(SEL, el => el.scrollIntoView({ block: 'center' }));
   await wait(600);
   const card = await p.$(`${SEL} [data-elorendeles]`);
   const box = await card.boundingBox();
+  await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await p.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.25, { steps: 4 });
+  await wait(250);
+  const tilt = await p.$eval(`${SEL} [data-elorendeles]`, e => ({ rx: parseFloat(e.style.getPropertyValue('--rx')), ry: parseFloat(e.style.getPropertyValue('--ry')), foil: getComputedStyle(e, '::after').content }));
+  ok(Math.abs(tilt.ry) > 1.5 && Math.abs(tilt.ry) <= 4 && Math.abs(tilt.rx) <= 4 && (tilt.foil === 'none' || tilt.foil === 'normal'), `egérrel legfeljebb 4°-ot billen, fólia nélkül (${tilt.rx.toFixed(1)}°, ${tilt.ry.toFixed(1)}°)`);
   await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await wait(120);
-  ok((await p.$$(`${SEL} [data-szikra]`)).length >= 8 && await p.$eval(`${SEL} [data-elorendeles]`, e => e.hasAttribute('data-indul')), 'kattintásra szikrák és indulás-animáció');
+  ok((await p.$$(`${SEL} [data-szikra]`)).length === 0, 'kattintásra nincs szikra');
   await p.screenshot({ path: `${SHOTS}elorendeles-katt.jpg`, quality: 60 });
   await wait(1600);
   const src = await p.evaluate(() => document.querySelector('[role="dialog"]:not([hidden]) iframe')?.getAttribute('src') || '');
@@ -46,7 +51,7 @@ try {
   const rb = await (await r.$(`${SEL} [data-elorendeles]`)).boundingBox();
   await r.mouse.click(rb.x + rb.width / 2, rb.y + rb.height / 2);
   await wait(100);
-  ok((await r.$$(`${SEL} [data-szikra]`)).length === 0, 'csökkentett mozgásnál nincs szikra');
+  ok(!(await r.$eval(`${SEL} [data-elorendeles]`, e => e.style.getPropertyValue('--ry'))), 'csökkentett mozgásnál nem billen');
   await wait(1200);
   ok(/\/elorendeles\?termek=/.test(await r.evaluate(() => document.querySelector('[role="dialog"]:not([hidden]) iframe')?.getAttribute('src') || '')), 'csökkentett mozgásnál is nyílik');
 

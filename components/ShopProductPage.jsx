@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/lib/shop/cart';
 import { formatHuf } from '@/lib/shop/money';
 import { availability, maxForCart } from '@/lib/shop/catalogView';
 import ShopImageGallery from '@/components/ShopImageGallery';
+import SwapText from '@/components/ui/SwapText';
+import { toast } from '@/lib/toast';
 import { Stepper, storeList, STORE_LABELS, useClickGuard } from '@/components/ShopParts';
 import s from './Shop.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 export default function ShopProductPage({ product }) {
   const cart = useCart();
@@ -15,20 +18,13 @@ export default function ShopProductPage({ product }) {
   const max = maxForCart(product);
   const room = Math.max(0, max - inCart);
   const [qty, setQty] = useState(1);
-  const [toast, setToast] = useState('');
   const state = availability(product);
   const pick = Math.min(Math.max(1, qty), Math.max(1, room));
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(''), 2600);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const add = guard(() => {
     if (!room) return;
     cart.add(product.id, pick, max);
-    setToast(`Kosárba tettük: ${pick} db`);
+    toast(`Kosárba tettük: ${pick} db`);
     setQty(1);
   });
 
@@ -56,12 +52,11 @@ export default function ShopProductPage({ product }) {
             ? <Stepper value={pick} max={room} min={1} name={product.name} onChange={(v) => setQty(Math.max(1, v))} />
             : <span />}
           <button type="button" className={`${s.cta} ${room === 0 && inCart ? s.ctaDone : ''}`} onClick={add} disabled={room === 0} data-kosarba-teszem>
-            {max === 0 ? 'Elfogyott' : room === 0 ? `Kosárban ✓ (${inCart} db)` : 'Kosárba teszem'}
+            <SwapText text={max === 0 ? 'Elfogyott' : room === 0 ? `Kosárban (${inCart} db)` : 'Kosárba teszem'} sizes={['Kosárba teszem', `Kosárban (${max} db)`]} />
           </button>
-          {inCart > 0 && <p className={s.buyMore}><Link href="/bolt/kosar" data-kosar-megnyitas>A kosárban: {inCart} db · Kosár megnyitása ›</Link></p>}
+          {inCart > 0 && <p className={s.buyMore}><Link href="/bolt/kosar" data-kosar-megnyitas>A kosárban: {inCart} db ·{' '}<ArrowLabel text="Kosár megnyitása ›" /></Link></p>}
         </div>
       </div>
-      {toast && <div className={s.toast} role="status" data-visszajelzes>{toast} ✓</div>}
     </div>
   );
 }

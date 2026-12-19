@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { STORES } from '@/components/calendar/shared';
 import { useBookingDecision, DEFAULT_SEATS } from '@/components/TableBookingAdmin';
 import s from './AdminAlerts.module.css';
+import { ArrowLabel } from '@/components/ui/LinkText';
 
 // A felhívás kártyáinak részletei gépen (components/AdminAlerts.jsx, 2026-12-08 a látványterv szerint): az
 // asztalfoglalási kérések helyben elfogadhatók / elutasíthatók (ugyanaz a szerkeszthető levél nyílik, mint a Foglalások
@@ -47,7 +48,7 @@ export function BookingAlertDetails({ app, bookings, todayKey, moreHref, onMore 
   return (
     <>
       {bookings.slice(0, SHOW).map(b => <BookingItem key={b.id} b={b} app={app} todayKey={todayKey} />)}
-      {rest > 0 && <Link href={moreHref} className={s.more} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; ev.preventDefault(); onMore(); }}>És még {rest} kérés ›</Link>}
+      {rest > 0 && <Link href={moreHref} className={s.more} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; ev.preventDefault(); onMore(); }}><ArrowLabel text={`És még ${rest} kérés ›`} /></Link>}
     </>
   );
 }
@@ -63,7 +64,7 @@ export function MailAlertDetails({ mails, total }) {
           <span className={`${s.when} ${s.num}`}><span>{m.date ? mailTime(m.date) : ''}</span>{m.box && <span>{m.box}</span>}</span>
         </Link>
       ))}
-      {rest > 0 && <Link href="/admin/levelek" className={s.more}>És még {rest} új levél ›</Link>}
+      {rest > 0 && <Link href="/admin/levelek" className={s.more}><ArrowLabel text={`És még ${rest} új levél ›`} /></Link>}
     </>
   );
 }

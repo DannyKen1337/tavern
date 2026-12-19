@@ -64,16 +64,12 @@
 .navMore svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--ease-out); }
 .page .nav .navMore:hover, .page .nav .navMore[aria-expanded="true"] { color: var(--gold); }
 .navMore[aria-expanded="true"] svg { transform: rotate(180deg); }
-.navDrop { position: absolute; top: calc(100% - 0.5rem); right: var(--margin); z-index: 31; display: flex; flex-direction: column; min-width: 13rem; max-width: calc(100vw - 2 * var(--margin)); padding: 0.4rem; border: 1px solid rgba(229, 177, 93, 0.28); border-radius: 16px; background: rgba(22, 20, 20, 0.97); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); font-size: 1rem; transform-origin: top right; }
+.navDrop { position: absolute; top: calc(100% - 0.5rem); right: var(--margin); z-index: 31; display: flex; flex-direction: column; min-width: 13rem; max-width: calc(100vw - 2 * var(--margin)); padding: 0.4rem; border: 1px solid rgba(229, 177, 93, 0.28); border-radius: 16px; background: rgba(22, 20, 20, 0.97); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); font-size: 1rem; --morph-origin: calc(100% - 1.2rem) 0; }
 .navDrop[hidden] { display: none; }
 .navDrop a { display: flex; align-items: center; min-height: 48px; padding: 0 1rem; border-radius: 11px; font-weight: 600; text-decoration: none; }
 .navDrop a:hover { background: var(--raised); }
 .navDrop a[aria-current] { color: var(--gold); }
 .navDrop a + a { margin-top: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .navDrop:not([hidden]) { animation: navDropIn 180ms var(--ease-out); }
-}
-@keyframes navDropIn { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 .navCta { composes: btn; }
 /* a játékosfiók: körvonalas, kerek gomb a Naptár előtt (telefonon csak az ikon) */
 .navAccount { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; min-height: 52px; padding: 0 1.1rem 0 0.95rem; margin-right: -0.75rem; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 700; text-decoration: none; white-space: nowrap; transition: box-shadow 160ms ease, background 160ms ease, transform 160ms ease; }
@@ -163,6 +159,7 @@
 .preorderAll { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 0.6rem 0 1rem; border-radius: 999px; color: var(--gold) !important; font-weight: 700; text-decoration: none; box-shadow: inset 0 0 0 1.5px rgba(229, 177, 93, 0.7); transition: background-color 180ms ease, transform 140ms var(--ease-out); }
 .preorderAll span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-size: 1.1rem; line-height: 1; }
 .preorderAll:hover { background: rgba(229, 177, 93, 0.14); }
+.preorderAll i { font-style: normal; }
 /* telefonon a „Élő előrendelés” felirat és a gomb egy sorban elfér (a gomb nem törik két sorba, nem lóg ki) */
 @media (max-width: 480px) {
   .heroPreHead { gap: 0.6rem; }
@@ -181,7 +178,6 @@
 [data-keszlet-fut] .preorderStock i { transition: transform 1000ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 [data-keszlet-fut] .preorderHot[data-utolso] { display: inline-block; animation: lastShake 560ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 900ms both; }
 @keyframes lastShake { 10%, 90% { transform: translateX(-1px) rotate(-1deg); } 20%, 80% { transform: translateX(2px) rotate(2deg); } 30%, 50%, 70% { transform: translateX(-3px) rotate(-3deg); } 40%, 60% { transform: translateX(3px) rotate(3deg); } }
-.preorderGo { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-weight: 800; font-size: 1.25rem; }
 .lamp { font-size: var(--step-small); color: var(--muted); }
 
 /* --- Heti program a naptárból: boltonként, játékválasztóval --- */
@@ -383,21 +379,17 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 .ligaHead p { font-size: var(--step-lead); line-height: 1.35; max-width: 34ch; color: var(--muted); }
 
 /* --- Galéria: nyomatok a cím két oldalán (a cím szabadon marad) --- */
-.prints { position: relative; height: 86svh; min-height: 620px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
-.prints h2 { font-size: clamp(3.5rem, 8vw, 8rem); text-align: center; position: relative; z-index: 4; line-height: 1; text-wrap: balance; pointer-events: none; }
-/* a fotó elforgatása (--rot) és a billenés (--rx, --ry: Motion, egérrel) egy transzformban adódik össze; a fény (--gx, --gy, --go) a ::after */
-.print { position: absolute; width: 19vw; padding: 8px; background: #d8cfc0; transform: perspective(800px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1)); transition: transform 380ms var(--ease-out), box-shadow 380ms ease; z-index: 2; }
-.print::after { content: ''; position: absolute; inset: 8px; pointer-events: none; mix-blend-mode: screen; opacity: var(--go, 0); background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 240, 200, 0.45), transparent 55%); transition: opacity 300ms ease; }
-/* a görgetésre beúszó (data-reveal) fotó a beúszás közben és után is ferde marad (a .shown általános transform: none-ja helyett) */
-.page .print[data-reveal].pending { transform: translateY(24px) perspective(800px) rotate(var(--rot, 0deg)); }
-.page .print[data-reveal].shown { transform: perspective(800px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1)); }
-.page .print[data-reveal].shown:not([data-billen]) { transition: opacity 700ms var(--ease-out), transform 900ms var(--ease-out); }
-.print[data-billen] { transition: transform 70ms linear, box-shadow 200ms ease; box-shadow: 0 22px 40px rgba(0, 0, 0, 0.5); }
-.print img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-.print:nth-of-type(1) { left: 3vw; top: 12%; --rot: -8deg; }
-.print:nth-of-type(2) { right: 3vw; top: 30%; --rot: 6deg; }
-.print:nth-of-type(3) { width: 13vw; right: 24vw; bottom: -5vw; --rot: 3deg; }
-.print:hover { --rot: 0deg; --sc: 1.03; z-index: 5; }
+.prints { position: relative; height: 86svh; min-height: 620px; background: var(--bg); overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--gutter); padding: 0 var(--margin); }
+.prints h2 { font-size: clamp(3.5rem, 8vw, 8rem); position: relative; z-index: 4; line-height: 1; text-wrap: balance; }
+.stack { position: relative; justify-self: center; width: min(18vw, 280px); aspect-ratio: 3 / 4; }
+.print { position: absolute; inset: 0; padding: 8px; background: #d8cfc0; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4); translate: var(--t0); rotate: var(--r0); transition: translate var(--motion-panel) var(--motion-ease) var(--sd, 0ms), rotate var(--motion-panel) var(--motion-ease) var(--sd, 0ms); z-index: var(--z); }
+.print img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.print:nth-of-type(1) { --t0: -12px 8px; --r0: -7deg; --t1: -64% 14px; --r1: -9deg; --z: 1; --sd: 30ms; }
+.print:nth-of-type(2) { --t0: 12px 4px; --r0: 5deg; --t1: 64% 14px; --r1: 8deg; --z: 2; --sd: 30ms; }
+.print:nth-of-type(3) { --t0: 0 0; --r0: -1deg; --t1: 0 -14px; --r1: 0deg; --z: 3; }
+@media (hover: hover) and (pointer: fine) {
+  .stack:hover .print, .prints:focus-within .print { translate: var(--t1); rotate: var(--r1); }
+}
 /* --- „Az összes album” gomb (AlbumsLink): a Galéria rész bal alsó sarkában, mögötte kis fotópakli (hoverre szétnyílik) --- */
 .albumsBtn { position: absolute; left: 24px; bottom: 24px; z-index: 6; display: inline-flex; align-items: center; gap: 1rem; min-height: 4.75rem; padding: 0.7rem 0.75rem 0.7rem 1.1rem; background: var(--gold); color: var(--on-gold) !important; text-decoration: none; transition: transform 200ms var(--ease-out), background-color 180ms ease, box-shadow 220ms ease; }
 .albumsBtn:hover { background: var(--gold-hover); transform: translateY(-3px); }
@@ -418,7 +410,7 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 .albumsBtn:hover .albumsGo { transform: translateX(5px); }
 
 /* Kattintásra: a három fotó a gombba repül (a pakliba), a nagy cím elhalványul… */
-.prints[data-albumba] .print { z-index: 7; opacity: 0 !important; transform: translate(var(--dx), var(--dy)) rotate(calc((var(--i) - 1) * 9deg)) scale(0.16) !important; transition: transform 700ms var(--ease-in-out) calc(var(--i) * 70ms), opacity 220ms ease calc(560ms + var(--i) * 70ms) !important; }
+.prints[data-albumba] .print { z-index: 7; opacity: 0 !important; translate: 0 0 !important; rotate: 0deg !important; transform: translate(var(--dx), var(--dy)) rotate(calc((var(--i) - 1) * 9deg)) scale(0.16) !important; transition: transform 700ms var(--ease-in-out) calc(var(--i) * 70ms), opacity 220ms ease calc(560ms + var(--i) * 70ms) !important; }
 .prints[data-albumba] h2 { opacity: 0 !important; transform: scale(1.06) !important; transition: opacity 400ms ease, transform 600ms var(--ease-out) !important; }
 /* …majd a gombból arany album-borító nyílik ki az egész képernyőre, fényvillanással */
 .albumCover2, .albumCurtain { position: fixed; inset: 0; z-index: 160; display: grid; place-items: center; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, var(--gold-hover), var(--gold) 55%, var(--gold-deep)); color: var(--on-gold); }
@@ -721,12 +713,11 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
   .liga { padding: 5rem var(--margin); }
   .ligaHead h2 { font-size: 10vw; }
   .preorders > :nth-child(n + 3) { display: none; }
-  .prints { height: auto; min-height: 0; display: block; padding: 7rem var(--margin) 6rem; }
+  .prints { height: auto; min-height: 0; display: block; padding: 7rem var(--margin) 6rem; overflow: hidden; }
   .prints h2 { font-size: 12vw; text-align: left; }
-  .print { position: relative; width: 62vw; margin-top: 1.5rem; }
-  .print:nth-of-type(1) { left: auto; top: auto; --rot: -4deg; }
-  .print:nth-of-type(2) { right: auto; top: auto; margin-left: auto; --rot: 4deg; }
-  .print:nth-of-type(3) { display: none; }
+  .stack { width: 40vw; margin: 2.5rem auto 0; }
+  .print:nth-of-type(1) { --t0: -58% 12px; --r0: -7deg; }
+  .print:nth-of-type(2) { --t0: 58% 12px; --r0: 7deg; }
   .albumsBtn { position: relative; left: auto; bottom: auto; display: flex; width: 100%; margin-top: 2rem; }
   .albumsText { flex: 1; }
   .lightboxFig { padding: 0 0 72px; }
@@ -800,21 +791,17 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
   .leagueRows li:nth-child(n + 4) { display: none; }
 }
 
-/* Az Előrendelés sáv kis kártyái (PreorderCards): élő előrendelések, kattintásra szikra, körhullám és holografikus fény */
+/* Az Előrendelés sáv kis kártyái (PreorderCards) */
 .preorders { display: grid; gap: 0.75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .preorders[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
 .preorders[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.preorder { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 12px 12px 12px 14px; border-radius: 14px; background: rgba(26, 26, 26, 0.88); color: var(--ink); text-decoration: none; box-shadow: inset 0 0 0 1px rgba(229, 177, 93, 0.35); transition: transform 200ms var(--ease-out), box-shadow 200ms ease; }
-.preorder:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--gold), 0 14px 34px rgba(0, 0, 0, 0.45); }
+.preorder { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 12px 12px 12px 14px; border-radius: 14px; background: rgba(26, 26, 26, 0.88); color: var(--ink); text-decoration: none; box-shadow: inset 0 0 0 1px rgba(229, 177, 93, 0.35); transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px)); transition: transform var(--motion-panel) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease); }
+.preorder:hover { --lift: -2px; box-shadow: inset 0 0 0 1.5px var(--gold), 0 14px 34px rgba(0, 0, 0, 0.45); }
+.preorder[data-billen] { transition: transform var(--motion-fast) linear, box-shadow var(--motion-base) var(--motion-ease); }
+.preorder:active { --lift: 0px; }
 .preorder:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.preorder::after { content: ''; position: absolute; inset: -40%; z-index: -1; background: linear-gradient(115deg, transparent 38%, rgba(229, 177, 93, 0.0) 42%, rgba(255, 236, 190, 0.35) 48%, rgba(167, 139, 250, 0.25) 52%, rgba(52, 211, 153, 0.2) 56%, transparent 62%); transform: translateX(-60%); opacity: 0; pointer-events: none; }
-.preorder:hover::after { opacity: 0.6; transform: translateX(-10%); transition: transform 900ms var(--ease-out), opacity 300ms; }
-.preorder[data-indul] { animation: preorderPop 560ms var(--ease-expo) both; }
-.preorder[data-indul]::after { opacity: 1; animation: holoSweep 560ms var(--ease-in-out) both; }
-@keyframes preorderPop { 0% { transform: scale(1); } 18% { transform: scale(0.95) rotate(-0.6deg); } 55% { transform: scale(1.045) rotate(0.8deg); box-shadow: inset 0 0 0 2px var(--gold), 0 0 50px rgba(229, 177, 93, 0.55); } 100% { transform: scale(1.02); box-shadow: inset 0 0 0 2px var(--gold), 0 0 30px rgba(229, 177, 93, 0.35); } }
-@keyframes holoSweep { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
 .live { display: inline-flex; white-space: nowrap; align-items: center; gap: 8px; font-size: 1rem; font-weight: 700; color: var(--gold); }
-.live i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #ff5d4d; animation: livePulse 1.6s ease-out infinite; }
+.live i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #ff5d4d; animation: livePulse 1.6s ease-out 3; }
 @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(255, 93, 77, 0.65); } 70% { box-shadow: 0 0 0 9px rgba(255, 93, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 93, 77, 0); } }
 .preorderHot { margin-left: 0.5rem; padding: 1px 8px; border-radius: 999px; background: rgba(255, 93, 77, 0.15); color: #ff9d92; font-size: 0.75rem; font-style: normal; font-weight: 800; white-space: nowrap; }
 .preorderLogo { width: 44px; height: 44px; padding: 5px; box-sizing: border-box; border-radius: 10px; background: var(--bg); object-fit: contain; }
@@ -822,17 +809,11 @@ a.socialGo span { display: inline-block; transition: transform 220ms var(--ease-
 .preorderText b { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(0.95rem, 0.88rem + 0.3vw, 1.08rem); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preorderText > span { color: var(--muted); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preorderGo { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-weight: 800; font-size: 1.25rem; }
-/* szikrák és körhullám a kattintás helyéről */
-.burst { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; }
-.ring { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid var(--gold); animation: ringOut 560ms var(--ease-out) forwards; }
-@keyframes ringOut { to { transform: scale(14); opacity: 0; border-width: 1px; } }
-.spark { position: absolute; left: 0; top: 0; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: radial-gradient(circle, #fff6dc 0%, var(--gold) 55%, transparent 70%); box-shadow: 0 0 10px var(--gold); animation: sparkOut 560ms var(--ease-out) forwards; }
-@keyframes sparkOut { 0% { transform: rotate(var(--a)) translateX(0) scale(1.4); opacity: 1; } 100% { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2); opacity: 0; } }
 @media (max-width: 900px) {
   .preorders, .preorders[data-count] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preorder, .preorder::after, .live i, .heroPre { transition: none; animation: none !important; }
+  .live i, .heroPre { animation: none !important; }
 }
 
 /* --- Jogi oldalak (ÁSZF, adatkezelési tájékoztató, impresszum: LegalPage) --- olvasható szövegoldal, 70 karakteres sorok */

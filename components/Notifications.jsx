@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { GAME_CONFIG } from '@/lib/gameConfig';
 import { inApp, isBannerPage } from '@/lib/installApp';
 import { canNotify, OPEN_EVENT, readNotifications, saveNotifications, stopNotifications } from '@/lib/publicPush';
+import { toast } from '@/lib/toast';
+import SwapText from './ui/SwapText';
+import Tick from './ui/Tick';
 import s from './Notifications.module.css';
 
 const STORES = [['debrecen', 'Tavern Debrecen'], ['jatekceh', 'JátékCéh'], ['miskolc', 'Tavern Miskolc']];
@@ -22,6 +25,7 @@ export default function Notifications({ pathname }) {
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState(null); // { text, error }
   const [offer, setOffer] = useState(false);
+  const [done, setDone] = useState('');
 
   const later = () => { setOffer(false); remember(); };
 
@@ -44,13 +48,19 @@ export default function Notifications({ pathname }) {
     return () => clearTimeout(timer);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!done) return undefined;
+    const t = setTimeout(() => setDone(''), 2400);
+    return () => clearTimeout(t);
+  }, [done]);
+
   const act = (name, work) => async () => {
     setBusy(name);
     setNote(null);
-    try { setNote({ text: await work() }); } catch (e) { setNote({ text: e.message, error: true }); } finally { setBusy(''); }
+    try { toast(await work()); } catch (e) { setNote({ text: e.message, error: true }); } finally { setBusy(''); }
   };
-  const save = act('save', async () => { await saveNotifications({ stores, games }); const was = on; setOn(true); later(); return was ? 'Elmentve.' : 'Bekapcsolva. Szólunk, ha van valami érdekes.'; });
-  const stop = act('stop', async () => { await stopNotifications(); setOn(false); return 'Kikapcsolva. Nem küldünk több értesítést.'; });
+  const save = act('save', async () => { await saveNotifications({ stores, games }); const was = on; setOn(true); later(); setDone(was ? 'Elmentve' : 'Bekapcsolva'); return was ? 'Elmentettük a beállításaidat.' : 'Bekapcsolva. Szólunk, ha van valami érdekes.'; });
+  const stop = act('stop', async () => { await stopNotifications(); setOn(false); setDone(''); return 'Kikapcsolva. Nem küldünk több értesítést.'; });
   const close = () => dialog.current?.close();
 
   return (
@@ -66,14 +76,14 @@ export default function Notifications({ pathname }) {
           <header><h2 id="ertesites-cim">Értesítések</h2><button type="button" onClick={close} aria-label="Bezárás"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
           <p>Versenyekről, megjelenésekről és hírekről szólunk a telefonodon.</p>
           <fieldset><legend>Melyik bolt érdekel?</legend>
-            {STORES.map(([id, name]) => <label key={id}><input type="checkbox" checked={stores.includes(id)} onChange={() => setStores(v => flip(v, id))} /><span>{name}</span></label>)}
+            {STORES.map(([id, name]) => <label key={id}><input type="checkbox" checked={stores.includes(id)} onChange={() => setStores(v => flip(v, id))} /><span><Tick />{name}</span></label>)}
           </fieldset>
           <fieldset><legend>Melyik játék?</legend>
-            <label><input type="checkbox" checked={!games.length} onChange={() => setGames([])} /><span>Mindegyik</span></label>
-            {GAMES.map(g => <label key={g}><input type="checkbox" checked={games.includes(g)} onChange={() => setGames(v => flip(v, g))} /><span>{g}</span></label>)}
+            <label><input type="checkbox" checked={!games.length} onChange={() => setGames([])} /><span><Tick />Mindegyik</span></label>
+            {GAMES.map(g => <label key={g}><input type="checkbox" checked={games.includes(g)} onChange={() => setGames(v => flip(v, g))} /><span><Tick />{g}</span></label>)}
           </fieldset>
-          {note && <p className={note.error ? s.error : s.good} role="status">{note.text}</p>}
-          <button type="button" className={s.save} onClick={save} disabled={!!busy || !stores.length} data-ertesites-be>{busy === 'save' ? 'Egy pillanat…' : on ? 'Mentés' : 'Bekapcsolom'}</button>
+          {note && <p className={s.error} role="alert">{note.text}</p>}
+          <button type="button" className={s.save} onClick={save} disabled={!!busy || !stores.length} data-ertesites-be><SwapText text={busy === 'save' ? 'Egy pillanat…' : done || (on ? 'Mentés' : 'Bekapcsolom')} sizes={['Egy pillanat…', 'Bekapcsolva', 'Bekapcsolom']} /></button>
           {on && <button type="button" className={s.stop} onClick={stop} disabled={!!busy} data-ertesites-ki>{busy === 'stop' ? 'Egy pillanat…' : 'Kikapcsolom'}</button>}
           <small>Bármikor módosíthatod vagy kikapcsolhatod itt. Nevet és e-mail címet nem kérünk. <Link href="/adatkezeles" onClick={close}>Adatkezelés</Link></small>
         </div>

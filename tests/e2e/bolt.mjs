@@ -66,8 +66,8 @@ try {
   await ph.keyboard.press('Escape'); await wait(300);
   ok(zoomed && !(await ph.$('[data-nagyitas]')), 'a kép nagyítható, Esc-re bezárul');
   await ph.click('[data-kosarba-teszem]');
-  await ph.waitForSelector('[data-visszajelzes]', { timeout: 5000 }).catch(() => {});
-  ok(/Kosárba tettük: 1 db/.test(await text(ph, '[data-visszajelzes]')) && !!(await ph.$('[data-kosar-megnyitas]')), 'visszajelzés és a kosár megnyitásának felajánlása');
+  await ph.waitForSelector('[data-toast]', { timeout: 5000 }).catch(() => {});
+  ok(/Kosárba tettük: 1 db/.test(await text(ph, '[data-toast]')) && !!(await ph.$('[data-kosar-megnyitas]')), 'visszajelzés és a kosár megnyitásának felajánlása');
   ok(await text(ph, '[data-kosar-szam]') === '3', 'a fejléc darabszáma 3');
 
   const html = await (await fetch(`${BASE}/bolt/${etb}`)).text();

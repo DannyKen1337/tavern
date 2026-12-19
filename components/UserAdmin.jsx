@@ -5,6 +5,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined, CloseOutlined, SearchOutlin
 import { adminTheme } from '@/components/AdminPage';
 import { GAME_CONFIG, getGameColor } from '@/lib/gameConfig';
 import { FEATURES, STORE_NAMES } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 
 const { Text } = Typography;
 const panel = 'bg-[#191314] p-4 rounded-xl border border-[#2a2022]';
@@ -264,7 +265,7 @@ export default function UserAdmin({ currentUserId }) {
     load();
   };
   const copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); messageApi.success('Vágólapra másolva.'); } catch { messageApi.info(text); }
+    try { await navigator.clipboard.writeText(text); toast('Kimásoltuk.'); } catch { messageApi.info(text); }
   };
 
   // --- Szűrés ---

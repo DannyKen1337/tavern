@@ -279,7 +279,7 @@ button.tool:hover, a.tool:hover { background: #1d1617; }
 .storeMenu { position: relative; flex: none; }
 .storeBtn { height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: #181314; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .storeBtn:hover { background: #221a1b; }
-.storePop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; min-width: 210px; padding: 6px; border-radius: 10px; background: #1d1617; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #2a2122; }
+.storePop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; min-width: 210px; padding: 6px; border-radius: 10px; background: #1d1617; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #2a2122; --morph-origin: 100% 0; }
 .storeOpt { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .storeOpt::before { content: ''; width: 14px; color: var(--gold); font-weight: 800; }
 .storeOpt[aria-pressed="true"]::before { content: '✓'; }

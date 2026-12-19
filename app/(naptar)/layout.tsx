@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Geist, Geist_Mono, Cinzel, Manrope } from "next/font/google";
 import "../globals.css";
 import "../telefon.css";
+import "../motion.css";
 import TestBadge from "@/components/TestBadge";
 import AppSetup from "@/components/AppSetup";
 import FrameEscape from "@/components/FrameEscape";

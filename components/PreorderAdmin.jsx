@@ -10,6 +10,7 @@ import ProductImagesField from '@/components/ProductImagesField';
 import { getGameColor } from '@/lib/gameConfig';
 import useLiveRefresh from '@/lib/useLiveRefresh';
 import { preorderLink, preorderGameLink, formatPrice, PRODUCT_NAME_MAX, PRODUCT_DESC_MAX, PRODUCT_RELEASE_MAX, PRODUCT_STOCK_MAX, PRODUCT_LIMIT_MAX, PRODUCT_PRICE_MAX, STRIPE_URL_MAX, normalizeStripeUrl, PREORDER_STORES, storeLabel, preorderStoreLink } from '@/lib/preorders';
+import { toast } from '@/lib/toast';
 
 const { Title, Text } = Typography;
 
@@ -73,8 +74,8 @@ export default function PreorderAdmin({ shopOnly = false }) {
     return map;
   }, [data]);
 
-  const copy = async (text, okText = 'Link vágólapra másolva!') => {
-    try { await navigator.clipboard.writeText(text); messageApi.success(okText); }
+  const copy = async (text, okText = 'Kimásoltuk a linket.') => {
+    try { await navigator.clipboard.writeText(text); toast(okText); }
     catch { messageApi.info({ content: text, duration: 10 }); }
   };
 

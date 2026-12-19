@@ -10,6 +10,7 @@ import { PRERELEASE_CITIES, cityOfStore, cityPath, formatFt, groupEvents } from 
 import PrereleaseNewDates from '@/components/PrereleaseNewDates';
 import { checkinPageUrl } from '@/components/calendar/shared';
 import s from './PrereleaseAdmin.module.css';
+import { toast } from '@/lib/toast';
 
 // Pokémon prerelease munkafelület (app/(naptar)/admin/prerelease). Egy jog van, a bolt joga dönti el, melyik városét éri el:
 // akinek az egyik, annak rögtön az nyílik meg; akinek mindkettő, az először választ, utána fent a kapcsolóval vált
@@ -76,7 +77,7 @@ function City({ city, app, saved, draft, onDraft, onSaved, onOpen }) {
   const groups = groupEvents(events);
   const copy = async () => {
     const url = `${window.location.origin}${path}`;
-    try { await navigator.clipboard.writeText(url); app.messageApi.success('A link a vágólapon.'); } catch { app.messageApi.info(url); }
+    try { await navigator.clipboard.writeText(url); toast('Kimásoltuk a linket.'); } catch { app.messageApi.info(url); }
   };
   // az oldal ki- és bekapcsolása rögtön mentődik (a szabálytól függetlenül)
   const setOpen = async (open) => {

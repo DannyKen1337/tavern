@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import '@/weblap/globals.css';
 import '../telefon.css';
+import '../motion.css';
 import TestBadge from '@/components/TestBadge';
 import AppSetup from '@/components/AppSetup';
 

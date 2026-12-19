@@ -36,3 +36,14 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 - **Mozgás** (`AlbumTable.jsx`): a Galéria borítója az első kép helyére nő (ViewTransition), a két kisebb alóla csúszik ki, a lejjebb lévő lapok a Tavern pajzsos hátukkal fölfelé várnak, és görgetéskor osztódnak ki. Script nélkül és csökkentett mozgásnál minden a helyén van.
 - A nagy helyekre a teljes kép töltődik (`srcSet`), alatta azonnal a bélyegkép; telefonon a bélyegkép elég. Teszt: `album-oldal` (`ALBUM_KEPEK=<mappa>` valódi fotókkal), `albumLayout.test.mjs`.
 - **Vissza nyíl a szerkesztő fejlécében (2026-12-11, a felhasználó kérése):** bal felül, az adminba visz (`data-vissza`); a fejléc ragadós, görgetéskor is látszik. Telefonon a „Naptár” link (ugyanoda vitt) helyette rejtve. Teszt: `weblap-galeria-telefon`.
+
+## Közös mozgásrendszer (2026-12-19, a felhasználó kérése, ui-ux-pro-max + taste)
+- Egy fájl mindkét layoutnak: `app/motion.css`. Időzítések: `--motion-fast` 150 ms, `--motion-base` 200 ms, `--motion-panel` 240 ms, görbe `--motion-ease` (0.22, 1, 0.36, 1). Csak transform, opacity és clip-path mozog (a pipa kivétel: stroke-dashoffset, kérésre). Csökkentett mozgásnál ugyanitt minden időzítés 0.
+- Galéria (főoldal): a három fotó pakli (`data-pakli`), egérrel vagy fókusszal legyezőszerűen szétnyílik; telefonon álló, nem mozgó legyező. A régi 14°-os billenés fényfolttal kikerült.
+- Élő előrendelés kártyák: legfeljebb 4°-os billenés, csak egérnél, fólia nélkül. A kattintásra induló szikrák és a holografikus csík kikerültek, kattintásra rögtön nyílik a naptárablak. Az „Élő” pötty háromszor lüktet, utána áll.
+- Nyilas linkek: `components/ui/LinkText.jsx` (`ArrowLabel`): aláhúzás rajzolódik, a › 3 px-et jobbra, a ↗ jobbra-fel mozdul.
+- Lenyílók: `data-morph` (a „Több” menü, az admin boltválasztója): a gomb felől `scale(0.96)` + áttűnés, bezáráskor is; az antd lenyílók ugyanígy (felülírás a motion.css-ben).
+- Feliratváltás ugrás nélkül: `components/ui/SwapText.jsx` (Értesítések „Bekapcsolom / Bekapcsolva”, terméklap „Kosárba teszem / Kosárban”, Megosztás „Kimásolva”).
+- Pipa: `components/ui/Tick.jsx` (ÁSZF az előrendelésnél és a kosárban, az Értesítések és a Fiókom választói).
+- Toast: `toast(szöveg)` a `lib/toast.js`-ből, a `components/ui/Toaster.jsx` (AppSetup) mutatja: a mobil menüsáv és a terméklap ragadós sávja fölött, popoverként (a nyitott ablak fölé is). Ezt használja a link másolása, az értesítések mentése és a kosárba rakás.
+- Teszt: e2e `mozgasrendszer`.

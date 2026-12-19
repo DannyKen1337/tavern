@@ -139,7 +139,7 @@ export default function SiteNav({ home = true, homeHref = withBase('/'), links, 
         <span>Discord</span>
       </a>
       {moved.length > 0 && (
-        <nav id="fejlec-tobb" className={s.navDrop} aria-label="További menüpontok" hidden={!open} data-tobb-lista>
+        <nav id="fejlec-tobb" className={s.navDrop} aria-label="További menüpontok" hidden={!open} data-morph data-tobb-lista>
           {moved.map(it => <a key={it.key} href={it.href} aria-current={it.current} onClick={() => setOpen(false)} {...(it.page ? { 'data-menu': it.key } : {})}>{it.label}</a>)}
         </nav>
       )}
