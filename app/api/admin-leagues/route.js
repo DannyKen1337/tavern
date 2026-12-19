@@ -8,9 +8,10 @@ import { canManageCategory, hasFeature, eventStore, STORE_NAMES } from '@/lib/pe
 import { toObjectId } from '@/lib/preorderData';
 import { PREORDER_GAMES } from '@/lib/preorders';
 import { budapestDateTime, addDays } from '@/lib/eventDates';
-import { DEFAULT_RULES, POINTS_MAX, LEAGUE_NAME_MAX, SESSION_TITLE_MAX, sanitizeLeagueStores, sanitizePlayer, sanitizeSession, normalizeNickname, uniqueNickname, nicknameKey, riotIdKey, computeStandings, buildSnapshot, describePointChanges, hasManualPoints, newLeagueSlug, leagueSlugOf, usesTotalPoints } from '@/lib/leagues';
+import { DEFAULT_RULES, POINTS_MAX, LEAGUE_NAME_MAX, SESSION_TITLE_MAX, sanitizeLeagueStores, sanitizePlayer, sanitizeSession, normalizeNickname, normalizeRiotId, uniqueNickname, nicknameKey, riotIdKey, computeStandings, buildSnapshot, describePointChanges, hasManualPoints, newLeagueSlug, leagueSlugOf, usesTotalPoints } from '@/lib/leagues';
 import { parseTdf, sanitizeTdfRules, tdfPoints, defaultTdfNickname, isFullNameNickname, TDF_CATEGORY, TDF_MAX_BYTES } from '@/lib/tdf';
 import { parseOpCsv, opPoints, bandaiKey, OP_CSV_CATEGORY, OP_CSV_MAX_BYTES } from '@/lib/opCsv';
+import { parseRbCsv, sanitizeRbRules, rbPoints, rbTitleFromFileName, RB_CSV_MAX_BYTES } from '@/lib/rbCsv';
 import { syncLeaguePlayers, leagueSeasonStart, playerKeys } from '@/lib/leagueSync';
 import { refreshPublic, TAG } from '@/lib/publicCache';
 
@@ -48,6 +49,8 @@ const leagueOut = (l) => ({
   seasonStart: leagueSeasonStart(l),
   ignoredCount: (l.ignoredPlayers || []).length,
   published: l.published ? { at: l.published.at, by: l.published.by || '', rows: l.published.rows || [] } : null,
+  rbRules: l.rbRules || null,
+  rbImports: (l.rbImports || []).map(i => ({ fingerprint: i.fingerprint, title: i.title || '', at: i.at, by: i.by || '' })),
 });
 const playerOut = (p) => ({ id: String(p._id), leagueId: p.leagueId, fullName: p.fullName || '', nickname: p.nickname, email: p.email || '', riotId: p.riotId || null, popId: p.popId || null, bandaiId: p.bandaiId || null, birthDate: p.birthDate || null, points: Number.isInteger(p.points) ? p.points : null, source: p.source || 'manual', eventIds: p.eventIds || [], createdAt: p.createdAt });
 const sessionOut = (s) => ({ id: String(s._id), leagueId: s.leagueId, date: s.date, title: s.title || '', tournamentId: s.tournamentId || null, tdf: s.tdf || null, opCsv: s.opCsv || null, results: s.results || [], updatedAt: s.updatedAt });
@@ -420,6 +423,82 @@ async function handlePOST(request) {
       const nicks = new Map(entries.map(e => [e.playerId, e.nickname]));
       await addLog(db, session.username, 'LIGA CSV', `CSV feltöltve (${league.category}): ${date}${title ? ` ${title}` : ''}, pont = Win Points. ${results.length} játékos, ebből ${created.length} új. Pontok: ${describePointChanges([], results, id => nicks.get(id))}${describeOverrides(entries, opPoints) ? `. Kézzel átírva (Win Points → beírt): ${describeOverrides(entries, opPoints)}` : ''}`);
       return NextResponse.json({ success: true, id: String(inserted.insertedId), added: created.length });
+    }
+
+    // Riftbound állás (.csv) feldolgozása az összpontos ligában: a szervező megadja, hány pont jár a győzelemért, a döntetlenért,
+    // a vereségért és a megjelenésért, és a fájlból számolt pont a játékos összpontjához adódik (az előnézetben átírható).
+    // assignments: játékosonként (Riot-azonosító a fájlból) a liga meglévő játékosa (playerId), vagy új játékos a megadott becenévvel.
+    if (actionType === 'UPLOAD_RB_CSV') {
+      const { league, res } = await loadLeague(payload.leagueId);
+      if (res) return res;
+      if (!usesTotalPoints(league.category)) return bad('Ilyen fájlt csak a Riftbound ligához lehet feltölteni.');
+      const leagueId = String(league._id);
+      const rules = sanitizeRbRules(payload.rules);
+      if (!rules) return bad('Add meg, hány pont jár a győzelemért, a döntetlenért, a vereségért és a megjelenésért (0 is lehet).');
+      if (typeof payload.csv !== 'string' || Buffer.byteLength(payload.csv) > RB_CSV_MAX_BYTES) return bad('A fájl hiányzik, vagy túl nagy.');
+      const parsed = parseRbCsv(payload.csv);
+      if (parsed.error) return bad(parsed.error);
+      const fileName = String(payload.fileName || '').slice(0, 120);
+      const title = rbTitleFromFileName(fileName).slice(0, SESSION_TITLE_MAX);
+      const dupMessage = (d) => `Ezt az állást már feltöltötték${d?.at ? ` (${budapestDateTime(d.at).slice(0, 10)}${d.by ? `, ${d.by}` : ''})` : ''}. Ha valakinek mégis rossz lett a pontja, a Pontok fülön írd át.`;
+      const dup = (league.rbImports || []).find(i => i.fingerprint === parsed.fingerprint);
+      if (dup) return bad(dupMessage(dup), 409);
+
+      const [existing, ss] = await Promise.all([
+        players.find({ leagueId }, { projection: { nickname: 1, fullName: 1, riotId: 1, points: 1 } }).toArray(),
+        sessions.find({ leagueId }).toArray(),
+      ]);
+      const totalsNow = new Map(computeStandings({ ...DEFAULT_RULES, ...(league.rules || {}) }, existing.map(p => ({ id: String(p._id), nickname: p.nickname, points: p.points })), ss, { totals: true }).map(r => [r.playerId, r.points]));
+      const assignments = new Map((Array.isArray(payload.assignments) ? payload.assignments : []).map(a => [riotIdKey(a?.name), a]));
+      const byId = new Map(existing.map(p => [String(p._id), p]));
+      const taken = new Set(existing.map(p => nicknameKey(p.nickname)));
+      const usedIds = new Set();
+      const updates = [];
+      const created = [];
+      const entries = [];
+      const now = new Date();
+      for (const p of parsed.players) {
+        const choice = assignments.get(riotIdKey(p.name));
+        const override = manualPoints(choice);
+        if (Number.isNaN(override)) return bad(`${p.name}: a pont -${POINTS_MAX} és ${POINTS_MAX} közötti egész szám lehet.`);
+        const add = override ?? rbPoints(p, rules);
+        const riotId = normalizeRiotId(p.name);
+        const playerId = choice?.playerId ? String(choice.playerId) : null;
+        if (playerId) {
+          const target = byId.get(playerId);
+          if (!target) return bad(`${p.name}: a kiválasztott ligajátékos nem található.`);
+          if (target.riotId && riotIdKey(target.riotId) !== riotIdKey(p.name)) return bad(`${target.nickname} egy másik Riot-azonosítóhoz tartozik (${target.riotId}), ${p.name} nem párosítható vele.`);
+          if (usedIds.has(playerId)) return bad(`${target.nickname} két játékoshoz is ki van választva.`);
+          usedIds.add(playerId);
+          const before = totalsNow.get(playerId) ?? (Number.isInteger(target.points) ? target.points : 0);
+          const after = before + add;
+          if (after < 0 || after > POINTS_MAX) return bad(`${target.nickname}: az összpont 0 és ${POINTS_MAX} között lehet (most ${before}, ehhez adódna ${add}).`);
+          updates.push({ updateOne: { filter: { _id: target._id }, update: { $set: { points: after, pointsAt: now, pointsBy: session.username, ...(!target.riotId && riotId ? { riotId } : {}) } } } });
+          entries.push({ p, override, playerId, nickname: target.riotId || riotId || target.nickname, before, after, add });
+          continue;
+        }
+        const same = existing.find(o => o.riotId && riotIdKey(o.riotId) === riotIdKey(p.name));
+        if (same) return bad(`${p.name} már szerepel a ligában ${same.nickname} néven, válaszd ki őt.`);
+        const nickname = normalizeNickname(choice?.nickname);
+        if (!nickname) return bad(`${p.name}: a becenév 2-24 karakter lehet (betű, szám, szóköz, pont, aláhúzás, kötőjel).`);
+        if (taken.has(nicknameKey(nickname))) return bad(`A(z) „${nickname}” név már szerepel ebben a ligában. Ha ugyanaz a játékos, válaszd ki őt, különben adj meg másik becenevet.`);
+        if (add < 0) return bad(`${p.name}: új játékos nem indulhat negatív ponttal.`);
+        taken.add(nicknameKey(nickname));
+        const _id = new ObjectId();
+        created.push({ _id, fullName: '', nickname, email: null, riotId, popId: null, bandaiId: null, points: add, pointsAt: now, pointsBy: session.username, source: 'csv', eventIds: [], leagueId, createdAt: now, createdBy: session.username });
+        entries.push({ p, override, playerId: String(_id), nickname: riotId || nickname, before: 0, after: add, add });
+      }
+
+      // Az ujjlenyomat előbb kerül a ligára, így két egyszerre elküldött feltöltésből csak az egyik ír pontot
+      const record = { fingerprint: parsed.fingerprint, title, fileName, rules, players: entries.length, total: entries.reduce((s, e) => s + e.add, 0), at: now, by: session.username };
+      const lock = await leagues.updateOne({ _id: league._id, 'rbImports.fingerprint': { $ne: parsed.fingerprint } }, { $push: { rbImports: { $each: [record], $slice: -100 } }, $set: { rbRules: rules } });
+      if (lock.matchedCount === 0) return bad(dupMessage(null), 409);
+      if (created.length) await players.insertMany(created);
+      if (updates.length) await players.bulkWrite(updates);
+      const changes = entries.map(e => `${e.nickname}: ${e.before} → ${e.after}`).join(', ');
+      const overrides = describeOverrides(entries, p => rbPoints(p, rules));
+      await addLog(db, session.username, 'LIGA PONTOK', `CSV feltöltve (${league.category}): ${title || fileName || 'állás'}, pontozás: győzelem ${rules.win}, döntetlen ${rules.draw}, vereség ${rules.loss}, megjelenés ${rules.attendance}. ${entries.length} játékos, ebből ${created.length} új. Pontok: ${changes}${overrides ? `. Kézzel átírva (számolt → beírt): ${overrides}` : ''}`);
+      return NextResponse.json({ success: true, added: created.length, players: entries.length, total: record.total });
     }
 
     if (actionType === 'DELETE_SESSION') {

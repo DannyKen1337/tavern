@@ -8,6 +8,7 @@ import { STORE_NAMES } from '@/lib/permissions';
 import Leaderboard, { formatPublishedAt } from '@/components/Leaderboard';
 import TdfImportModal from '@/components/TdfImportModal';
 import OpCsvImportModal from '@/components/OpCsvImportModal';
+import RbCsvImportModal from '@/components/RbCsvImportModal';
 import { TDF_CATEGORY } from '@/lib/tdf';
 import { OP_CSV_CATEGORY } from '@/lib/opCsv';
 import m from './LeagueAdmin.module.css';
@@ -76,6 +77,7 @@ export default function LeagueAdmin() {
   const [closeOpen, setCloseOpen] = useState(false); // szezon lezárása ablak
   const [tdfOpen, setTdfOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
+  const [rbOpen, setRbOpen] = useState(false);
   const [onlyPointLogs, setOnlyPointLogs] = useState(false);
   const [playerQuery, setPlayerQuery] = useState('');
   // Telefonon kártyás listák és teljes képernyős pontbeíró, gépen táblázatok
@@ -340,11 +342,12 @@ export default function LeagueAdmin() {
     };
     return (
       <div className="flex flex-col gap-3" data-rb-pontok>
-        <Text style={{ color: '#9a8a8c', fontSize: 13 }}>Írd át a játékos összpontját (pl. 13 → 15), majd mentsd el. Publikálás után a nyilvános ranglistán látszik, hogy +2 pontot kapott, és ha feljebb lépett. A ranglistára csak az kerül fel, akinek legalább 1 pontja van. A játékosok a Riftbound eseményekről maguktól bekerülnek ide.</Text>
+        <Text style={{ color: '#9a8a8c', fontSize: 13 }}>Írd át a játékos összpontját (pl. 13 → 15), majd mentsd el, vagy töltsd fel a verseny állását (CSV), és a pontokat a rendszer számolja ki. Publikálás után a nyilvános ranglistán látszik, hogy +2 pontot kapott, és ha feljebb lépett. A ranglistára csak az kerül fel, akinek legalább 1 pontja van. A játékosok a Riftbound eseményekről maguktól bekerülnek ide.</Text>
         <div className="flex flex-wrap items-center gap-2">
           <Input allowClear size={phone ? 'large' : 'middle'} prefix={<SearchOutlined style={{ color: '#9a8d89' }} />} placeholder="Keresés idézőnévre…" value={playerQuery} onChange={(e) => setPlayerQuery(e.target.value)} style={{ maxWidth: phone ? undefined : 360, flex: 1 }} />
           <Button type="primary" size={phone ? 'large' : 'middle'} block={phone} loading={busy} disabled={dirty.length === 0} onClick={save} style={{ color: '#000', fontWeight: 'bold' }} data-pontok-mentes>{dirty.length ? `Pontok mentése (${dirty.length})` : 'Pontok mentése'}</Button>
           {dirty.length > 0 && <Button size={phone ? 'large' : 'middle'} style={sideBtn} onClick={() => setPointDraft({})}>Mégse</Button>}
+          <Button block={phone} size={phone ? 'large' : 'middle'} icon={<UploadOutlined />} style={sideBtn} disabled={dirty.length > 0} title={dirty.length > 0 ? 'Előbb mentsd el vagy vond vissza a kézi változásokat' : undefined} onClick={() => setRbOpen(true)} data-rb-csv-gomb>Versenyállás feltöltése (CSV)</Button>
         </div>
         {players.length === 0 && <Text style={{ color: '#faad14' }}>Még nincs játékos. A Riftbound eseményekre jelentkezők maguktól bekerülnek, vagy a „Játékosok” fülön kézzel is felvehetsz valakit.</Text>}
         <div className="flex flex-col">
@@ -703,6 +706,24 @@ export default function LeagueAdmin() {
             messageApi.success(`Pontok rögzítve.${res.added ? ` ${res.added} új játékos.` : ''} A ranglista a publikáláskor frissül.`);
             setCsvOpen(false);
             setTab('sessions');
+            load();
+          }}
+        />
+      )}
+
+      {rbOpen && (
+        <RbCsvImportModal
+          league={league}
+          players={players}
+          standings={standings}
+          busy={busy}
+          post={post}
+          phone={phone}
+          onClose={() => setRbOpen(false)}
+          onSaved={(res) => {
+            messageApi.success(`${res.players} játékos kapott összesen ${res.total} pontot.${res.added ? ` ${res.added} új játékos.` : ''} A weboldalon az „Előnézet és publikálás” után látszik.`);
+            setRbOpen(false);
+            setPointDraft({});
             load();
           }}
         />
