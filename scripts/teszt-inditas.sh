@@ -70,6 +70,8 @@ rm -rf "$REPO/.next-teszt/dev"
 export NEXT_DIST_DIR=.next-teszt
 # belépés nélkül a belépőre visz (nem az élő oldalra): lib/testEnv.js isLocalTest
 export TEST_LOCAL=1
+# a webshop próbafizetéssel megy (Stripe-kulcs nélkül; lib/stripe.js paymentMode), a beállítófájl felülírhatja
+export SHOP_MOCK_MODE="${SHOP_MOCK_MODE:-true}"
 # a weboldal linkjei (Naptár, Előrendelés, Ligák, Asztalfoglalás, a beágyazott ablakok) a tesztkörnyezetre mutassanak, ne az
 # élő oldalra (weblap/lib/calendar.js CALENDAR_URL; APP_URL; lib/storeInfo.js); a beállítófájl felülírhatja
 export CALENDAR_URL="${CALENDAR_URL:-http://localhost:$PORT}" APP_URL="${APP_URL:-http://localhost:$PORT}" NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-http://localhost:$PORT}"

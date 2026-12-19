@@ -25,3 +25,4 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 ## Újraindítás (2026-12-02)
 - Az „1. Indítás” (Mac és Windows) a már futó tesztkörnyezetet **újraindítja**, és törli a korábban lefordított kódot (`.next-teszt/dev`). Ok: egy napok óta futó `next dev` a `/api/prerelease` régi, e-mailes megerősítés nélküli változatát adta. Ha a tesztben régi működés látszik, először ez a teendő. Az „Admin” és a „Weboldal” ikon csak akkor indít, ha semmi nem fut.
 - A lejárt prerelease jelentkezéseket a tesztkörnyezetben az `/api/live` lekérdezés is törli (kétperces időzítő csak a Vercelen van).
+- **Webshop a tesztkörnyezetben (2026-12-19):** mindkét indító alapból bekapcsolja a próbafizetést (`SHOP_MOCK_MODE=true`, a beállítófájl felülírhatja), így a `/bolt` kosara végigvihető Stripe-kulcs nélkül. Bemutató termékek a TavernTeszt adatbázisban `demo: true` jelöléssel (5 db); törlés: `db.preorder_products.deleteMany({ demo: true })`.
