@@ -96,9 +96,9 @@ export default function ProductImagesField({ value, onChange }) {
           className={`${f.drop} ${over ? f.over : ''}`}
           data-kep-feltoltes
         >
-          {busy ? <LoadingOutlined style={{ fontSize: 24, color: '#E5B15D' }} /> : <CloudUploadOutlined style={{ fontSize: 24, color: '#E5B15D' }} />}
-          <span style={{ color: '#E0D6C8', fontWeight: 700 }}>{busy ? 'Feltöltés…' : 'Húzd ide a képeket, vagy kattints a választáshoz'}</span>
-          <span style={{ color: '#a89c98', fontSize: 13 }}>JPG, PNG vagy WebP, legfeljebb 8 MB. Az első kép lesz a borító.</span>
+          {busy ? <LoadingOutlined className={f.dropIcon} /> : <CloudUploadOutlined className={f.dropIcon} />}
+          <span className={f.dropTitle}>{busy ? 'Feltöltés…' : 'Húzd ide a képeket, vagy kattints a választáshoz'}</span>
+          <span className={f.dropHint}>JPG, PNG vagy WebP, legfeljebb 8 MB. Az első kép lesz a borító.</span>
         </button>
       )}
       <input ref={input} type="file" accept={TYPES.join(',')} multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} data-kep-input />

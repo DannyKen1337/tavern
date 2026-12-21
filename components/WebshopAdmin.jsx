@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Drawer, Grid } from 'antd';
+import { Button, ConfigProvider, Drawer, Grid } from 'antd';
+import { shopAdminTheme } from '@/components/shopAdminTheme';
 import { ShoppingOutlined, AppstoreOutlined, SettingOutlined, ExportOutlined } from '@ant-design/icons';
 import OrdersAdmin from '@/components/OrdersAdmin';
 import ShopProductsAdmin from '@/components/ShopProductsAdmin';
@@ -27,7 +28,7 @@ function testNotice(st) {
   if (!st.billingo) parts.push('a számlázás még nincs bekapcsolva');
   if (!parts.length) return null;
   const text = parts.join(', ');
-  return <><b>{st.payment === 'mock' ? 'Próbamód:' : 'Figyelem:'}</b> {text}.</>;
+  return <><b>{st.payment === 'mock' ? 'Próbamód:' : 'Még nincs kész:'}</b> {text}.</>;
 }
 
 function Row({ title, state, label, hint }) {
@@ -98,11 +99,12 @@ export default function WebshopAdmin({ initialTab, access }) {
 
   const notice = testNotice(status);
   return (
-    <>
+    <ConfigProvider theme={shopAdminTheme}>
+    <div className={`${s.scope} ${s.canvas}`} data-surface="shop-admin">
       {notice && (
         <div className={s.notice} role="status" data-webshop-fejlec data-billingo-nincs={status && !status.billingo ? '' : undefined}>
           <span>{notice}</span>
-          <Button size="small" type="text" className={s.noticeAction} onClick={() => setSettingsOpen(true)} style={{ color: '#f0c27a' }}>Részletek</Button>
+          <Button size="small" type="link" className={s.noticeAction} onClick={() => setSettingsOpen(true)}>Részletek</Button>
         </div>
       )}
 
@@ -127,9 +129,10 @@ export default function WebshopAdmin({ initialTab, access }) {
         {tab === 'termekek' && <ShopProductsAdmin onChange={loadStatus} />}
       </div>
 
-      <Drawer open={settingsOpen} onClose={() => setSettingsOpen(false)} title="A webshop beállításai" size={isPhone ? '100%' : 480}>
+      <Drawer open={settingsOpen} onClose={() => setSettingsOpen(false)} title="A webshop beállításai" size={isPhone ? '100%' : 480} rootClassName={s.scope}>
         <Settings status={status} />
       </Drawer>
-    </>
+    </div>
+    </ConfigProvider>
   );
 }

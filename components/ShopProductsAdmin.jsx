@@ -6,7 +6,6 @@ import ProductImagesField from '@/components/ProductImagesField';
 import { formatPrice, PRODUCT_NAME_MAX, PRODUCT_DESC_MAX, PRODUCT_RELEASE_MAX, PRODUCT_STOCK_MAX, PRODUCT_LIMIT_MAX, PRODUCT_PRICE_MAX, PREORDER_STORES, storeLabel } from '@/lib/preorders';
 import { LOW_STOCK } from '@/lib/shop/catalogView';
 import { withSlugs } from '@/lib/shop/slug';
-import { toast } from '@/lib/toast';
 import s from './WebshopAdmin.module.css';
 
 const KINDS = [{ value: 'stock', label: 'Készletről' }, { value: 'preorder', label: 'Előrendelés' }];
@@ -26,7 +25,7 @@ function Badge({ tone, children }) {
 }
 function StockText({ p }) {
   if (p.free === null) return <span className={s.muted}>Nincs korlát{p.held > 0 ? ` · ${p.held} foglalva` : ''}</span>;
-  const tone = p.free === 0 ? '#ffa3a3' : p.free <= LOW_STOCK ? '#f3c07a' : '#e0d6c8';
+  const tone = p.free === 0 ? 'var(--sa-bad)' : p.free <= LOW_STOCK ? 'var(--sa-warn)' : 'var(--sa-text)';
   return <span className={s.num}><b style={{ color: tone }}>{p.free} szabad</b><span className={s.muted}> / {p.held} foglalva</span></span>;
 }
 
@@ -34,6 +33,7 @@ export default function ShopProductsAdmin({ onChange }) {
   const screens = Grid.useBreakpoint();
   const isPhone = !screens.md;
   const [messageApi, contextHolder] = message.useMessage();
+  const [modal, modalHolder] = Modal.useModal();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -116,7 +116,7 @@ export default function ShopProductsAdmin({ onChange }) {
   const closeEditor = () => { setEditing(null); setDirty(false); };
   const requestClose = () => {
     if (!dirty) { closeEditor(); return; }
-    Modal.confirm({ title: 'Elveted a változtatásokat?', content: 'Amit nem mentettél el, elvész.', okText: 'Elvetés', okButtonProps: { danger: true }, cancelText: 'Szerkesztés folytatása', onOk: closeEditor });
+    modal.confirm({ title: 'Elveted a változtatásokat?', content: 'Amit nem mentettél el, elvész.', okText: 'Elvetés', okButtonProps: { danger: true }, cancelText: 'Szerkesztés folytatása', onOk: closeEditor });
   };
   const discard = () => {
     if (!editing?.id) { closeEditor(); return; }
@@ -134,7 +134,7 @@ export default function ShopProductsAdmin({ onChange }) {
     });
     setSaving(false);
     if (!ok) return;
-    toast(editing?.id ? 'Mentve.' : 'A termék elkészült.');
+    messageApi.success(editing?.id ? 'Mentve.' : 'A termék elkészült.');
     closeEditor();
     load();
     onChange?.();
@@ -142,19 +142,19 @@ export default function ShopProductsAdmin({ onChange }) {
 
   const setOpen = async (p, isOpen) => {
     if (!(await post('SET_PRODUCT_OPEN', { id: p.id, isOpen }))) return;
-    toast(isOpen ? `${p.name}: újra látszik.` : `${p.name}: elrejtve.`);
+    messageApi.success(isOpen ? `${p.name}: újra látszik.` : `${p.name}: elrejtve.`);
     load();
     onChange?.();
   };
-  const remove = (p) => Modal.confirm({
+  const remove = (p) => modal.confirm({
     title: `Törlöd: ${p.name}?`,
     content: 'A képei és az előrendelései is törlődnek. Ha csak most nem árulod, inkább rejtsd el.',
     okText: 'Törlés', okButtonProps: { danger: true }, cancelText: 'Mégse',
-    onOk: async () => { if (await post('DELETE_PRODUCT', { id: p.id })) { toast('Termék törölve.'); load(); onChange?.(); } },
+    onOk: async () => { if (await post('DELETE_PRODUCT', { id: p.id })) { messageApi.success('Termék törölve.'); load(); onChange?.(); } },
   });
   const copyLink = async (p) => {
     const url = `${origin}${links.get(p.id)}`;
-    try { await navigator.clipboard.writeText(url); toast('Kimásoltuk a linket.'); } catch { messageApi.info({ content: url, duration: 10 }); }
+    try { await navigator.clipboard.writeText(url); messageApi.success('Kimásoltuk a linket.'); } catch { messageApi.info({ content: url, duration: 10 }); }
   };
   const menuFor = (p) => ({
     items: [
@@ -194,7 +194,7 @@ export default function ShopProductsAdmin({ onChange }) {
 
   return (
     <div data-webshop-termekek>
-      {contextHolder}
+      {contextHolder}{modalHolder}
       <div className={s.filters}>
         <div className={s.seg} role="group" aria-label="Termékek szűrése">
           {FILTERS.map(f => {
@@ -240,6 +240,7 @@ export default function ShopProductsAdmin({ onChange }) {
         title={editing?.id ? editing.name : 'Új termék'}
         size={drawerSize}
         destroyOnHidden
+        rootClassName={s.scope}
         footer={
           <div className={s.saveBar} data-tiszta={!dirty && !!editing?.id} data-mentes-sav>
             <span>{dirty ? 'Nem mentett változtatások' : editing?.id ? 'Minden mentve' : 'Új termék, még nincs mentve'}</span>
@@ -322,7 +323,7 @@ export default function ShopProductsAdmin({ onChange }) {
                 <Collapse ghost defaultActiveKey={hasShipping ? ['ship'] : []} items={[{
                   key: 'ship',
                   forceRender: true,
-                  label: <b style={{ color: '#f3ece3', fontSize: 15 }}>Szállítási adatok</b>,
+                  label: <b style={{ color: 'var(--sa-text)', fontSize: 15 }}>Szállítási adatok</b>,
                   children: (
                     <div data-szallitasi-adatok>
                       <p className={s.muted} style={{ margin: '0 0 12px' }}>Csak a csomagküldéshez kell, bolti átvételnél hagyd üresen.</p>

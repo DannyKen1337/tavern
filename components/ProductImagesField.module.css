@@ -1,12 +1,15 @@
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #120d0e; border: 1px solid #2a2022; }
+.tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--sa-subtle, #120d0e); border: 1px solid var(--sa-line, #2a2022); }
 .tile img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 6px; }
-.cover { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(18, 13, 14, 0.85); color: #e5b15d; font-size: 12px; font-weight: 800; border: 1px solid rgba(229, 177, 93, 0.4); }
-.tools { position: absolute; left: 6px; right: 6px; bottom: 6px; display: flex; justify-content: space-between; padding: 2px; border-radius: 8px; background: rgba(18, 13, 14, 0.88); opacity: 0; transform: translateY(4px); transition: opacity var(--motion-fast, 150ms) ease, transform var(--motion-fast, 150ms) ease; }
-.tools :global(.ant-btn) { color: #e0d6c8; }
+.cover { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--sa-surface, rgba(18, 13, 14, 0.85)); color: var(--sa-accent-ink, #e5b15d); font-size: 12px; font-weight: 800; border: 1px solid var(--sa-line-strong, rgba(229, 177, 93, 0.4)); }
+.tools { position: absolute; left: 6px; right: 6px; bottom: 6px; display: flex; justify-content: space-between; padding: 2px; border-radius: 8px; background: var(--sa-surface, rgba(18, 13, 14, 0.88)); border: 1px solid var(--sa-line, transparent); opacity: 0; transform: translateY(4px); transition: opacity var(--motion-fast, 150ms) ease, transform var(--motion-fast, 150ms) ease; }
+.tools :global(.ant-btn:not(.ant-btn-dangerous)) { color: var(--sa-text, #e0d6c8); }
 .tile:hover .tools, .tile:focus-within .tools { opacity: 1; transform: none; }
 @media (hover: none) { .tools { opacity: 1; transform: none; } .tools :global(.ant-btn) { width: 40px; height: 40px; } }
-.drop { display: flex; min-height: 120px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 20px 16px; border-radius: 12px; border: 1.5px dashed #4a3a3d; background: #151011; text-align: center; cursor: pointer; transition: border-color var(--motion-fast, 150ms) ease, background var(--motion-fast, 150ms) ease; }
-.drop:hover, .over { border-color: #e5b15d; background: #1d1612; }
-.drop:focus-visible { outline: 2px solid #e5b15d; outline-offset: 2px; }
+.drop { display: flex; min-height: 120px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 20px 16px; border-radius: 12px; border: 1.5px dashed var(--sa-line-strong, #4a3a3d); background: var(--sa-subtle, #151011); text-align: center; cursor: pointer; transition: border-color var(--motion-fast, 150ms) ease, background var(--motion-fast, 150ms) ease; }
+.drop:hover, .over { border-color: var(--sa-focus, #e5b15d); background: var(--sa-accent-soft, #1d1612); }
+.drop:focus-visible { outline: 2px solid var(--sa-focus, #e5b15d); outline-offset: 2px; }
+.dropTitle { color: var(--sa-text, #e0d6c8); font-weight: 700; }
+.dropHint { color: var(--sa-text-2, #a89c98); font-size: 13px; }
+.dropIcon { font-size: 24px; color: var(--sa-accent-ink, #e5b15d); }
 @media (prefers-reduced-motion: reduce) { .tools, .drop { transition: none; } }

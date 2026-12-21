@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Drawer, Grid, Input, Pagination, Select, Table, message } from 'antd';
 import { CheckOutlined, CopyOutlined, FileDoneOutlined, ReloadOutlined, RightOutlined, UndoOutlined, PictureOutlined } from '@ant-design/icons';
 import { STORE_NAMES } from '@/lib/permissions';
-import { toast } from '@/lib/toast';
 import s from './WebshopAdmin.module.css';
 
 const huf = (n) => `${String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0Ft`;
@@ -49,10 +48,6 @@ function InvoiceBadge({ order, billing }) {
   return <span className={s.muted}>—</span>;
 }
 
-async function copy(text, label) {
-  try { await navigator.clipboard.writeText(text); toast(`${label} kimásolva.`); } catch { toast(text); }
-}
-
 async function load(params) {
   const res = await fetch(`/api/admin-orders?${new URLSearchParams(params)}`, { cache: 'no-store' });
   const data = await res.json().catch(() => null);
@@ -78,6 +73,9 @@ export default function OrdersAdmin({ onChange }) {
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState('');
   const lock = useRef(false);
+  const copy = async (text, label) => {
+    try { await navigator.clipboard.writeText(text); messageApi.success(`${label} kimásolva.`); } catch { messageApi.info(text); }
+  };
 
   const params = { ...TABS.find(t => t.key === tab).params, q, store, page };
   const key = JSON.stringify(params);
@@ -108,7 +106,7 @@ export default function OrdersAdmin({ onChange }) {
   const handover = async (order, handedOver) => {
     const fresh = await act(order, 'handover', `/api/admin-orders/${order.id}/handover`, { handedOver });
     if (!fresh) return;
-    toast(handedOver ? `${order.orderNumber}: átadva.` : `${order.orderNumber}: az átadás visszavonva.`);
+    messageApi.success(handedOver ? `${order.orderNumber}: átadva.` : `${order.orderNumber}: az átadás visszavonva.`);
     if (open?.id === fresh.id) setOpen(fresh);
     refresh();
     onChange?.();
@@ -117,7 +115,7 @@ export default function OrdersAdmin({ onChange }) {
   const retry = async (order) => {
     const fresh = await act(order, 'invoice', `/api/admin-orders/${order.id}/retry-invoice`);
     if (!fresh) return;
-    toast('A számla elkészült.');
+    messageApi.success('A számla elkészült.');
     setOpen(fresh);
     refresh();
     onChange?.();
@@ -210,6 +208,7 @@ export default function OrdersAdmin({ onChange }) {
         onClose={() => setOpen(null)}
         size={isPhone ? '100%' : 480}
         destroyOnHidden
+        rootClassName={s.scope}
         title={open ? <button type="button" className={s.copy} onClick={() => copy(open.orderNumber, 'A rendelésszám')} aria-label={`${open.orderNumber} rendelésszám másolása`} data-rendelesszam-masolas>{open.orderNumber}<CopyOutlined /></button> : null}
         footer={open?.status === 'paid' ? (open.handedOverAt
           ? <Button size="large" block icon={<UndoOutlined />} loading={busy === `handover:${open.id}`} onClick={() => handover(open, false)} data-atadas-vissza>Mégsem adtam át</Button>
