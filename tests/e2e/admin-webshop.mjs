@@ -24,7 +24,11 @@ try {
   ok([307, 308].includes(old.status) && /\/admin\/webshop\?nezet=rendelesek/.test(old.headers.get('location') || ''), `a régi Rendelések cím a Webshop Rendelések fülére visz (${old.status})`);
 
   const mk = (n, extra) => ({ orderNumber: n, createdAt: new Date(), status: 'paid', paidAt: new Date(), totalHuf: 45990, items: [{ productId: 'x', name: 'Webshopos booster box', unitPriceHuf: 45990, quantity: 1 }], shipping: { type: 'pickup', store: 'debrecen', feeHuf: 0 }, customer: { name: `Vevő ${n}`, email: `${n}@x.hu`, phone: '+36 30 123 4567' }, ...extra });
+  await db.collection('orders').insertMany([{ orderId: 'TRV-1', status: 'Sikeresen átadva', total: 5400, created_at: new Date() }, { orderId: 'TRV-2', status: 'Sikeresen átadva', total: 25000, created_at: new Date() }]);
   await db.collection('orders').insertMany([mk('TV-001'), mk('TV-002'), mk('TV-003', { status: 'pending_payment', paidAt: null })]);
+  const legacy = await get('/api/admin-orders', tok);
+  const legacyJson = await legacy.json();
+  ok(legacy.status === 200 && legacyJson.total === 3 && !JSON.stringify(legacyJson).includes('TRV-'), `a régi, rendelésszám nélküli rendelések nem rontják el a listát és nem látszanak (${legacy.status})`);
   const api = await (await get('/api/admin-orders?view=todo', tok)).json();
   ok(api.orders.length === 2 && api.counts.todo === 2 && api.counts.waiting === 1 && api.counts.handed === 0, `API: 2 átadásra vár, 1 fizetés folyamatban (${api.counts && JSON.stringify(api.counts)})`);
 
