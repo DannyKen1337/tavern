@@ -495,7 +495,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
   // A Továbbiak sorai: ikon, felirat (és magyarázat), nyíl
   const rowBody = (Icon, label, hint) => <><span className={s.toolIcon} aria-hidden="true"><Icon /></span><span className={s.toolText}><b>{label}</b>{hint && <small>{hint}</small>}</span></>;
   const linkRow = (Icon, label, hint, href, external) => (external
-    ? <a className={s.tool} href={href} data-eszkoz>{rowBody(Icon, label, hint)}<RightOutlined className={s.chev} /></a>
+    ? <a className={s.tool} href={href} data-eszkoz {...(external === 'tab' ? { target: '_blank', rel: 'noopener' } : {})}>{rowBody(Icon, label, hint)}<RightOutlined className={s.chev} /></a>
     : <Link className={s.tool} href={href} data-eszkoz>{rowBody(Icon, label, hint)}<RightOutlined className={s.chev} /></Link>);
   const buttonRow = (Icon, label, hint, onClick, danger) => (
     <button type="button" className={`${s.tool} ${danger ? s.toolDanger : ''}`} onClick={onClick} data-eszkoz>{rowBody(Icon, label, hint)}<RightOutlined className={s.chev} /></button>
@@ -515,7 +515,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
         {linkRow(UnorderedListOutlined, 'Generátor', 'Ismétlődő események egyszerre', '/admin/generator')}
         {app.canPrerelease && linkRow(StarOutlined, 'Pokémon prerelease', 'Jelentkezési szabály, közelgő időpontok', '/admin/prerelease')}
         {has('broadcast') && linkRow(NotificationOutlined, 'Értesítés küldése', 'Telefonos értesítés a látogatóknak', '/admin/ertesitesek')}
-        {(has('orders') || has('preorders')) && linkRow(ShopOutlined, 'Webshop', 'Rendelések, termékek, fizetés és számlázás', '/admin/webshop')}
+        {(has('orders') || has('preorders')) && linkRow(ShopOutlined, 'Webshop', 'Rendelések, termékek, fizetés és számlázás (új lapon nyílik)', '/admin/webshop', 'tab')}
         {has('closures') && linkRow(StopOutlined, 'Nyitvatartás', 'Rendkívüli zárás (leltár, ünnep, szabadság)', '/admin/nyitvatartas')}
         {linkRow(MailOutlined, 'Üzenetek', unreadMessages > 0 ? `${unreadMessages} új válasz` : 'Jelentkezőknek és előrendelőknek', '/admin/uzenetek')}
         {Object.keys(GAME_CONFIG).some(g => app.canManageGame(g)) && linkRow(TeamOutlined, 'Játékosok', 'Játékos bázis játékonként', '/admin/jatekosok')}
@@ -634,7 +634,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
             {(() => {
               const quick = quickActionsFor(app);
               const used = new Set();
-              const item = (href, badge = 0, label) => { const q = quick.find(x => x[1] === href); if (!q) return null; used.add(q); return [label || q[0], q[1], q[2], !!q[3], badge]; };
+              const item = (href, badge = 0, label) => { const q = quick.find(x => x[1] === href); if (!q) return null; used.add(q); return [label || q[0], q[1], q[2], q[3] || false, badge]; };
               const groups = [
                 [null, [item('/admin/levelek', unreadInbox, 'Beérkezett levelek'), ['Üzenetek', '/admin/uzenetek', MailOutlined, false, unreadMessages], item('/admin/checkin'), item('/admin/generator')]],
                 ['Játékosok', [item('/admin/jatekosok'), item('/admin/jatekosfiokok'), item('/admin/liga')]],
@@ -649,7 +649,7 @@ export default function AdminApp({ app, onShowChangelog, unseenCount }) {
                     const body = <><Icon className={s.sideIcon} aria-hidden="true" /><span>{label}</span>{badge > 0 && <span className={`${s.sideBadge} ${s.num}`} aria-label={`${badge} új`}>{badge}</span>}</>;
                     const cls = `${s.sideLink} ${badge > 0 ? s.sideLinkNew : ''}`;
                     return external
-                      ? <a key={href} href={href} className={cls}>{body}</a>
+                      ? <a key={href} href={href} className={cls} {...(external === 'tab' ? { target: '_blank', rel: 'noopener', 'aria-label': `${label} (új lapon nyílik)` } : {})}>{body}</a>
                       : <Link key={href} href={href} className={cls}>{body}</Link>;
                   })}
                 </div>

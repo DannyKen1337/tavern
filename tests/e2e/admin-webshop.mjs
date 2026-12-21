@@ -32,11 +32,15 @@ try {
   await a.goto(`${BASE}/admin`, { waitUntil: 'networkidle2', timeout: 240000 });
   await a.waitForSelector('[data-oldalsav]', { timeout: 60000 });
   ok(!!(await a.$('[data-oldalsav] a[href="/admin/webshop"]')) && !(await a.$('[data-oldalsav] a[href="/admin/rendelesek"]')), 'oldalsáv: „Webshop” menüpont, a külön „Rendelések” helyett');
+  const targets = await a.$$eval('a[href="/admin/webshop"]', els => els.map(e => `${e.target}|${e.rel}`));
+  ok(targets.length >= 2 && targets.every(t => t === '_blank|noopener'), `a Webshop minden admin linkje új lapon nyílik (${targets.join(', ')})`);
   await a.goto(`${BASE}/admin/webshop`, { waitUntil: 'networkidle2' });
   await a.waitForSelector('[data-webshop-ful]', { timeout: 60000 });
   const tabs = await a.$$eval('[data-webshop-ful]', els => els.map(e => e.dataset.webshopFul).join(','));
   ok(tabs === 'rendelesek,termekek', `két fül: Rendelések és Termékek (${tabs})`);
   ok(/Próbamód/.test(await a.$eval('[data-webshop-fejlec]', e => e.innerText)), 'felül egy mondatban: próbamód');
+  const shell = await a.evaluate(() => ({ adminBar: !!document.querySelector('[data-oldalsav]'), bg: getComputedStyle(document.body).backgroundColor, brand: document.querySelector('header')?.innerText || '' }));
+  ok(!shell.adminBar && shell.bg === 'rgb(238, 241, 245)' && /Tavern/.test(shell.brand) && /Webshop/.test(shell.brand), `önálló, világos teljes oldal saját fejléccel (${shell.bg})`);
   await a.waitForSelector('[data-rendeles-kartya]', { timeout: 30000 }).catch(() => {});
   const kpi = await a.$$eval('[data-kpi]', els => els.map(e => e.innerText.replace(/\s+/g, ' ')).join(' | '));
   ok(/Fizetésre vár 1/.test(kpi) && /Fizetve 2/.test(kpi) && /Bevétel 91\s980\sFt/.test(kpi), `felül az összesítő: fizetésre vár, fizetve, bevétel (${kpi})`);

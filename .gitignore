@@ -53,3 +53,6 @@ tests/e2e/.uri-*
 /.next-push/
 /.next-e2e-*/
 /.next-build-*/
+
+# a helyi tesztkörnyezet termékképei (scripts/teszt-inditas.*: TEST_LOCAL=1, Blob nélkül)
+public/bolt-demo/

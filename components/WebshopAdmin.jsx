@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from 'react';
-import { Button, ConfigProvider, Drawer, Grid } from 'antd';
+import Link from 'next/link';
+import { Button, ConfigProvider, Drawer, Grid, Spin } from 'antd';
 import huHU from 'antd/locale/hu_HU';
 import { shopAdminTheme } from '@/components/shopAdminTheme';
-import { ShoppingOutlined, AppstoreOutlined, SettingOutlined, ExportOutlined } from '@ant-design/icons';
+import { ShoppingOutlined, AppstoreOutlined, SettingOutlined, ExportOutlined, LeftOutlined } from '@ant-design/icons';
 import OrdersAdmin from '@/components/OrdersAdmin';
 import ShopProductsAdmin from '@/components/ShopProductsAdmin';
 import { formatHuf } from '@/lib/shop/money';
@@ -67,7 +68,31 @@ function Settings({ status }) {
   );
 }
 
-export default function WebshopAdmin({ initialTab, access }) {
+const PAGE_BG = 'html, body { background: #eef1f5; }';
+const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+
+function Brand() {
+  return (
+    <span className={s.brand}>
+      <img src="/tavern-icon-192.png" alt="" width={28} height={28} />
+      <b>Tavern</b>
+      <span className={s.brandSep} aria-hidden="true" />
+      <span>Webshop</span>
+    </span>
+  );
+}
+
+export function WebshopAdminLoading() {
+  return (
+    <div className={`${s.scope} ${s.page}`} data-surface="shop-admin">
+      <style>{PAGE_BG}</style>
+      <header className={s.bar}><div className={s.barIn}><Brand /></div></header>
+      <div className={s.loading} role="status" aria-label="Betöltés"><Spin size="large" /></div>
+    </div>
+  );
+}
+
+export default function WebshopAdmin({ initialTab, access, userName = '' }) {
   const isPhone = !Grid.useBreakpoint().md;
   const tabs = TABS.filter(t => access[t.need]);
   const [tab, setTab] = useState(tabs.some(t => t.key === initialTab) ? initialTab : tabs[0]?.key);
@@ -101,7 +126,24 @@ export default function WebshopAdmin({ initialTab, access }) {
   const notice = testNotice(status);
   return (
     <ConfigProvider theme={shopAdminTheme} locale={huHU}>
-    <div className={`${s.scope} ${s.canvas}`} data-surface="shop-admin">
+    <div className={`${s.scope} ${s.page}`} data-surface="shop-admin">
+      <style>{PAGE_BG}</style>
+      <header className={s.bar}>
+        <div className={s.barIn}>
+          <Brand />
+          <nav className={s.barActions} aria-label="Webshop admin">
+            <Link href="/admin" className={s.barLink}><LeftOutlined aria-hidden="true" />Admin</Link>
+            <Button type="text" icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)} data-webshop-beallitasok-gomb>{isPhone ? null : 'Beállítások'}</Button>
+            <Button type="text" icon={<ExportOutlined />} href="/webshop" target="_blank" rel="noopener" aria-label="A nyilvános webshop megnyitása új lapon">{isPhone ? null : 'Webshop'}</Button>
+            {userName && <span className={s.user} title={userName}><span className={s.avatar} aria-hidden="true">{initials(userName)}</span><span className={s.userName}>{userName}</span></span>}
+          </nav>
+        </div>
+      </header>
+      <main className={s.main}>
+      <div className={s.titleRow}>
+        <h1 className={s.title}>Webshop</h1>
+        <p className={s.sub}>Itt látod, kinek kell átadni a rendelését, és itt teszed fel a termékeket.</p>
+      </div>
       {notice && (
         <div className={s.notice} role="status" data-webshop-fejlec data-billingo-nincs={status && !status.billingo ? '' : undefined}>
           <span>{notice}</span>
@@ -120,15 +162,13 @@ export default function WebshopAdmin({ initialTab, access }) {
             ))}
           </div>
         ) : <span />}
-        <span className={s.navActions}>
-          <Button type="text" icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)} data-webshop-beallitasok-gomb>Beállítások</Button>
-          <Button type="text" icon={<ExportOutlined />} href="/webshop" target="_blank" rel="noopener">Webshop</Button>
-        </span>
       </div>
       <div id={`webshop-panel-${tab}`} role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `webshop-ful-${tab}` : undefined}>
         {tab === 'rendelesek' && <OrdersAdmin onChange={loadStatus} />}
         {tab === 'termekek' && <ShopProductsAdmin onChange={loadStatus} />}
       </div>
+
+      </main>
 
       <Drawer open={settingsOpen} onClose={() => setSettingsOpen(false)} title="A webshop beállításai" size={isPhone ? '100%' : 480} rootClassName={s.scope}>
         <Settings status={status} />

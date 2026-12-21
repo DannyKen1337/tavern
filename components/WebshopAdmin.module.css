@@ -25,7 +25,26 @@
   color: var(--sa-text);
 }
 
-.canvas { margin: 4px -4px 0; padding: 20px; border-radius: 16px; background: var(--sa-canvas); border: 1px solid var(--sa-line); }
+.page { min-height: 100dvh; background: var(--sa-canvas); font-family: var(--font-manrope), system-ui, sans-serif; }
+.bar { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--sa-line); backdrop-filter: saturate(1.4) blur(8px); -webkit-backdrop-filter: saturate(1.4) blur(8px); }
+.barIn { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1440px; min-height: 60px; margin: 0 auto; padding: 0 24px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--sa-text); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.brand img { border-radius: 7px; }
+.brand b { font-weight: 800; letter-spacing: -0.01em; }
+.brandSep { width: 1px; height: 18px; background: var(--sa-line-strong); }
+.barActions { display: flex; align-items: center; gap: 4px; }
+.barLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--sa-text-2); font-size: 14px; font-weight: 700; text-decoration: none; transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease; }
+.barLink:hover { background: var(--sa-subtle); color: var(--sa-text); }
+.barLink:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 1px; }
+.barLink svg { font-size: 12px; }
+.user { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--sa-line); color: var(--sa-text-2); font-size: 14px; font-weight: 600; max-width: 220px; }
+.avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--sa-accent-soft); color: var(--sa-accent-ink); font-size: 12px; font-weight: 800; }
+.userName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main { max-width: 1440px; margin: 0 auto; padding: 28px 24px 64px; }
+.titleRow { margin-bottom: 18px; }
+.title { margin: 0; color: var(--sa-text); font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.sub { margin: 4px 0 0; color: var(--sa-text-2); font-size: 15px; line-height: 1.5; }
+.loading { display: grid; place-items: center; min-height: 60vh; }
 
 .notice { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; min-height: 44px; border-radius: 10px; background: var(--sa-info-bg); border: 1px solid #c9d9f0; color: var(--sa-info); font-size: 14px; line-height: 1.45; }
 .notice b { color: #173c6e; }
@@ -41,7 +60,6 @@
 .tab[aria-selected='true']::after { background: var(--sa-focus); }
 .tab:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: -2px; border-radius: 8px; }
 .tab svg { font-size: 16px; }
-.navActions { display: flex; gap: 4px; padding-bottom: 6px; }
 .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--sa-accent); color: #1f1606; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
 
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
@@ -189,10 +207,7 @@ a.badge:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 2px;
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .canvas { margin: 0 -8px; padding: 14px 12px; border-radius: 14px; }
   .nav { flex-direction: column; align-items: stretch; gap: 0; }
-  .navActions { order: -1; padding: 0 0 10px; }
-  .navActions > * { flex: 1; }
   .tabs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0; }
   .tab { justify-content: center; padding: 0 4px; font-size: 14px; gap: 6px; }
   .kpi { min-height: 68px; padding: 10px 12px; }
@@ -230,4 +245,13 @@ a.badge:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .stockBtn, .stockBtn :global(.anticon) { transition: none; }
+}
+@media (max-width: 860px) {
+  .user { display: none; }
+}
+@media (max-width: 640px) {
+  .barIn { padding: 0 12px; min-height: 56px; }
+  .barLink { padding: 0 8px; }
+  .main { padding: 18px 14px 48px; }
+  .title { font-size: 24px; }
 }

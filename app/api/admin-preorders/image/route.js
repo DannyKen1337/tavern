@@ -4,7 +4,10 @@ import { verifyAdmin } from '@/lib/auth';
 import { logSystemError } from '@/lib/systemLog';
 import { blobOn } from '@/lib/imageStore';
 import { canUploadProductImages } from '@/lib/shop/productInput';
-import { checkUpload, processProductImage } from '@/lib/shop/productImages';
+import { randomBytes } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { checkUpload, processProductImage, localTestImages, LOCAL_TEST_IMAGE_DIR } from '@/lib/shop/productImages';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +16,8 @@ export async function POST(request) {
     const session = await verifyAdmin();
     if (!session) return NextResponse.json({ error: 'Jogosulatlan hozzáférés' }, { status: 401 });
     if (!canUploadProductImages(session)) return NextResponse.json({ error: 'Nincs jogosultságod termékképet feltölteni. A tulajdonos adhat hozzáférést.' }, { status: 403 });
-    if (!blobOn()) return NextResponse.json({ error: 'A képfeltöltés nincs beállítva (BLOB_READ_WRITE_TOKEN).' }, { status: 503 });
+    const local = !blobOn() && localTestImages();
+    if (!blobOn() && !local) return NextResponse.json({ error: 'A képfeltöltés nincs beállítva (BLOB_READ_WRITE_TOKEN).' }, { status: 503 });
     const form = await request.formData().catch(() => null);
     const file = form?.get('image');
     const problem = checkUpload(file);
@@ -23,6 +27,13 @@ export async function POST(request) {
       webp = await processProductImage(Buffer.from(await file.arrayBuffer()));
     } catch (err) {
       return NextResponse.json({ error: err?.message?.startsWith('Csak') ? err.message : 'Ezt a képet nem sikerült feldolgozni. Próbáld egy másik fájllal.' }, { status: 400 });
+    }
+    if (local) {
+      const name = `termek-${randomBytes(8).toString('hex')}.webp`;
+      const dir = path.join(process.cwd(), LOCAL_TEST_IMAGE_DIR);
+      await mkdir(dir, { recursive: true });
+      await writeFile(path.join(dir, name), webp);
+      return NextResponse.json({ success: true, url: `/bolt-demo/${name}` });
     }
     const saved = await put('products/termek.webp', webp, { access: 'public', addRandomSuffix: true, contentType: 'image/webp', cacheControlMaxAge: 31536000 });
     return NextResponse.json({ success: true, url: saved.url });

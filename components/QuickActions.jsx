@@ -20,7 +20,7 @@ export function quickActionsFor(app) {
     Object.keys(GAME_CONFIG).some(g => owner || app.canManageGame?.(g)) && ['Játékosok', '/admin/jatekosok', ContactsOutlined],
     has('personalData') && ['Játékosfiókok', '/admin/jatekosfiokok', IdcardOutlined],
     has('preorders') && ['Előrendelés', '/admin/elorendeles', ShoppingCartOutlined],
-    (has('orders') || has('preorders')) && ['Webshop', '/admin/webshop', ShopOutlined],
+    (has('orders') || has('preorders')) && ['Webshop', '/admin/webshop', ShopOutlined, 'tab'],
     app.canPrerelease && ['Pokémon prerelease', '/admin/prerelease', StarOutlined],
     has('broadcast') && ['Értesítés küldése', '/admin/ertesitesek', NotificationOutlined],
     has('closures') && ['Nyitvatartás', '/admin/nyitvatartas', StopOutlined],
@@ -49,7 +49,7 @@ export default function QuickActions({ app }) {
   return (
     <nav className={`${s.quick} ${s.bar}`} style={{ '--n': items.length }} aria-label="Gyors gombok">
       {items.map(([text, href, Icon, external], i) => (external
-        ? <a key={href} href={href} className={s.btn} style={{ '--span': phoneSpan(i, items.length) }} aria-label={text}><Icon aria-hidden="true" />{label(text)}</a>
+        ? <a key={href} href={href} className={s.btn} style={{ '--span': phoneSpan(i, items.length) }} aria-label={external === 'tab' ? `${text} (új lapon nyílik)` : text} {...(external === 'tab' ? { target: '_blank', rel: 'noopener' } : {})}><Icon aria-hidden="true" />{label(text)}</a>
         : <Link key={href} href={href} className={s.btn} style={{ '--span': phoneSpan(i, items.length) }} aria-label={text}><Icon aria-hidden="true" />{label(text)}</Link>))}
     </nav>
   );
