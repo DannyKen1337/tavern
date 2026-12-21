@@ -56,7 +56,7 @@ try {
   await a.evaluate((n) => document.querySelector(`[data-rendeles-kartya="${n}"]`)?.click(), body.orderNumber);
   await a.waitForSelector('[data-rendeles-reszletek]', { timeout: 10000 }).catch(() => {});
   const det = await a.evaluate(() => document.querySelector('[data-rendeles-reszletek]')?.innerText || '');
-  ok(/2 × Webshop ETB/.test(det) && /számlázás még nincs bekapcsolva/.test(det) && !(await a.$('[data-szamla-ujra]')), 'részletek: tételek, és Billingo nélkül a számla pótlása helyett magyarázat');
+  ok(/Webshop ETB[\s\S]*2 × 21\s990/.test(det) && /számlázás még nincs bekapcsolva/.test(det) && !(await a.$('[data-szamla-ujra]')), 'részletek: tételek, és Billingo nélkül a számla pótlása helyett magyarázat');
   const ph = await page(b, tok, 402, 874);
   await ph.goto(`${BASE}/admin/rendelesek`, { waitUntil: 'networkidle2' });
   await ph.waitForSelector('[data-rendeles-kartya]', { timeout: 60000 }).catch(() => {});

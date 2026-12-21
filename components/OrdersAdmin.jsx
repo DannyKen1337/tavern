@@ -1,47 +1,56 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Grid, Input, Pagination, Select, Tag, message } from 'antd';
-import { CheckOutlined, FileDoneOutlined, WarningOutlined, ReloadOutlined, CloseOutlined, UndoOutlined } from '@ant-design/icons';
+import { Button, Drawer, Grid, Input, Pagination, Select, Table, message } from 'antd';
+import { CheckOutlined, CopyOutlined, FileDoneOutlined, ReloadOutlined, RightOutlined, UndoOutlined, PictureOutlined } from '@ant-design/icons';
 import { STORE_NAMES } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 import s from './WebshopAdmin.module.css';
 
-const huf = (n) => `${String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ft`;
-const when = (d) => (d ? new Date(d).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
-const day = (d) => (d ? new Date(d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) : '');
-const VIEWS = [
-  { key: 'todo', label: 'Átadásra vár' },
-  { key: 'handed', label: 'Átadva' },
-  { key: 'waiting', label: 'Fizetés folyamatban' },
-  { key: '', label: 'Mind' },
-];
-const EMPTY = {
-  todo: ['Nincs átadásra váró rendelés', 'Ha valaki kifizet egy rendelést, itt jelenik meg. Amikor odaadtad neki, nyomd meg az „Átadtam” gombot.'],
-  handed: ['Még nincs átadott rendelés', 'Az „Átadtam” gombbal jelölt rendelések kerülnek ide.'],
-  waiting: ['Most senki nem fizet', 'Itt azok vannak, akik épp a fizetési oldalon tartanak. 30 perc után maguktól lezárulnak.'],
-  '': ['Még nincs rendelés', 'Az első webshopos rendelés itt fog megjelenni.'],
-};
-const STATUS = {
-  pending_payment: ['Fizetés folyamatban', 'gold'],
-  paid: ['Fizetve', 'green'],
-  expired: ['Nem fizette ki', 'default'],
-  cancelled: ['Megszakítva', 'default'],
-  refunded: ['Visszatérítve', 'default'],
-};
+const huf = (n) => `${String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0Ft`;
+const stamp = (d) => (d ? new Date(d).toLocaleString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+const storeName = (id) => STORE_NAMES[id] || id || '—';
 const SHIPPING = { pickup: 'Átvétel a boltban', parcel_locker: 'Csomagautomata', home_delivery: 'Házhoz szállítás' };
 const address = (a) => (a ? [a.postalCode, a.city, [a.line1, a.line2].filter(Boolean).join(' ')].filter(Boolean).join(' ') : '');
-const itemsText = (o) => o.items.map(l => `${l.quantity} × ${l.name}`).join(', ');
-const storeName = (id) => STORE_NAMES[id] || id;
+const pieces = (o) => o.items.reduce((n, l) => n + l.quantity, 0);
 
-function StatusTag({ order }) {
-  if (order.status === 'paid' && order.handedOverAt) return <Tag color="blue" style={{ margin: 0 }} data-rendeles-statusz="handed">Átadva</Tag>;
-  const [label, color] = STATUS[order.status] || [order.status, 'default'];
-  return <Tag color={color} style={{ margin: 0 }} data-rendeles-statusz={order.status}>{label}</Tag>;
+const TABS = [
+  { key: 'all', label: 'Összes', count: 'all', params: {} },
+  { key: 'paid', label: 'Fizetve', count: 'paid', params: { status: 'paid' } },
+  { key: 'missing', label: 'Számla hiányzik', count: 'invoiceMissing', params: { invoice: 'missing' } },
+  { key: 'pending', label: 'Fizetésre vár', count: 'pending', params: { status: 'pending_payment' } },
+  { key: 'expired', label: 'Lejárt', count: 'expired', params: { status: 'expired' } },
+];
+const EMPTY = {
+  all: ['Még nincs rendelés', 'Az első webshopos rendelés itt fog megjelenni.'],
+  paid: ['Nincs fizetett rendelés', 'A kifizetett rendelések kerülnek ide.'],
+  missing: ['Minden számla kész', 'Egyik fizetett rendelésnél sem hiányzik a számla.'],
+  pending: ['Most senki nem fizet', 'Itt azok vannak, akik épp a fizetési oldalon tartanak. 30 perc után maguktól lejárnak.'],
+  expired: ['Nincs lejárt rendelés', 'Ha valaki nem fizeti ki 30 percen belül a rendelését, ide kerül.'],
+};
+const PAY = {
+  pending_payment: ['warn', 'Fizetésre vár'],
+  paid: ['ok', 'Fizetve'],
+  expired: ['muted', 'Lejárt'],
+  cancelled: ['muted', 'Megszakítva'],
+  refunded: ['info', 'Visszatérítve'],
+};
+
+function Badge({ tone, children, ...rest }) {
+  return <span className={s.badge} data-tonus={tone} {...rest}>{children}</span>;
+}
+function PayBadge({ order }) {
+  const [tone, label] = PAY[order.status] || ['muted', order.status];
+  return <Badge tone={tone} data-rendeles-statusz={order.status}>{label}</Badge>;
+}
+function InvoiceBadge({ order, billing }) {
+  if (order.billingoInvoiceUrl) return <a className={s.badge} data-tonus="ok" href={order.billingoInvoiceUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} data-szamla-link>Számla kész</a>;
+  if (order.billingoInvoiceId) return <Badge tone="ok">Számla kész</Badge>;
+  if (order.invoiceMissing && billing) return <Badge tone="bad" data-szamla-hianyzik>{order.invoiceState === 'failed' ? 'Számla hiba' : 'Hiányzik'}</Badge>;
+  return <span className={s.muted}>—</span>;
 }
 
-function InvoiceBadge({ order, billing = true }) {
-  if (order.billingoInvoiceUrl) return <a href={order.billingoInvoiceUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1" style={{ color: '#E5B15D', fontSize: 13 }} data-szamla-link><FileDoneOutlined /> Számla</a>;
-  if (order.invoiceMissing && billing) return <Tag color="red" icon={<WarningOutlined />} style={{ margin: 0 }} data-szamla-hianyzik>{order.invoiceState === 'failed' ? 'Számla hiba' : 'Nincs számla'}</Tag>;
-  return null;
+async function copy(text, label) {
+  try { await navigator.clipboard.writeText(text); toast(`${label} kimásolva.`); } catch { toast(text); }
 }
 
 async function load(params) {
@@ -51,11 +60,18 @@ async function load(params) {
   return data;
 }
 
+function Skeleton() {
+  return <div className={s.skel} aria-busy="true" aria-label="Betöltés">{[0, 1, 2, 3, 4].map(i => <div key={i} className={s.skelRow}><i style={{ width: 110 }} /><i style={{ width: '22%' }} /><i style={{ width: '14%' }} /><i style={{ width: 70, marginLeft: 'auto' }} /><i style={{ width: 80 }} /></div>)}</div>;
+}
+
 export default function OrdersAdmin({ onChange }) {
   const isPhone = !Grid.useBreakpoint().md;
   const [messageApi, contextHolder] = message.useMessage();
-  const [filters, setFilters] = useState({ view: 'todo', q: '', store: '', invoice: '', page: 1 });
+  const [tab, setTab] = useState('all');
+  const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
+  const [store, setStore] = useState('');
+  const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -63,10 +79,13 @@ export default function OrdersAdmin({ onChange }) {
   const [busy, setBusy] = useState('');
   const lock = useRef(false);
 
-  const fetchList = useCallback(() => load(filters).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message)).finally(() => setLoading(false)), [filters]);
+  const params = { ...TABS.find(t => t.key === tab).params, q, store, page };
+  const key = JSON.stringify(params);
+  const fetchList = useCallback(() => load(JSON.parse(key)).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message)).finally(() => setLoading(false)), [key]);
   useEffect(() => { fetchList(); }, [fetchList]);
   const refresh = () => { setLoading(true); fetchList(); };
-  const set = (patch) => setFilters(f => ({ ...f, ...patch, page: patch.page ?? 1 }));
+  const pick = (next) => { setTab(next); setPage(1); };
+  const clear = () => { setTab('all'); setQ(''); setSearch(''); setStore(''); setPage(1); };
 
   const act = async (order, kind, url, body) => {
     if (lock.current) return null;
@@ -76,7 +95,7 @@ export default function OrdersAdmin({ onChange }) {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || 'Most nem sikerült, próbáld újra.');
-      return json.order;
+      return { ...json.order, items: json.order.items.map((l, i) => ({ ...l, image: order.items[i]?.image || null })) };
     } catch (e) {
       messageApi.error(e.message);
       return null;
@@ -89,7 +108,7 @@ export default function OrdersAdmin({ onChange }) {
   const handover = async (order, handedOver) => {
     const fresh = await act(order, 'handover', `/api/admin-orders/${order.id}/handover`, { handedOver });
     if (!fresh) return;
-    messageApi.success(handedOver ? `${order.orderNumber}: átadva ${order.customer.name} részére.` : `${order.orderNumber}: újra átadásra vár.`);
+    toast(handedOver ? `${order.orderNumber}: átadva.` : `${order.orderNumber}: az átadás visszavonva.`);
     if (open?.id === fresh.id) setOpen(fresh);
     refresh();
     onChange?.();
@@ -98,7 +117,7 @@ export default function OrdersAdmin({ onChange }) {
   const retry = async (order) => {
     const fresh = await act(order, 'invoice', `/api/admin-orders/${order.id}/retry-invoice`);
     if (!fresh) return;
-    messageApi.success('A számla elkészült.');
+    toast('A számla elkészült.');
     setOpen(fresh);
     refresh();
     onChange?.();
@@ -106,111 +125,161 @@ export default function OrdersAdmin({ onChange }) {
 
   const counts = data?.counts || {};
   const stores = data?.stores || [];
-  const [emptyTitle, emptyText] = filters.invoice ? ['Nincs számla nélküli rendelés', 'Minden fizetett rendeléshez elkészült a számla.'] : filters.q ? ['Nincs találat', 'Próbáld a rendelésszámmal, a vevő nevével vagy e-mail címével.'] : EMPTY[filters.view];
+  const billing = !!data?.billingoConfigured;
+  const filtered = q || store || tab !== 'all';
+  const [emptyTitle, emptyText] = q ? ['Nincs találat', 'Próbáld a rendelésszámmal, a vevő nevével vagy az e-mail címével.'] : EMPTY[tab];
+
+  const quick = (o) => {
+    if (o.status === 'paid' && !o.handedOverAt) return <Button size="small" icon={<CheckOutlined />} loading={busy === `handover:${o.id}`} onClick={(e) => { e.stopPropagation(); handover(o, true); }} data-atadtam>Átadtam</Button>;
+    if (o.handedOverAt) return <Badge tone="info">Átadva</Badge>;
+    return <RightOutlined className={s.muted} aria-hidden="true" />;
+  };
+
+  const columns = [
+    { title: 'Rendelés', key: 'n', width: 170, render: (_, o) => <div className={s.cellStack}><span className={`${s.strong} ${s.num}`}>{o.orderNumber}</span><span className={`${s.muted} ${s.num}`}>{stamp(o.createdAt)}</span></div> },
+    { title: 'Vevő', key: 'c', render: (_, o) => <div className={s.cellStack}><span className={s.strong}>{o.customer.name || 'Névtelen vevő'}</span><span className={s.muted}>{o.customer.email}</span></div> },
+    { title: 'Átvétel', key: 's', width: 170, render: (_, o) => <div className={s.cellStack}><span>{storeName(o.shipping.store)}</span><span className={s.muted}>{SHIPPING[o.shipping.type] || o.shipping.type}</span></div> },
+    { title: 'Tétel', key: 'q', width: 72, align: 'right', render: (_, o) => <span className={s.num}>{pieces(o)} db</span> },
+    { title: 'Végösszeg', key: 't', width: 120, align: 'right', render: (_, o) => <span className={s.money}>{huf(o.totalHuf)}</span> },
+    { title: 'Fizetés', key: 'p', width: 140, render: (_, o) => <PayBadge order={o} /> },
+    { title: 'Számla', key: 'i', width: 120, render: (_, o) => <InvoiceBadge order={o} billing={billing} /> },
+    { title: <span className="sr-only">Művelet</span>, key: 'a', width: 120, align: 'right', render: (_, o) => quick(o) },
+  ];
+
+  const kpis = [
+    { key: 'pending', label: 'Fizetésre vár', value: counts.pending ?? '–' },
+    { key: 'paid', label: 'Fizetve', value: counts.paid ?? '–' },
+    { key: 'missing', label: 'Számla hiányzik', value: counts.invoiceMissing ?? '–', tone: billing && counts.invoiceMissing > 0 ? 'bad' : undefined },
+    { key: 'paid', id: 'revenue', label: 'Bevétel', value: data ? huf(data.revenueHuf) : '–' },
+  ];
 
   return (
     <div data-rendelesek>
       {contextHolder}
-      {data && !data.billingoConfigured && <div className={`${s.notice} ${s.calm}`} data-billingo-nincs><WarningOutlined /> A számlázás még nincs bekapcsolva: a fizetett rendelésekhez most nem készül számla. Bekapcsolás után pótolhatod őket.</div>}
-      {data?.invoiceMissing > 0 && !filters.invoice && data.billingoConfigured && (
-        <button type="button" className={`${s.notice} ${s.bad}`} onClick={() => set({ invoice: 'missing', view: '' })} data-hianyzo-szamlak>
-          <WarningOutlined /> {data.invoiceMissing} fizetett rendelésnél hiányzik a számla.<em>Megnézem</em>
-        </button>
-      )}
-
-      <div className={s.views} role="group" aria-label="Melyik rendelések látszanak">
-        {VIEWS.map(v => (
-          <button key={v.key || 'mind'} type="button" className={s.view} aria-pressed={!filters.invoice && filters.view === v.key} onClick={() => set({ view: v.key, invoice: '' })} data-rendeles-nezet={v.key || 'mind'}>
-            {v.label}{v.key && counts[v.key] > 0 && <span>{counts[v.key]}</span>}
+      <div className={s.kpis} role="group" aria-label="Összesítés">
+        {kpis.map(k => (
+          <button key={k.id || k.key} type="button" className={s.kpi} aria-pressed={tab === k.key && !k.id} data-hangsuly={k.tone} onClick={() => pick(k.key)} data-kpi={k.id || k.key}>
+            <span>{k.label}</span><b>{k.value}</b>
           </button>
         ))}
-        {filters.invoice && <button type="button" className={s.view} aria-pressed onClick={() => set({ invoice: '' })}>Számla nélküliek <CloseOutlined aria-label="Szűrés törlése" /></button>}
       </div>
 
+      <div className={s.filters}>
+        <div className={s.seg} role="group" aria-label="Rendelések állapota">
+          {TABS.map(t => (
+            <button key={t.key} type="button" className={s.segItem} aria-pressed={tab === t.key} onClick={() => pick(t.key)} data-rendeles-ful={t.key}>
+              {t.label}{counts[t.count] > 0 && <small>{counts[t.count]}</small>}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className={s.toolbar}>
-        <Input.Search allowClear size="large" placeholder="Keresés: rendelésszám, név vagy e-mail" value={search} onChange={(e) => { setSearch(e.target.value); if (!e.target.value) set({ q: '' }); }} onSearch={(v) => set({ q: v.trim() })} aria-label="Keresés a rendelések között" data-rendeles-kereses />
-        {stores.length > 1 && <Select size="large" value={filters.store} onChange={(v) => set({ store: v })} options={[{ value: '', label: 'Minden bolt' }, ...stores.map(id => ({ value: id, label: storeName(id) }))]} style={{ minWidth: 170 }} aria-label="Bolt" />}
-        <Button size="large" icon={<ReloadOutlined />} onClick={refresh} loading={loading} aria-label="Frissítés">{isPhone ? null : 'Frissítés'}</Button>
+        <Input.Search allowClear size="large" placeholder="Rendelésszám, név vagy e-mail" value={search} onChange={(e) => { setSearch(e.target.value); if (!e.target.value) { setQ(''); setPage(1); } }} onSearch={(v) => { setQ(v.trim()); setPage(1); }} aria-label="Keresés a rendelések között" data-rendeles-kereses />
+        <Button size="large" type="text" icon={<ReloadOutlined />} onClick={refresh} loading={loading} aria-label="Frissítés" title="Frissítés" />
+        {stores.length > 1 && <Select size="large" value={store} onChange={(v) => { setStore(v); setPage(1); }} options={[{ value: '', label: 'Minden bolt' }, ...stores.map(id => ({ value: id, label: storeName(id) }))]} style={{ width: isPhone ? '100%' : 180 }} aria-label="Bolt" />}
       </div>
 
-      {error && <div className={`${s.notice} ${s.bad}`}>{error}</div>}
-      {!error && !data && <div className={s.list}><div className={s.empty}>Betöltés…</div></div>}
-      {!error && data && data.orders.length === 0 && <div className={s.list}><div className={s.empty} data-rendeles-ures><b>{emptyTitle}</b>{emptyText}</div></div>}
-      {!error && data && data.orders.length > 0 && (
-        <div className={s.list}>
-          {data.orders.map(o => {
-            const todo = o.status === 'paid' && !o.handedOverAt;
-            return (
-              <div key={o.id} role="button" tabIndex={0} className={s.item} onClick={() => setOpen(o)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o); } }} data-rendeles-kartya={o.orderNumber}>
-                <span className={s.itemMain}>
-                  <span className={s.itemTitle}>{o.customer.name || 'Névtelen vevő'} {!(todo && filters.view === 'todo') && <StatusTag order={o} />} <InvoiceBadge order={o} billing={data.billingoConfigured} /></span>
-                  <span className={s.itemSub} style={{ color: '#e0d6c8' }}>{itemsText(o)}</span>
-                  <span className={s.itemSub}><span className={s.num}>{o.orderNumber}</span> · {storeName(o.shipping.store)} · {when(o.paidAt || o.createdAt)}</span>
-                </span>
-                <span className={s.itemSide}>
-                  <span className={s.price}>{huf(o.totalHuf)}</span>
-                  {todo && <Button type="primary" size="large" icon={<CheckOutlined />} loading={busy === `handover:${o.id}`} onClick={(e) => { e.stopPropagation(); handover(o, true); }} onKeyDown={(e) => e.stopPropagation()} style={{ color: '#120d0e', fontWeight: 800 }} data-atadtam>Átadtam</Button>}
-                  {o.handedOverAt && <span className={s.small}>Átadva {day(o.handedOverAt)}</span>}
-                </span>
-              </div>
-            );
-          })}
+      {error && <div className={s.alert}><span>{error}</span><Button onClick={refresh}>Újra</Button></div>}
+      {!error && !data && <Skeleton />}
+      {!error && data && data.orders.length === 0 && (
+        <div className={s.empty} data-rendeles-ures>
+          <b>{emptyTitle}</b>{emptyText}
+          {filtered && <Button onClick={clear}>Szűrők törlése</Button>}
         </div>
       )}
-      {data && data.total > data.pageSize && <div className="flex justify-center mt-4"><Pagination current={data.page} pageSize={data.pageSize} total={data.total} onChange={(page) => set({ page })} showSizeChanger={false} /></div>}
+      {!error && data && data.orders.length > 0 && (isPhone ? (
+        <div className={s.cards}>
+          {data.orders.map(o => (
+            <div key={o.id} role="button" tabIndex={0} className={s.card} onClick={() => setOpen(o)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpen(o); } }} data-rendeles-kartya={o.orderNumber}>
+              <div className={s.cardRow}><span className={s.strong}>{o.customer.name || 'Névtelen vevő'}</span><span className={s.money}>{huf(o.totalHuf)}</span></div>
+              <div className={s.cardRow}><span className={s.muted}>{o.items.map(l => `${l.quantity} × ${l.name}`).join(', ')}</span></div>
+              <div className={s.cardRow}><span className={`${s.muted} ${s.num}`}>{o.orderNumber} · {storeName(o.shipping.store)}</span><span className="flex gap-1.5"><PayBadge order={o} />{(billing || o.billingoInvoiceUrl) && <InvoiceBadge order={o} billing={billing} />}</span></div>
+              {o.status === 'paid' && !o.handedOverAt && <Button block size="large" icon={<CheckOutlined />} loading={busy === `handover:${o.id}`} onClick={(e) => { e.stopPropagation(); handover(o, true); }} data-atadtam>Átadtam</Button>}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className={s.tableWrap}>
+          <Table rowKey="id" columns={columns} dataSource={data.orders} pagination={false} loading={loading && !!data} tableLayout="fixed" onRow={(o) => ({ onClick: () => setOpen(o), onKeyDown: (e) => { if (e.key === 'Enter') setOpen(o); }, tabIndex: 0, 'data-rendeles-kartya': o.orderNumber })} />
+        </div>
+      ))}
+      {data && data.total > data.pageSize && <div className="flex justify-center mt-4"><Pagination current={data.page} pageSize={data.pageSize} total={data.total} onChange={setPage} showSizeChanger={false} /></div>}
 
-      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `${open.customer.name || 'Rendelés'} · ${open.orderNumber}` : ''} size={isPhone ? '100%' : 460} destroyOnHidden>
+      <Drawer
+        open={!!open}
+        onClose={() => setOpen(null)}
+        size={isPhone ? '100%' : 480}
+        destroyOnHidden
+        title={open ? <button type="button" className={s.copy} onClick={() => copy(open.orderNumber, 'A rendelésszám')} aria-label={`${open.orderNumber} rendelésszám másolása`} data-rendelesszam-masolas>{open.orderNumber}<CopyOutlined /></button> : null}
+        footer={open?.status === 'paid' ? (open.handedOverAt
+          ? <Button size="large" block icon={<UndoOutlined />} loading={busy === `handover:${open.id}`} onClick={() => handover(open, false)} data-atadas-vissza>Mégsem adtam át</Button>
+          : <Button type="primary" size="large" block icon={<CheckOutlined />} loading={busy === `handover:${open.id}`} onClick={() => handover(open, true)} data-atadtam>Átadtam a vevőnek</Button>) : null}
+      >
         {open && (
           <div className={s.detail} data-rendeles-reszletek>
-            <div className="flex items-center gap-2 flex-wrap"><StatusTag order={open} /><InvoiceBadge order={open} billing={data?.billingoConfigured !== false} /></div>
-            {open.status === 'paid' && (
-              open.handedOverAt
-                ? <Button size="large" icon={<UndoOutlined />} loading={busy === `handover:${open.id}`} onClick={() => handover(open, false)} data-atadas-vissza>Mégsem adtam át</Button>
-                : <Button type="primary" size="large" block icon={<CheckOutlined />} loading={busy === `handover:${open.id}`} onClick={() => handover(open, true)} style={{ color: '#120d0e', fontWeight: 800 }} data-atadtam>Átadtam a vevőnek</Button>
-            )}
+            <div className={s.detailHead}>
+              <PayBadge order={open} />
+              {open.handedOverAt && <Badge tone="info">Átadva</Badge>}
+              <span className={`${s.muted} ${s.num}`}>{stamp(open.createdAt)}</span>
+            </div>
+            {open.invoiceMissing && (billing
+              ? <div className={s.alert} data-szamla-figyelmeztetes><span>Ehhez a fizetett rendeléshez még nincs számla.{open.invoiceError ? ` Az utolsó próbálkozás hibája: ${open.invoiceError}` : ''}</span><Button icon={<FileDoneOutlined />} loading={busy === `invoice:${open.id}`} disabled={!!busy} onClick={() => retry(open)} data-szamla-ujra>Számla újrapróbálása</Button></div>
+              : <div className={`${s.alert} ${s.calm}`}><span>A számlázás még nincs bekapcsolva. Bekapcsolás után innen pótolhatod a számlát.</span></div>)}
+
             <section className={s.section}>
-              <h3>Mit rendelt</h3>
+              <h3>Tételek</h3>
               <ul className={s.lines}>
-                {open.items.map(l => <li key={l.productId}><span>{l.quantity} × {l.name}</span><span>{huf(l.unitPriceHuf * l.quantity)}</span></li>)}
-                {open.shipping.feeHuf > 0 && <li><span>Szállítás</span><span>{huf(open.shipping.feeHuf)}</span></li>}
-                <li className={s.sum}><span>Összesen</span><span>{huf(open.totalHuf)}</span></li>
+                {open.items.map(l => (
+                  <li key={l.productId}>
+                    <span className={`${s.thumb}`}>{l.image ? <img src={l.image} alt="" /> : <PictureOutlined aria-hidden="true" />}</span>
+                    <span className={s.lineName}>{l.name}<small>{l.quantity} × {huf(l.unitPriceHuf)}</small></span>
+                    <span className={s.lineSum}>{huf(l.unitPriceHuf * l.quantity)}</span>
+                  </li>
+                ))}
               </ul>
+              <div className={s.totals}>
+                {open.shipping.feeHuf > 0 && <><div><span>Termékek</span><span>{huf(open.totalHuf - open.shipping.feeHuf)}</span></div><div><span>Szállítás</span><span>{huf(open.shipping.feeHuf)}</span></div></>}
+                <div className={s.grand}><span>Összesen</span><span>{huf(open.totalHuf)}</span></div>
+              </div>
             </section>
+
             <section className={s.section}>
               <h3>Vevő</h3>
-              <p>{open.customer.name}</p>
-              <p><a href={`mailto:${open.customer.email}`}>{open.customer.email}</a>{open.customer.phone && <> · <a href={`tel:${open.customer.phone.replace(/\s+/g, '')}`}>{open.customer.phone}</a></>}</p>
+              <p className={s.strong}>{open.customer.name}</p>
+              <div className={s.contact}><a href={`mailto:${open.customer.email}`}>{open.customer.email}</a><Button type="text" size="small" icon={<CopyOutlined />} onClick={() => copy(open.customer.email, 'Az e-mail cím')} aria-label="E-mail cím másolása" /></div>
+              {open.customer.phone && <div className={s.contact}><a href={`tel:${open.customer.phone.replace(/\s+/g, '')}`} className={s.num}>{open.customer.phone}</a><Button type="text" size="small" icon={<CopyOutlined />} onClick={() => copy(open.customer.phone, 'A telefonszám')} aria-label="Telefonszám másolása" /></div>}
             </section>
+
             <section className={s.section}>
               <h3>Átvétel</h3>
               <p>{SHIPPING[open.shipping.type] || open.shipping.type}: {storeName(open.shipping.store)}{open.shipping.pointId ? `, automata: ${open.shipping.pointId}` : ''}</p>
-              {open.shipping.address && <p>Cím: {address(open.shipping.address)}</p>}
+              {open.shipping.address && <p className={s.muted}>{address(open.shipping.address)}</p>}
+              {open.customer.billingAddress && <p className={s.muted}>Számlázási cím: {open.customer.billingName || open.customer.name}, {address(open.customer.billingAddress)}</p>}
             </section>
+
             <section className={s.section}>
-              <h3>Hol tart</h3>
+              <h3>Idővonal</h3>
               <ol className={s.steps}>
-                <li data-kesz="true">Megrendelte<small>{when(open.createdAt)}</small></li>
-                <li data-kesz={!!open.paidAt}>Kifizette<small>{when(open.paidAt)}</small></li>
-                <li data-kesz={!!(open.billingoInvoiceId || open.billingoInvoiceUrl)}>Számla elkészült</li>
-                <li data-kesz={!!open.handedOverAt}>Átadva{open.handedOverBy ? ` (${open.handedOverBy})` : ''}<small>{when(open.handedOverAt)}</small></li>
+                <li data-kesz="true">Létrehozva<small>{stamp(open.createdAt)}</small></li>
+                <li data-kesz="true">Fizetésre vár</li>
+                {['expired', 'cancelled'].includes(open.status)
+                  ? <li data-kesz="true">{PAY[open.status][1]}</li>
+                  : <>
+                    <li data-kesz={!!open.paidAt}>Fizetve<small>{stamp(open.paidAt)}</small></li>
+                    <li data-kesz={!!(open.billingoInvoiceId || open.billingoInvoiceUrl)}>Számla kiállítva</li>
+                    <li data-kesz={!!open.handedOverAt}>Átadva{open.handedOverBy ? ` (${open.handedOverBy})` : ''}<small>{stamp(open.handedOverAt)}</small></li>
+                  </>}
               </ol>
             </section>
-            {open.invoiceMissing && (
-              <section className={s.section}>
-                <h3>Számla</h3>
-                {open.invoiceError && <p style={{ color: '#ff9b9b' }}>Nem sikerült elkészíteni: {open.invoiceError}</p>}
-                {data?.billingoConfigured === false
-                  ? <p style={{ color: '#a89c98' }}>A számlázás még nincs bekapcsolva. Bekapcsolás után itt pótolhatod.</p>
-                  : <Button size="large" icon={<FileDoneOutlined />} loading={busy === `invoice:${open.id}`} onClick={() => retry(open)} data-szamla-ujra>Számla elkészítése most</Button>}
-              </section>
-            )}
-            {open.customer.billingAddress && <section className={s.section}><h3>Számlázási adatok</h3><p>{open.customer.billingName || open.customer.name}, {address(open.customer.billingAddress)}</p></section>}
+
             <details className={s.tech}>
-              <summary>Technikai adatok</summary>
-              {open.stripeSessionId && <p>Stripe fizetés: {open.stripeSessionId}</p>}
-              {open.stripePaymentIntentId && <p>Stripe tranzakció: {open.stripePaymentIntentId}</p>}
-              {open.billingoInvoiceId && <p>Billingo számla: {open.billingoInvoiceId}</p>}
-              <p>Rendelésszám: {open.orderNumber}</p>
+              <summary>Technikai részletek</summary>
+              <dl>
+                <dt>Rendelésszám</dt><dd>{open.orderNumber}</dd>
+                {open.stripeSessionId && <><dt>Stripe fizetés</dt><dd>{open.stripeSessionId}</dd></>}
+                {open.stripePaymentIntentId && <><dt>Stripe tranzakció</dt><dd>{open.stripePaymentIntentId}</dd></>}
+                {open.billingoInvoiceId && <><dt>Billingo számla</dt><dd>{open.billingoInvoiceId}</dd></>}
+              </dl>
             </details>
           </div>
         )}

@@ -18,12 +18,16 @@ const PAYMENT = {
   off: ['off', 'Nincs bekapcsolva', 'Hiányzik a Stripe-kulcs, ezért a kosárban nem lehet fizetni.'],
 };
 
-function headline(st) {
-  if (!st) return ['off', 'Betöltés…'];
-  if (st.payment === 'stripe' && st.webhook && st.billingo) return ['ok', <><b>Élesben működik.</b> A vevők kártyával fizetnek, a számla magától elkészül.</>];
-  if (st.payment === 'stripe') return ['warn', <><b>Élesben működik,</b> de {!st.webhook ? 'a fizetés visszaigazolása' : 'a számlázás'} még nincs beállítva.</>];
-  if (st.payment === 'mock') return ['warn', <><b>Próbamód.</b> A rendelések kipróbálhatók, de pénz nem mozog.</>];
-  return ['off', <><b>A fizetés még nincs bekapcsolva.</b> A termékeket már feltöltheted.</>];
+function testNotice(st) {
+  if (!st) return null;
+  const parts = [];
+  if (st.payment === 'mock') parts.push('a fizetés csak próba, pénz nem mozog');
+  if (st.payment === 'off') parts.push('az online fizetés még nincs bekapcsolva');
+  if (st.payment === 'stripe' && !st.webhook) parts.push('a fizetés visszaigazolása még nincs beállítva');
+  if (!st.billingo) parts.push('a számlázás még nincs bekapcsolva');
+  if (!parts.length) return null;
+  const text = parts.join(', ');
+  return <><b>{st.payment === 'mock' ? 'Próbamód:' : 'Figyelem:'}</b> {text}.</>;
 }
 
 function Row({ title, state, label, hint }) {
@@ -92,27 +96,32 @@ export default function WebshopAdmin({ initialTab, access }) {
     document.getElementById(`webshop-ful-${next.key}`)?.focus();
   };
 
-  const [level, text] = headline(status);
+  const notice = testNotice(status);
   return (
     <>
-      <div className={s.top} data-webshop-fejlec>
-        <span className={`${s.topText}`}><span className={`${s.dot} ${s[level]}`} aria-hidden="true" /><span>{text}</span></span>
-        <span className={s.topActions}>
-          <Button icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)} data-webshop-beallitasok-gomb>Beállítások</Button>
-          <Button icon={<ExportOutlined />} href="/webshop" target="_blank" rel="noopener">Webshop</Button>
-        </span>
-      </div>
-
-      {tabs.length > 1 && (
-        <div className={s.tabs} style={{ '--n': tabs.length }} role="tablist" aria-label="Webshop" onKeyDown={onKey}>
-          {tabs.map(({ key, label, Icon }) => (
-            <button key={key} id={`webshop-ful-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls={`webshop-panel-${key}`} tabIndex={tab === key ? 0 : -1} className={s.tab} onClick={() => choose(key)} data-webshop-ful={key}>
-              <Icon aria-hidden="true" />{label}
-              {key === 'rendelesek' && status?.todoOrders > 0 && <span className={s.count} aria-label={`${status.todoOrders} rendelés átadásra vár`}>{status.todoOrders}</span>}
-            </button>
-          ))}
+      {notice && (
+        <div className={s.notice} role="status" data-webshop-fejlec data-billingo-nincs={status && !status.billingo ? '' : undefined}>
+          <span>{notice}</span>
+          <Button size="small" type="text" className={s.noticeAction} onClick={() => setSettingsOpen(true)} style={{ color: '#f0c27a' }}>Részletek</Button>
         </div>
       )}
+
+      <div className={s.nav}>
+        {tabs.length > 1 ? (
+          <div className={s.tabs} style={{ '--n': tabs.length }} role="tablist" aria-label="Webshop" onKeyDown={onKey}>
+            {tabs.map(({ key, label, Icon }) => (
+              <button key={key} id={`webshop-ful-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls={`webshop-panel-${key}`} tabIndex={tab === key ? 0 : -1} className={s.tab} onClick={() => choose(key)} data-webshop-ful={key}>
+                <Icon aria-hidden="true" />{label}
+                {key === 'rendelesek' && status?.todoOrders > 0 && <span className={s.count} aria-label={`${status.todoOrders} rendelés átadásra vár`}>{status.todoOrders}</span>}
+              </button>
+            ))}
+          </div>
+        ) : <span />}
+        <span className={s.navActions}>
+          <Button type="text" icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)} data-webshop-beallitasok-gomb>Beállítások</Button>
+          <Button type="text" icon={<ExportOutlined />} href="/webshop" target="_blank" rel="noopener">Webshop</Button>
+        </span>
+      </div>
       <div id={`webshop-panel-${tab}`} role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `webshop-ful-${tab}` : undefined}>
         {tab === 'rendelesek' && <OrdersAdmin onChange={loadStatus} />}
         {tab === 'termekek' && <ShopProductsAdmin onChange={loadStatus} />}

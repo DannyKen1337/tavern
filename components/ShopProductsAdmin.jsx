@@ -1,38 +1,52 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Checkbox, Collapse, Drawer, Dropdown, Form, Grid, Input, InputNumber, Modal, Segmented, Select, Switch, message } from 'antd';
-import { PlusOutlined, MoreOutlined, LinkOutlined, EyeOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Button, Checkbox, Collapse, Drawer, Dropdown, Form, Grid, Input, InputNumber, Modal, Segmented, Select, Switch, Table, message } from 'antd';
+import { PlusOutlined, MoreOutlined, LinkOutlined, ExportOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, PictureOutlined } from '@ant-design/icons';
 import ProductImagesField from '@/components/ProductImagesField';
-import { getGameColor } from '@/lib/gameConfig';
 import { formatPrice, PRODUCT_NAME_MAX, PRODUCT_DESC_MAX, PRODUCT_RELEASE_MAX, PRODUCT_STOCK_MAX, PRODUCT_LIMIT_MAX, PRODUCT_PRICE_MAX, PREORDER_STORES, storeLabel } from '@/lib/preorders';
 import { LOW_STOCK } from '@/lib/shop/catalogView';
 import { withSlugs } from '@/lib/shop/slug';
 import { toast } from '@/lib/toast';
 import s from './WebshopAdmin.module.css';
 
-const SHOWN = [{ value: 'all', label: 'Mind' }, { value: 'open', label: 'Látszik' }, { value: 'closed', label: 'Rejtett' }, { value: 'low', label: 'Fogyóban' }];
-const KINDS = [{ value: 'stock', label: 'Raktáron van' }, { value: 'preorder', label: 'Előrendelés' }];
+const KINDS = [{ value: 'stock', label: 'Készletről' }, { value: 'preorder', label: 'Előrendelés' }];
+const FILTERS = [
+  { key: 'all', label: 'Mind', test: () => true },
+  { key: 'active', label: 'Aktív', test: (p) => p.isOpen },
+  { key: 'hidden', label: 'Rejtett', test: (p) => !p.isOpen },
+  { key: 'low', label: `Kevés (1–${LOW_STOCK} db)`, test: (p) => p.free !== null && p.free >= 1 && p.free <= LOW_STOCK },
+  { key: 'out', label: 'Elfogyott', test: (p) => p.free === 0 },
+  { key: 'preorder', label: 'Előrendelés', test: (p) => p.kind === 'preorder' },
+  { key: 'stock', label: 'Készletről', test: (p) => p.kind !== 'preorder' },
+];
 
-const freeOf = (p, preorders) => (Number.isInteger(p.stock) ? Math.max(0, p.stock - (p.reservedStock || 0) - preorders) : null);
-function stockInfo(free) {
-  if (free === null) return ['none', 'Nincs darabszám'];
-  if (free === 0) return ['out', 'Elfogyott'];
-  if (free <= LOW_STOCK) return ['low', `Már csak ${free} db`];
-  return ['ok', `${free} db`];
+const blank = (v) => v === null || v === undefined || v === '';
+function Badge({ tone, children }) {
+  return <span className={s.badge} data-tonus={tone}>{children}</span>;
+}
+function StockText({ p }) {
+  if (p.free === null) return <span className={s.muted}>Nincs korlát{p.held > 0 ? ` · ${p.held} foglalva` : ''}</span>;
+  const tone = p.free === 0 ? '#ffa3a3' : p.free <= LOW_STOCK ? '#f3c07a' : '#e0d6c8';
+  return <span className={s.num}><b style={{ color: tone }}>{p.free} szabad</b><span className={s.muted}> / {p.held} foglalva</span></span>;
 }
 
 export default function ShopProductsAdmin({ onChange }) {
-  const isPhone = !Grid.useBreakpoint().md;
+  const screens = Grid.useBreakpoint();
+  const isPhone = !screens.md;
   const [messageApi, contextHolder] = message.useMessage();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [game, setGame] = useState('');
-  const [shown, setShown] = useState('all');
+  const [filter, setFilter] = useState('all');
   const [editing, setEditing] = useState(null);
+  const [initial, setInitial] = useState(null);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
   const kind = Form.useWatch('kind', form);
+  const shopEnabled = Form.useWatch('shopEnabled', form);
+  const stockValue = Form.useWatch('stock', form);
 
   const load = useCallback(async () => {
     try {
@@ -47,6 +61,13 @@ export default function ShopProductsAdmin({ onChange }) {
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   const post = async (actionType, payload) => {
     try {
@@ -65,190 +86,260 @@ export default function ShopProductsAdmin({ onChange }) {
     (data?.preorders || []).forEach(o => map.set(o.productId, (map.get(o.productId) || 0) + (o.quantity || 0)));
     return map;
   }, [data]);
-  const products = useMemo(() => (data?.products || []).filter(p => p.shopEnabled).map(p => ({ ...p, free: freeOf(p, committed.get(p.id) || 0) })), [data, committed]);
-  const links = useMemo(() => new Map(withSlugs(products.map(p => ({ id: p.id, name: p.name, category: p.category }))).map(x => [x.id, x.href])), [products]);
+  const products = useMemo(() => (data?.products || []).map(p => {
+    const held = (p.reservedStock || 0) + (committed.get(p.id) || 0);
+    return { ...p, held, free: Number.isInteger(p.stock) ? Math.max(0, p.stock - held) : null };
+  }), [data, committed]);
+  const links = useMemo(() => new Map(withSlugs(products.filter(p => p.shopEnabled).map(p => ({ id: p.id, name: p.name, category: p.category }))).map(x => [x.id, x.href])), [products]);
 
-  if (error && !data) return <div className={`${s.notice} ${s.bad}`}>{error}</div>;
-  if (!data) return <div className={s.list}><div className={s.empty}>Betöltés…</div></div>;
-
-  const games = data.games || [];
+  const games = data?.games || [];
   const text = q.trim().toLowerCase();
-  const rows = products
-    .filter(p => (!game || p.category === game) && (!text || p.name.toLowerCase().includes(text)))
-    .filter(p => shown === 'all' || (shown === 'open' ? p.isOpen : shown === 'closed' ? !p.isOpen : p.free !== null && p.free <= LOW_STOCK))
-    .sort((a, b) => Number(b.isOpen) - Number(a.isOpen) || a.name.localeCompare(b.name, 'hu'));
-  const lowCount = products.filter(p => p.isOpen && p.free !== null && p.free <= LOW_STOCK).length;
+  const base = products.filter(p => (!game || p.category === game) && (!text || p.name.toLowerCase().includes(text)));
+  const active = FILTERS.find(f => f.key === filter);
+  const rows = base.filter(active.test).sort((a, b) => Number(b.isOpen) - Number(a.isOpen) || a.name.localeCompare(b.name, 'hu'));
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const openEditor = (p) => {
-    setEditing(p);
-    const allStores = !p.stores?.length;
-    form.resetFields();
-    form.setFieldsValue({
-      images: p.images || [], name: p.name || '', category: p.category ?? (game || (games.length === 1 ? games[0] : undefined)), price: p.price ?? null, description: p.description || '',
-      kind: p.kind || 'stock', releaseDate: p.releaseDate || '', stock: p.stock ?? null, perPersonLimit: p.perPersonLimit || null,
-      stores: allStores ? PREORDER_STORES : p.stores, isOpen: p.id ? !!p.isOpen : true,
+    const values = {
+      images: p.images || [], name: p.name || '', description: p.description || '', category: p.category ?? (game || (games.length === 1 ? games[0] : undefined)),
+      price: p.price ?? null, stock: p.stock ?? null, perPersonLimit: p.perPersonLimit || null,
+      isOpen: p.id ? !!p.isOpen : true, shopEnabled: p.id ? !!p.shopEnabled : true, kind: p.kind || 'stock', releaseDate: p.releaseDate || '',
+      stores: p.stores?.length ? p.stores : PREORDER_STORES,
       weightGrams: p.weightGrams ?? null, dimensions: p.dimensions || { lengthCm: null, widthCm: null, heightCm: null },
-    });
+    };
+    setEditing(p);
+    setInitial(values);
+    setDirty(false);
+    form.resetFields();
+    form.setFieldsValue(values);
+  };
+  const closeEditor = () => { setEditing(null); setDirty(false); };
+  const requestClose = () => {
+    if (!dirty) { closeEditor(); return; }
+    Modal.confirm({ title: 'Elveted a változtatásokat?', content: 'Amit nem mentettél el, elvész.', okText: 'Elvetés', okButtonProps: { danger: true }, cancelText: 'Szerkesztés folytatása', onOk: closeEditor });
+  };
+  const discard = () => {
+    if (!editing?.id) { closeEditor(); return; }
+    form.resetFields();
+    form.setFieldsValue(initial);
+    setDirty(false);
   };
 
   const save = async (v) => {
     setSaving(true);
     const stores = v.stores?.length === PREORDER_STORES.length ? [] : v.stores || [];
     const ok = await post('SAVE_PRODUCT', {
-      ...v, id: editing?.id, stores, shopEnabled: true, perPersonLimit: v.perPersonLimit || 0,
+      ...v, id: editing?.id, stores, perPersonLimit: v.perPersonLimit || 0,
       releaseDate: v.kind === 'preorder' ? v.releaseDate || '' : '', stripeUrl: editing?.stripeUrl || '',
     });
     setSaving(false);
     if (!ok) return;
-    toast(editing?.id ? 'Mentve.' : v.isOpen ? 'A termék felkerült a webshopba.' : 'A termék elmentve, rejtve.');
-    setEditing(null);
+    toast(editing?.id ? 'Mentve.' : 'A termék elkészült.');
+    closeEditor();
     load();
     onChange?.();
   };
 
   const setOpen = async (p, isOpen) => {
     if (!(await post('SET_PRODUCT_OPEN', { id: p.id, isOpen }))) return;
-    toast(isOpen ? `${p.name}: látszik a webshopban.` : `${p.name}: elrejtve.`);
+    toast(isOpen ? `${p.name}: újra látszik.` : `${p.name}: elrejtve.`);
     load();
     onChange?.();
   };
-
   const remove = (p) => Modal.confirm({
     title: `Törlöd: ${p.name}?`,
-    content: 'A képei is törlődnek. Ha csak ideiglenesen nem árulod, inkább rejtsd el.',
+    content: 'A képei és az előrendelései is törlődnek. Ha csak most nem árulod, inkább rejtsd el.',
     okText: 'Törlés', okButtonProps: { danger: true }, cancelText: 'Mégse',
     onOk: async () => { if (await post('DELETE_PRODUCT', { id: p.id })) { toast('Termék törölve.'); load(); onChange?.(); } },
   });
-
-  const copy = async (p) => {
+  const copyLink = async (p) => {
     const url = `${origin}${links.get(p.id)}`;
     try { await navigator.clipboard.writeText(url); toast('Kimásoltuk a linket.'); } catch { messageApi.info({ content: url, duration: 10 }); }
   };
+  const menuFor = (p) => ({
+    items: [
+      { key: 'vis', icon: p.isOpen ? <EyeInvisibleOutlined /> : <EyeOutlined />, label: p.isOpen ? 'Elrejtés' : 'Megjelenítés', onClick: ({ domEvent }) => { domEvent.stopPropagation(); setOpen(p, !p.isOpen); } },
+      ...(p.shopEnabled ? [
+        { key: 'open', icon: <ExportOutlined />, label: 'Megnyitás a webshopban', disabled: !p.isOpen, onClick: ({ domEvent }) => { domEvent.stopPropagation(); window.open(links.get(p.id), '_blank', 'noopener'); } },
+        { key: 'copy', icon: <LinkOutlined />, label: 'Link másolása', onClick: ({ domEvent }) => { domEvent.stopPropagation(); copyLink(p); } },
+      ] : []),
+      { type: 'divider' },
+      { key: 'del', icon: <DeleteOutlined />, label: 'Törlés', danger: true, onClick: ({ domEvent }) => { domEvent.stopPropagation(); remove(p); } },
+    ],
+  });
+  const more = (p) => (
+    <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <Dropdown menu={menuFor(p)} trigger={['click']} placement="bottomRight">
+        <Button type="text" icon={<MoreOutlined style={{ fontSize: 18 }} />} aria-label={`${p.name}: további műveletek`} style={{ width: 44, height: 44 }} data-termek-menu />
+      </Dropdown>
+    </span>
+  );
+  const thumb = (p, big) => <span className={`${s.thumb} ${big ? s.thumbLg : ''}`}>{p.images?.[0] ? <img src={p.images[0]} alt="" /> : <PictureOutlined aria-hidden="true" />}</span>;
+  const badges = (p) => <span className="flex flex-wrap gap-1.5"><Badge tone={p.isOpen ? 'ok' : 'muted'}>{p.isOpen ? 'Aktív' : 'Rejtett'}</Badge><Badge tone={p.shopEnabled ? 'info' : 'muted'}>{p.shopEnabled ? 'Online fizetés' : 'Csak előrendelés'}</Badge></span>;
+
+  const columns = [
+    { title: 'Termék', key: 'n', render: (_, p) => <div className={s.nameCell}>{thumb(p)}<div className={s.cellStack}><span className={s.strong}>{p.name}</span><span className={s.muted}>{p.category}</span></div></div> },
+    { title: 'Állapot', key: 'st', width: 250, render: (_, p) => badges(p) },
+    { title: 'Típus', key: 'k', width: 110, render: (_, p) => <span>{p.kind === 'preorder' ? 'Előrendelés' : 'Készletről'}</span> },
+    { title: 'Készlet', key: 'q', width: 180, render: (_, p) => <StockText p={p} /> },
+    { title: 'Ár', key: 'p', width: 110, align: 'right', render: (_, p) => <span className={s.money}>{p.price ? formatPrice(p.price) : '—'}</span> },
+    { title: <span className="sr-only">Műveletek</span>, key: 'a', width: 60, align: 'right', render: (_, p) => more(p) },
+  ];
+
+  const committedNow = editing?.id ? committed.get(editing.id) || 0 : 0;
+  const reservedNow = editing?.reservedStock || 0;
+  const sellable = blank(stockValue) ? null : Math.max(0, Number(stockValue) - reservedNow - committedNow);
+  const hasShipping = !!(initial && (initial.weightGrams || initial.dimensions?.lengthCm));
+  const drawerSize = screens.xl ? 1080 : '100%';
 
   return (
     <div data-webshop-termekek>
       {contextHolder}
-      {lowCount > 0 && shown !== 'low' && <button type="button" className={s.notice} onClick={() => setShown('low')} data-fogyoban>{lowCount} termékből már csak kevés van, vagy elfogyott.<em>Megnézem</em></button>}
-      <div className={s.toolbar}>
-        <Input allowClear size="large" placeholder="Keresés a termékek között" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Keresés a termékek között" />
-        {games.length > 1 && <Select size="large" value={game} onChange={setGame} options={[{ value: '', label: 'Minden játék' }, ...games.map(g => ({ value: g, label: g }))]} style={{ minWidth: 180 }} aria-label="Játék" />}
-        <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => openEditor({})} disabled={games.length === 0} style={{ color: '#120d0e', fontWeight: 800 }} data-webshop-uj-termek>Új termék</Button>
-      </div>
-      <div className={s.views} role="group" aria-label="Melyik termékek látszanak">
-        {SHOWN.map(o => <button key={o.value} type="button" className={s.view} aria-pressed={shown === o.value} onClick={() => setShown(o.value)} data-termek-nezet={o.value}>{o.label}</button>)}
-      </div>
-
-      {rows.length === 0 ? (
-        <div className={s.list}><div className={s.empty} data-webshop-ures>
-          {products.length === 0
-            ? <><b>Még nincs termék a webshopban</b>Az „Új termék” gombbal vehetsz fel egyet: kép, név, ár, és már látszik is.</>
-            : <><b>Nincs ilyen termék</b>Próbálj másik szűrést.</>}
-        </div></div>
-      ) : (
-        <div className={s.list}>
-          {rows.map(p => {
-            const [level, label] = stockInfo(p.free);
-            const menu = [
-              { key: 'open', icon: <EyeOutlined />, label: 'Megnyitás a webshopban', disabled: !p.isOpen, onClick: () => window.open(links.get(p.id), '_blank', 'noopener') },
-              { key: 'copy', icon: <LinkOutlined />, label: 'Link másolása', onClick: () => copy(p) },
-              { type: 'divider' },
-              { key: 'del', icon: <DeleteOutlined />, label: 'Törlés', danger: true, onClick: () => remove(p) },
-            ];
-            return (
-              <div key={p.id} role="button" tabIndex={0} className={`${s.item} ${s.product} ${p.isOpen ? '' : s.hidden}`} onClick={() => openEditor(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openEditor(p); } }} data-webshop-termek={p.id}>
-                <span className={s.thumb}>{p.images?.[0] ? <img src={p.images[0]} alt="" /> : <i style={{ background: getGameColor({ category: p.category }) }} />}</span>
-                <span className={s.itemMain}>
-                  <span className={s.itemTitle}>{p.name}</span>
-                  <span className={s.itemSub}>{p.category} · {p.kind === 'preorder' ? 'Előrendelés' : 'Raktáron'} · {p.stores?.length ? p.stores.map(storeLabel).join(', ') : 'Minden bolt'}</span>
-                  <span className={s.stock} data-szint={level}>{label}{p.reservedStock > 0 ? ` · ${p.reservedStock} db fizetés alatt` : ''}</span>
-                </span>
-                <span className={s.itemSide} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                  <span className={s.price}>{p.price ? formatPrice(p.price) : '—'}</span>
-                  <label className="inline-flex items-center gap-2" style={{ color: '#c9bdb8', fontSize: 13, minHeight: 44 }}>
-                    <Switch checked={p.isOpen} onChange={(v) => setOpen(p, v)} aria-label={`${p.name} látszik a webshopban`} data-webshop-lathato />
-                    {p.isOpen ? 'Látszik' : 'Rejtett'}
-                  </label>
-                  <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
-                    <Button type="text" icon={<MoreOutlined style={{ fontSize: 18 }} />} aria-label={`${p.name}: további műveletek`} style={{ width: 44, height: 44, color: '#c9bdb8' }} />
-                  </Dropdown>
-                </span>
-              </div>
-            );
+      <div className={s.filters}>
+        <div className={s.seg} role="group" aria-label="Termékek szűrése">
+          {FILTERS.map(f => {
+            const n = base.filter(f.test).length;
+            return <button key={f.key} type="button" className={s.segItem} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} data-termek-nezet={f.key}>{f.label}{data && <small>{n}</small>}</button>;
           })}
         </div>
+      </div>
+      <div className={s.toolbar}>
+        <Input allowClear size="large" placeholder="Keresés a termékek között" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Keresés a termékek között" />
+        {games.length > 1 && <Select size="large" value={game} onChange={setGame} options={[{ value: '', label: 'Minden játék' }, ...games.map(g => ({ value: g, label: g }))]} style={{ width: isPhone ? '100%' : 200 }} aria-label="Játék" />}
+        <Button type="primary" size="large" block={isPhone} icon={<PlusOutlined />} onClick={() => openEditor({})} disabled={games.length === 0} data-webshop-uj-termek>Új termék</Button>
+      </div>
+
+      {error && !data && <div className={s.alert}><span>{error}</span><Button onClick={load}>Újra</Button></div>}
+      {!error && !data && <div className={s.skel} aria-busy="true" aria-label="Betöltés">{[0, 1, 2, 3].map(i => <div key={i} className={s.skelRow}><i style={{ width: 44, height: 44, borderRadius: 8 }} /><i style={{ width: '30%' }} /><i style={{ width: 90, marginLeft: 'auto' }} /><i style={{ width: 70 }} /></div>)}</div>}
+      {data && rows.length === 0 && (
+        <div className={s.empty} data-webshop-ures>
+          {products.length === 0
+            ? <><b>Még nincs termék</b>Az „Új termék” gombbal vehetsz fel egyet: kép, név, ár, és már látszik is.</>
+            : <><b>Nincs a szűrésnek megfelelő termék</b>Próbálj másik szűrést, vagy töröld a keresést.<Button onClick={() => { setFilter('all'); setQ(''); setGame(''); }}>Szűrők törlése</Button></>}
+        </div>
       )}
+      {data && rows.length > 0 && (isPhone ? (
+        <div className={s.cards}>
+          {rows.map(p => (
+            <div key={p.id} role="button" tabIndex={0} className={s.card} onClick={() => openEditor(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openEditor(p); } }} data-webshop-termek={p.id}>
+              <div className={s.nameCell}>{thumb(p, true)}<div className={s.cellStack} style={{ flex: 1 }}><span className={s.strong} style={{ whiteSpace: 'normal' }}>{p.name}</span><span className={s.muted}>{p.category} · {p.kind === 'preorder' ? 'Előrendelés' : 'Készletről'}</span></div>{more(p)}</div>
+              <div className={s.cardRow}><StockText p={p} /><span className={s.money}>{p.price ? formatPrice(p.price) : '—'}</span></div>
+              {badges(p)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className={s.tableWrap}>
+          <Table rowKey="id" columns={columns} dataSource={rows} pagination={rows.length > 50 ? { pageSize: 50, showSizeChanger: false } : false} tableLayout="fixed" onRow={(p) => ({ onClick: () => openEditor(p), onKeyDown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openEditor(p); }, tabIndex: 0, 'data-webshop-termek': p.id })} />
+        </div>
+      ))}
 
       <Drawer
         open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing?.id ? 'Termék szerkesztése' : 'Új termék'}
-        size={isPhone ? '100%' : 560}
+        onClose={requestClose}
+        title={editing?.id ? editing.name : 'Új termék'}
+        size={drawerSize}
         destroyOnHidden
-        footer={<div className="flex justify-end gap-2"><Button size="large" onClick={() => setEditing(null)}>Mégse</Button><Button type="primary" size="large" loading={saving} onClick={() => form.submit()} style={{ color: '#120d0e', fontWeight: 800 }} data-termek-mentes>Mentés</Button></div>}
+        footer={
+          <div className={s.saveBar} data-tiszta={!dirty && !!editing?.id} data-mentes-sav>
+            <span>{dirty ? 'Nem mentett változtatások' : editing?.id ? 'Minden mentve' : 'Új termék, még nincs mentve'}</span>
+            <span className="flex gap-2" style={{ fontWeight: 400 }}>
+              {(dirty || !editing?.id) ? <Button size="large" onClick={discard} data-termek-elvetes>Elvetés</Button> : <Button size="large" onClick={closeEditor}>Bezárás</Button>}
+              <Button type="primary" size="large" loading={saving} disabled={!dirty && !!editing?.id} onClick={() => form.submit()} data-termek-mentes>Mentés</Button>
+            </span>
+          </div>
+        }
       >
-        <Form form={form} layout="vertical" onFinish={save} requiredMark={false} className={s.form} data-termek-szerkeszto scrollToFirstError>
-          <h4>A termék</h4>
-          <Form.Item name="images" valuePropName="value"><ProductImagesField /></Form.Item>
-          <Form.Item name="name" label="Név" rules={[{ required: true, whitespace: true, message: 'Add meg a termék nevét.' }]}>
-            <Input size="large" maxLength={PRODUCT_NAME_MAX} placeholder="Pl. Pokémon Prismatic Evolutions ETB" />
-          </Form.Item>
-          <div className={s.pair}>
-            <Form.Item name="category" label="Játék" rules={[{ required: true, message: 'Válassz játékot.' }]}>
-              <Select size="large" options={games.map(g => ({ value: g, label: g }))} placeholder="Válassz" />
-            </Form.Item>
-            <Form.Item name="price" label="Ár" rules={[{ required: true, message: 'Add meg az árat.' }, { type: 'number', min: 1, message: 'Az ár legyen több 0 Ft-nál.' }]}>
-              <InputNumber size="large" min={1} max={PRODUCT_PRICE_MAX} precision={0} suffix="Ft" style={{ width: '100%' }} inputMode="numeric" />
-            </Form.Item>
-          </div>
-          <Form.Item name="description" label="Leírás" extra="Mi van benne, mire figyeljen a vevő. Nem kötelező.">
-            <Input.TextArea rows={3} maxLength={PRODUCT_DESC_MAX} showCount />
-          </Form.Item>
-
-          <hr />
-          <h4>Készlet</h4>
-          <Form.Item name="kind" label="Hogyan árulod?">
-            <Segmented block size="large" options={KINDS} data-termek-tipus />
-          </Form.Item>
-          {kind === 'preorder' && (
-            <Form.Item name="releaseDate" label="Mikor érkezik?" extra="Ahogy a vevő látja, pl. 2027. január 17.">
-              <Input size="large" maxLength={PRODUCT_RELEASE_MAX} />
-            </Form.Item>
-          )}
-          <div className={s.pair}>
-            <Form.Item name="stock" label={kind === 'preorder' ? 'Hány darabot rendelhetnek?' : 'Hány darab van?'} extra="Üresen hagyva nincs felső határ.">
-              <InputNumber size="large" min={0} max={PRODUCT_STOCK_MAX} precision={0} suffix="db" style={{ width: '100%' }} inputMode="numeric" />
-            </Form.Item>
-            <Form.Item name="perPersonLimit" label="Egy vevő legfeljebb" extra="Üresen hagyva nincs korlát.">
-              <InputNumber size="large" min={0} max={PRODUCT_LIMIT_MAX} precision={0} suffix="db" style={{ width: '100%' }} inputMode="numeric" />
-            </Form.Item>
-          </div>
-
-          <hr />
-          <h4>Átvétel és megjelenés</h4>
-          <Form.Item name="stores" label="Melyik boltban vehető át?" rules={[{ required: true, type: 'array', min: 1, message: 'Legalább egy boltot jelölj be.' }]}>
-            <Checkbox.Group options={PREORDER_STORES.map(id => ({ value: id, label: storeLabel(id) }))} />
-          </Form.Item>
-          <Form.Item name="isOpen" label="Látszik a webshopban" valuePropName="checked" extra="Kikapcsolva senki nem látja és nem veheti meg, de nem vész el.">
-            <Switch data-termek-aktiv />
-          </Form.Item>
-
-          <Collapse ghost items={[{
-            key: 'ship',
-            label: <span style={{ color: '#c9bdb8' }}>Szállítási adatok (csak a csomagküldéshez kell)</span>,
-            children: (
-              <div data-szallitasi-adatok>
-                <Form.Item name="weightGrams" label="Súly csomagolva">
-                  <InputNumber size="large" min={1} max={100000} precision={0} suffix="g" style={{ width: '100%' }} />
+        <Form form={form} layout="vertical" onFinish={save} onValuesChange={() => setDirty(true)} requiredMark={false} scrollToFirstError data-termek-szerkeszto>
+          <div className={s.editor}>
+            <div className={s.col}>
+              <section className={s.panel}>
+                <h4>Alapadatok</h4>
+                <Form.Item name="name" label="Név" rules={[{ required: true, whitespace: true, message: 'Add meg a termék nevét.' }]}>
+                  <Input size="large" maxLength={PRODUCT_NAME_MAX} placeholder="Pl. Prismatic Evolutions Elite Trainer Box" />
                 </Form.Item>
-                <div className={s.trio}>
-                  <Form.Item name={['dimensions', 'lengthCm']} label="Hossz"><InputNumber size="large" min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
-                  <Form.Item name={['dimensions', 'widthCm']} label="Szélesség"><InputNumber size="large" min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
-                  <Form.Item name={['dimensions', 'heightCm']} label="Magasság"><InputNumber size="large" min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+                <Form.Item name="description" label="Leírás" extra="Mi van benne, mire figyeljen a vevő.">
+                  <Input.TextArea rows={5} maxLength={PRODUCT_DESC_MAX} showCount style={{ fontSize: 16, lineHeight: 1.6, maxWidth: '68ch' }} />
+                </Form.Item>
+              </section>
+              <section className={s.panel} style={{ paddingBottom: 18 }}>
+                <h4>Képek</h4>
+                <Form.Item name="images" valuePropName="value" noStyle><ProductImagesField /></Form.Item>
+              </section>
+              <section className={s.panel}>
+                <h4>Árazás és készlet</h4>
+                <div className={s.pair}>
+                  <Form.Item name="price" label="Ár" dependencies={['shopEnabled']} rules={[({ getFieldValue }) => ({ validator: (_, v) => (!getFieldValue('shopEnabled') || (Number.isInteger(v) && v > 0) ? Promise.resolve() : Promise.reject(new Error('Online fizetéshez add meg az árat.'))) })]}>
+                    <InputNumber size="large" min={0} max={PRODUCT_PRICE_MAX} precision={0} suffix="Ft" style={{ width: '100%' }} inputMode="numeric" />
+                  </Form.Item>
+                  <Form.Item name="stock" label="Teljes készlet" extra="Üresen hagyva nincs felső határ.">
+                    <InputNumber size="large" min={0} max={PRODUCT_STOCK_MAX} precision={0} suffix="db" style={{ width: '100%' }} inputMode="numeric" />
+                  </Form.Item>
                 </div>
-              </div>
-            ),
-          }]} />
+                {editing?.id && (reservedNow > 0 || committedNow > 0 || sellable !== null) && (
+                  <div className={s.stockFacts} data-keszlet-osszesito>
+                    {reservedNow > 0 && <span>Fizetés alatt: <b>{reservedNow} db</b></span>}
+                    {committedNow > 0 && <span>Előrendelve: <b>{committedNow} db</b></span>}
+                    <span>Azonnal eladható: <b>{sellable === null ? 'nincs korlát' : `${sellable} db`}</b></span>
+                  </div>
+                )}
+                <Form.Item name="perPersonLimit" label="Egy vevő legfeljebb" extra="Üresen hagyva nincs korlát.">
+                  <InputNumber size="large" min={0} max={PRODUCT_LIMIT_MAX} precision={0} suffix="db" style={{ width: isPhone ? '100%' : 180 }} inputMode="numeric" />
+                </Form.Item>
+              </section>
+            </div>
+
+            <div className={s.col}>
+              <section className={s.panel}>
+                <h4>Megjelenés és értékesítés</h4>
+                <div className={s.switchRow}>
+                  <span><b>Aktív</b><small>Kikapcsolva senki nem látja és nem rendelheti meg, de nem vész el.</small></span>
+                  <Form.Item name="isOpen" valuePropName="checked" noStyle><Switch aria-label="Aktív" data-termek-aktiv /></Form.Item>
+                </div>
+                <div className={s.switchRow}>
+                  <span><b>Online fizetés</b><small>{shopEnabled ? 'A webshopban kosárba tehető, és kártyával fizetik ki.' : 'Csak előrendelni lehet, a vevő átvételkor fizet.'}</small></span>
+                  <Form.Item name="shopEnabled" valuePropName="checked" noStyle><Switch aria-label="Online fizetés" data-termek-webshop /></Form.Item>
+                </div>
+                <Form.Item name="kind" label="Típus" style={{ marginTop: 4 }}>
+                  <Segmented block options={KINDS} data-termek-tipus />
+                </Form.Item>
+                {kind === 'preorder' && (
+                  <Form.Item name="releaseDate" label="Mikor érkezik?" extra="Ahogy a vevő látja, pl. 2027. január 17.">
+                    <Input size="large" maxLength={PRODUCT_RELEASE_MAX} />
+                  </Form.Item>
+                )}
+              </section>
+              <section className={s.panel}>
+                <h4>Kategória és boltok</h4>
+                <Form.Item name="category" label="Játék" rules={[{ required: true, message: 'Válassz játékot.' }]}>
+                  <Select size="large" options={games.map(g => ({ value: g, label: g }))} placeholder="Válassz" data-termek-jatek />
+                </Form.Item>
+                <Form.Item name="stores" label="Hol vehető át?" rules={[{ required: true, type: 'array', min: 1, message: 'Legalább egy boltot jelölj be.' }]}>
+                  <Checkbox.Group className="flex flex-col gap-2" options={PREORDER_STORES.map(id => ({ value: id, label: storeLabel(id) }))} />
+                </Form.Item>
+              </section>
+              <section className={s.panel} style={{ padding: '6px 6px 2px' }}>
+                <Collapse ghost defaultActiveKey={hasShipping ? ['ship'] : []} items={[{
+                  key: 'ship',
+                  forceRender: true,
+                  label: <b style={{ color: '#f3ece3', fontSize: 15 }}>Szállítási adatok</b>,
+                  children: (
+                    <div data-szallitasi-adatok>
+                      <p className={s.muted} style={{ margin: '0 0 12px' }}>Csak a csomagküldéshez kell, bolti átvételnél hagyd üresen.</p>
+                      <Form.Item name="weightGrams" label="Súly csomagolva">
+                        <InputNumber size="large" min={1} max={100000} precision={0} suffix="g" style={{ width: '100%' }} inputMode="numeric" />
+                      </Form.Item>
+                      <div className={s.trio}>
+                        <Form.Item name={['dimensions', 'lengthCm']} label="Hossz"><InputNumber size="large" min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+                        <Form.Item name={['dimensions', 'widthCm']} label="Szélesség"><InputNumber size="large" min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+                        <Form.Item name={['dimensions', 'heightCm']} label="Magasság"><InputNumber size="large" min={1} max={300} precision={0} suffix="cm" style={{ width: '100%' }} /></Form.Item>
+                      </div>
+                    </div>
+                  ),
+                }]} />
+              </section>
+            </div>
+          </div>
         </Form>
       </Drawer>
     </div>

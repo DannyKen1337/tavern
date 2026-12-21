@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
 import { Button, message } from 'antd';
+import f from './ProductImagesField.module.css';
 import { ArrowLeftOutlined, ArrowRightOutlined, DeleteOutlined, CloudUploadOutlined, LoadingOutlined } from '@ant-design/icons';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -71,15 +72,15 @@ export default function ProductImagesField({ value, onChange }) {
     <div className="flex flex-col gap-3" data-termekkepek>
       {contextHolder}
       {images.length > 0 && (
-        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <ul className={f.grid}>
           {images.map((src, i) => (
-            <li key={src} className="relative rounded-lg overflow-hidden border border-[#2a2022] bg-[#120d0e]" data-termekkep>
-              <img src={src} alt={i === 0 ? 'Borítókép' : `${i + 1}. kép`} className="block w-full aspect-square object-cover" />
-              {i === 0 && <span className="absolute top-2 left-2 rounded-md bg-[#E5B15D] px-2 py-0.5 text-xs font-bold text-black" data-borito>Borító</span>}
-              <div className="flex items-center justify-between gap-1 p-1 bg-[#191314]">
-                <Button type="text" icon={<ArrowLeftOutlined />} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`${i + 1}. kép előrébb`} style={{ width: 44, height: 44, color: '#E0D6C8' }} />
-                <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(i)} aria-label={`${i + 1}. kép törlése`} style={{ width: 44, height: 44 }} data-kep-torles />
-                <Button type="text" icon={<ArrowRightOutlined />} disabled={i === images.length - 1} onClick={() => move(i, 1)} aria-label={`${i + 1}. kép hátrébb`} style={{ width: 44, height: 44, color: '#E0D6C8' }} />
+            <li key={src} className={f.tile} data-termekkep>
+              <img src={src} alt={i === 0 ? 'Borítókép' : `${i + 1}. kép`} />
+              {i === 0 && <span className={f.cover} data-borito>Borítókép</span>}
+              <div className={f.tools}>
+                <Button type="text" size="small" icon={<ArrowLeftOutlined />} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`${i + 1}. kép előrébb`} />
+                <Button type="text" size="small" danger icon={<DeleteOutlined />} onClick={() => remove(i)} aria-label={`${i + 1}. kép törlése`} data-kep-torles />
+                <Button type="text" size="small" icon={<ArrowRightOutlined />} disabled={i === images.length - 1} onClick={() => move(i, 1)} aria-label={`${i + 1}. kép hátrébb`} />
               </div>
             </li>
           ))}
@@ -92,12 +93,12 @@ export default function ProductImagesField({ value, onChange }) {
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
           onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
-          className={`flex min-h-[112px] flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-5 text-center transition-colors ${over ? 'border-[#E5B15D] bg-[#2a1d12]' : 'border-[#4A2E33] bg-[#140f10] hover:border-[#E5B15D]'}`}
+          className={`${f.drop} ${over ? f.over : ''}`}
           data-kep-feltoltes
         >
           {busy ? <LoadingOutlined style={{ fontSize: 24, color: '#E5B15D' }} /> : <CloudUploadOutlined style={{ fontSize: 24, color: '#E5B15D' }} />}
-          <span style={{ color: '#E0D6C8', fontWeight: 600 }}>{busy ? 'Feltöltés…' : 'Húzd ide a képeket, vagy kattints a választáshoz'}</span>
-          <span style={{ color: '#9a8a8c', fontSize: 13 }}>JPG, PNG vagy WebP, legfeljebb 8 MB. Az első kép lesz a borító.</span>
+          <span style={{ color: '#E0D6C8', fontWeight: 700 }}>{busy ? 'Feltöltés…' : 'Húzd ide a képeket, vagy kattints a választáshoz'}</span>
+          <span style={{ color: '#a89c98', fontSize: 13 }}>JPG, PNG vagy WebP, legfeljebb 8 MB. Az első kép lesz a borító.</span>
         </button>
       )}
       <input ref={input} type="file" accept={TYPES.join(',')} multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} data-kep-input />
