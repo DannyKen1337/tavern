@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ConfigProvider, Drawer, Grid } from 'antd';
+import huHU from 'antd/locale/hu_HU';
 import { shopAdminTheme } from '@/components/shopAdminTheme';
 import { ShoppingOutlined, AppstoreOutlined, SettingOutlined, ExportOutlined } from '@ant-design/icons';
 import OrdersAdmin from '@/components/OrdersAdmin';
@@ -99,7 +100,7 @@ export default function WebshopAdmin({ initialTab, access }) {
 
   const notice = testNotice(status);
   return (
-    <ConfigProvider theme={shopAdminTheme}>
+    <ConfigProvider theme={shopAdminTheme} locale={huHU}>
     <div className={`${s.scope} ${s.canvas}`} data-surface="shop-admin">
       {notice && (
         <div className={s.notice} role="status" data-webshop-fejlec data-billingo-nincs={status && !status.billingo ? '' : undefined}>

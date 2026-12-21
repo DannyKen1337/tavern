@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Checkbox, Collapse, Drawer, Dropdown, Form, Grid, Input, InputNumber, Modal, Segmented, Select, Switch, Table, message } from 'antd';
-import { PlusOutlined, MoreOutlined, LinkOutlined, ExportOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, PictureOutlined } from '@ant-design/icons';
+import { PlusOutlined, MoreOutlined, LinkOutlined, ExportOutlined, DeleteOutlined, PictureOutlined, EditOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProductImagesField from '@/components/ProductImagesField';
 import { formatPrice, PRODUCT_NAME_MAX, PRODUCT_DESC_MAX, PRODUCT_RELEASE_MAX, PRODUCT_STOCK_MAX, PRODUCT_LIMIT_MAX, PRODUCT_PRICE_MAX, PREORDER_STORES, storeLabel } from '@/lib/preorders';
 import { LOW_STOCK } from '@/lib/shop/catalogView';
@@ -20,14 +20,47 @@ const FILTERS = [
 ];
 
 const blank = (v) => v === null || v === undefined || v === '';
-function Badge({ tone, children }) {
-  return <span className={s.badge} data-tonus={tone}>{children}</span>;
-}
 function StockText({ p }) {
   if (p.free === null) return <span className={s.muted}>Nincs korlát{p.held > 0 ? ` · ${p.held} foglalva` : ''}</span>;
   const tone = p.free === 0 ? 'var(--sa-bad)' : p.free <= LOW_STOCK ? 'var(--sa-warn)' : 'var(--sa-text)';
   return <span className={s.num}><b style={{ color: tone }}>{p.free} szabad</b><span className={s.muted}> / {p.held} foglalva</span></span>;
 }
+
+function QuickStock({ p, busy, onSave }) {
+  const [edit, setEdit] = useState(false);
+  const [value, setValue] = useState(null);
+  const [err, setErr] = useState('');
+  const start = (e) => { e.stopPropagation(); setValue(p.stock ?? null); setErr(''); setEdit(true); };
+  const cancel = () => { setEdit(false); setErr(''); };
+  const commit = async () => {
+    const next = blank(value) ? null : value;
+    if (next === (p.stock ?? null)) { cancel(); return; }
+    const res = await onSave(p, { stock: next });
+    if (res === true) setEdit(false);
+    else setErr(res || 'Nem sikerült, próbáld újra.');
+  };
+  if (!edit) {
+    return (
+      <button type="button" className={s.stockBtn} onClick={start} onKeyDown={(e) => e.stopPropagation()} aria-label={`${p.name}: készlet módosítása`} data-gyors-keszlet={p.id}>
+        <StockText p={p} /><EditOutlined aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <span className={s.stockEdit} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') cancel(); }}>
+      <InputNumber autoFocus size="large" min={0} max={PRODUCT_STOCK_MAX} precision={0} value={value} onChange={setValue} placeholder="Nincs korlát" status={err ? 'error' : ''} onPressEnter={commit} aria-label={`${p.name}: teljes készlet`} aria-invalid={!!err} data-gyors-keszlet-mezo />
+      <Button size="large" type="primary" icon={<CheckOutlined />} loading={busy} onClick={commit} aria-label="Készlet mentése" data-gyors-keszlet-mentes />
+      <Button size="large" type="text" icon={<CloseOutlined />} onClick={cancel} aria-label="Mégse" />
+      {err && <span className={s.fieldErr} role="alert" data-gyors-keszlet-hiba>{err}</span>}
+    </span>
+  );
+}
+
+const quickNote = (p, fields) => {
+  if ('stock' in fields) return `${p.name}: készlet mentve.`;
+  if ('isOpen' in fields) return fields.isOpen ? `${p.name}: újra látszik.` : `${p.name}: elrejtve.`;
+  return fields.shopEnabled ? `${p.name}: online fizetés bekapcsolva.` : `${p.name}: online fizetés kikapcsolva.`;
+};
 
 export default function ShopProductsAdmin({ onChange }) {
   const screens = Grid.useBreakpoint();
@@ -43,6 +76,7 @@ export default function ShopProductsAdmin({ onChange }) {
   const [initial, setInitial] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [busyKey, setBusyKey] = useState('');
   const [form] = Form.useForm();
   const kind = Form.useWatch('kind', form);
   const shopEnabled = Form.useWatch('shopEnabled', form);
@@ -140,11 +174,27 @@ export default function ShopProductsAdmin({ onChange }) {
     onChange?.();
   };
 
-  const setOpen = async (p, isOpen) => {
-    if (!(await post('SET_PRODUCT_OPEN', { id: p.id, isOpen }))) return;
-    messageApi.success(isOpen ? `${p.name}: újra látszik.` : `${p.name}: elrejtve.`);
-    load();
-    onChange?.();
+  const quick = async (p, fields) => {
+    setBusyKey(`${Object.keys(fields)[0]}:${p.id}`);
+    try {
+      const res = await fetch(`/api/admin-products/${p.id}/quick`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        const msg = json?.error || 'Nem sikerült, próbáld újra.';
+        if (!('stock' in fields)) messageApi.error(msg);
+        return msg;
+      }
+      const { stock, isOpen, shopEnabled } = json.product;
+      setData(d => ({ ...d, products: d.products.map(x => (x.id === p.id ? { ...x, stock, isOpen, shopEnabled } : x)) }));
+      messageApi.success(quickNote(p, fields));
+      onChange?.();
+      return true;
+    } catch {
+      messageApi.error('Hálózati hiba történt.');
+      return 'Hálózati hiba történt.';
+    } finally {
+      setBusyKey('');
+    }
   };
   const remove = (p) => modal.confirm({
     title: `Törlöd: ${p.name}?`,
@@ -158,7 +208,6 @@ export default function ShopProductsAdmin({ onChange }) {
   };
   const menuFor = (p) => ({
     items: [
-      { key: 'vis', icon: p.isOpen ? <EyeInvisibleOutlined /> : <EyeOutlined />, label: p.isOpen ? 'Elrejtés' : 'Megjelenítés', onClick: ({ domEvent }) => { domEvent.stopPropagation(); setOpen(p, !p.isOpen); } },
       ...(p.shopEnabled ? [
         { key: 'open', icon: <ExportOutlined />, label: 'Megnyitás a webshopban', disabled: !p.isOpen, onClick: ({ domEvent }) => { domEvent.stopPropagation(); window.open(links.get(p.id), '_blank', 'noopener'); } },
         { key: 'copy', icon: <LinkOutlined />, label: 'Link másolása', onClick: ({ domEvent }) => { domEvent.stopPropagation(); copyLink(p); } },
@@ -175,13 +224,19 @@ export default function ShopProductsAdmin({ onChange }) {
     </span>
   );
   const thumb = (p, big) => <span className={`${s.thumb} ${big ? s.thumbLg : ''}`}>{p.images?.[0] ? <img src={p.images[0]} alt="" /> : <PictureOutlined aria-hidden="true" />}</span>;
-  const badges = (p) => <span className="flex flex-wrap gap-1.5"><Badge tone={p.isOpen ? 'ok' : 'muted'}>{p.isOpen ? 'Aktív' : 'Rejtett'}</Badge><Badge tone={p.shopEnabled ? 'info' : 'muted'}>{p.shopEnabled ? 'Online fizetés' : 'Csak előrendelés'}</Badge></span>;
+  const toggle = (p, field, label) => (
+    <span className={s.switchCell} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <Switch checked={!!p[field]} loading={busyKey === `${field}:${p.id}`} disabled={!!busyKey && busyKey.endsWith(p.id)} onChange={(v) => quick(p, { [field]: v })} aria-label={`${p.name}: ${label}`} data-gyors-kapcsolo={field} />
+    </span>
+  );
+  const stockCell = (p) => <QuickStock p={p} busy={busyKey === `stock:${p.id}`} onSave={quick} />;
 
   const columns = [
     { title: 'Termék', key: 'n', render: (_, p) => <div className={s.nameCell}>{thumb(p)}<div className={s.cellStack}><span className={s.strong}>{p.name}</span><span className={s.muted}>{p.category}</span></div></div> },
-    { title: 'Állapot', key: 'st', width: 250, render: (_, p) => badges(p) },
+    { title: 'Látszik', key: 'vis', width: 92, render: (_, p) => toggle(p, 'isOpen', 'látszik a webshopban') },
+    { title: 'Online fizetés', key: 'shop', width: 124, render: (_, p) => toggle(p, 'shopEnabled', 'online fizetés') },
     { title: 'Típus', key: 'k', width: 110, render: (_, p) => <span>{p.kind === 'preorder' ? 'Előrendelés' : 'Készletről'}</span> },
-    { title: 'Készlet', key: 'q', width: 180, render: (_, p) => <StockText p={p} /> },
+    { title: 'Készlet', key: 'q', width: 250, render: (_, p) => stockCell(p) },
     { title: 'Ár', key: 'p', width: 110, align: 'right', render: (_, p) => <span className={s.money}>{p.price ? formatPrice(p.price) : '—'}</span> },
     { title: <span className="sr-only">Műveletek</span>, key: 'a', width: 60, align: 'right', render: (_, p) => more(p) },
   ];
@@ -223,8 +278,11 @@ export default function ShopProductsAdmin({ onChange }) {
           {rows.map(p => (
             <div key={p.id} role="button" tabIndex={0} className={s.card} onClick={() => openEditor(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openEditor(p); } }} data-webshop-termek={p.id}>
               <div className={s.nameCell}>{thumb(p, true)}<div className={s.cellStack} style={{ flex: 1 }}><span className={s.strong} style={{ whiteSpace: 'normal' }}>{p.name}</span><span className={s.muted}>{p.category} · {p.kind === 'preorder' ? 'Előrendelés' : 'Készletről'}</span></div>{more(p)}</div>
-              <div className={s.cardRow}><StockText p={p} /><span className={s.money}>{p.price ? formatPrice(p.price) : '—'}</span></div>
-              {badges(p)}
+              <div className={s.cardRow}>{stockCell(p)}<span className={s.money}>{p.price ? formatPrice(p.price) : '—'}</span></div>
+              <div className={s.quickRow}>
+                <span>{toggle(p, 'isOpen', 'látszik a webshopban')}Látszik</span>
+                <span>{toggle(p, 'shopEnabled', 'online fizetés')}Online fizetés</span>
+              </div>
             </div>
           ))}
         </div>

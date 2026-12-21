@@ -72,18 +72,16 @@ try {
   await a.click('[data-webshop-ful="termekek"]');
   await a.waitForSelector('[data-webshop-termek]', { timeout: 30000 }).catch(() => {});
   const body = await a.evaluate(() => document.querySelector('[data-webshop-termekek]')?.innerText || '');
-  ok(body.includes('Webshopos booster box') && /4 szabad/.test(body) && body.includes('Online fizetés') && /nezet=termekek/.test(a.url()), 'Termékek: táblázat készlettel és állapottal, a cím megjegyzi a fület');
+  ok(body.includes('Webshopos booster box') && /4 szabad/.test(body) && body.includes('Online fizetés') && body.includes('Látszik') && /nezet=termekek/.test(a.url()), 'Termékek: táblázat készlettel és állapottal, a cím megjegyzi a fület');
   await a.click('[data-termek-nezet="hidden"]');
   await wait(300);
   ok((await a.$$('[data-webshop-termek]')).length === 0 && !!(await a.$('[data-webshop-ures] button')), 'gyorsszűrő: nincs rejtett termék, „Szűrők törlése” gomb');
   await a.click('[data-webshop-ures] button');
   await wait(300);
   const boxRow = await a.$$eval('[data-webshop-termek]', els => els.findIndex(e => e.innerText.includes('Webshopos booster box')));
-  await (await a.$$('[data-termek-menu]'))[boxRow].click();
-  await a.waitForSelector('.ant-dropdown-menu', { visible: true, timeout: 5000 });
-  await a.evaluate(() => [...document.querySelectorAll('.ant-dropdown-menu-item')].find(x => x.textContent.includes('Elrejtés'))?.click());
+  await (await a.$$('[data-gyors-kapcsolo="isOpen"]'))[boxRow].click();
   await wait(900);
-  ok((await db.collection('preorder_products').findOne({ name: 'Webshopos booster box' })).isOpen === false, 'a … menüből elrejthető');
+  ok((await db.collection('preorder_products').findOne({ name: 'Webshopos booster box' })).isOpen === false && !(await a.$('[data-termek-szerkeszto]')), 'a „Látszik” kapcsolóval a listából elrejthető, a szerkesztő nem nyílik meg');
 
   await a.evaluate(() => [...document.querySelectorAll('[data-webshop-termek]')].find(e => e.innerText.includes('Webshopos booster box')).click());
   await a.waitForSelector('[data-termek-szerkeszto]', { visible: true, timeout: 10000 });

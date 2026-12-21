@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Grid, Input, Pagination, Select, Table, message } from 'antd';
-import { CheckOutlined, CopyOutlined, FileDoneOutlined, ReloadOutlined, RightOutlined, UndoOutlined, PictureOutlined } from '@ant-design/icons';
+import { Button, DatePicker, Drawer, Dropdown, Grid, Input, Pagination, Select, Table, Tooltip, message } from 'antd';
+import 'dayjs/locale/hu';
+import { CheckOutlined, CopyOutlined, DownloadOutlined, FileDoneOutlined, ReloadOutlined, RightOutlined, UndoOutlined, PictureOutlined } from '@ant-design/icons';
 import { STORE_NAMES } from '@/lib/permissions';
 import s from './WebshopAdmin.module.css';
 
@@ -48,6 +49,19 @@ function InvoiceBadge({ order, billing }) {
   return <span className={s.muted}>—</span>;
 }
 
+const EXPORTS = [
+  { type: 'group', label: 'Könyvelésnek', children: [
+    { key: 'accounting:xlsx', label: 'Excel (.xlsx)', 'data-export': 'accounting:xlsx' },
+    { key: 'accounting:csv', label: 'CSV (pontosvesszővel)', 'data-export': 'accounting:csv' },
+  ] },
+  { type: 'group', label: 'Futárnak', children: [
+    { key: 'courier:xlsx', label: 'Excel (.xlsx)', 'data-export': 'courier:xlsx' },
+    { key: 'courier:csv', label: 'CSV (pontosvesszővel)', 'data-export': 'courier:csv' },
+  ] },
+];
+
+const fileNameOf = (res, fallback) => /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || fallback;
+
 async function load(params) {
   const res = await fetch(`/api/admin-orders?${new URLSearchParams(params)}`, { cache: 'no-store' });
   const data = await res.json().catch(() => null);
@@ -66,7 +80,9 @@ export default function OrdersAdmin({ onChange }) {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [store, setStore] = useState('');
+  const [range, setRange] = useState(null);
   const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -77,13 +93,44 @@ export default function OrdersAdmin({ onChange }) {
     try { await navigator.clipboard.writeText(text); messageApi.success(`${label} kimásolva.`); } catch { messageApi.info(text); }
   };
 
-  const params = { ...TABS.find(t => t.key === tab).params, q, store, page };
+  const from = range?.[0]?.format('YYYY-MM-DD') || '';
+  const to = range?.[1]?.format('YYYY-MM-DD') || '';
+  const filterParams = { ...TABS.find(t => t.key === tab).params, q, store, ...(from ? { from } : {}), ...(to ? { to } : {}) };
+  const params = { ...filterParams, page };
   const key = JSON.stringify(params);
   const fetchList = useCallback(() => load(JSON.parse(key)).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message)).finally(() => setLoading(false)), [key]);
   useEffect(() => { fetchList(); }, [fetchList]);
   const refresh = () => { setLoading(true); fetchList(); };
   const pick = (next) => { setTab(next); setPage(1); };
-  const clear = () => { setTab('all'); setQ(''); setSearch(''); setStore(''); setPage(1); };
+  const clear = () => { setTab('all'); setQ(''); setSearch(''); setStore(''); setRange(null); setPage(1); };
+
+  const download = async ({ key: choice }) => {
+    if (exporting) return;
+    const [preset, format] = choice.split(':');
+    setExporting(true);
+    try {
+      const res = await fetch(`/api/admin-orders/export?${new URLSearchParams({ ...filterParams, preset, format })}`, { cache: 'no-store' });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        throw new Error(json?.error || 'Az exportálás nem sikerült.');
+      }
+      const rows = Number(res.headers.get('X-Export-Rows') || 0);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileNameOf(res, `tavern-rendelesek.${format}`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      messageApi.success(`${rows} rendelés letöltve (${preset === 'courier' ? 'futárnak' : 'könyvelésnek'}).`);
+    } catch (e) {
+      messageApi.error(e.message);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const act = async (order, kind, url, body) => {
     if (lock.current) return null;
@@ -124,7 +171,8 @@ export default function OrdersAdmin({ onChange }) {
   const counts = data?.counts || {};
   const stores = data?.stores || [];
   const billing = !!data?.billingoConfigured;
-  const filtered = q || store || tab !== 'all';
+  const filtered = q || store || range || tab !== 'all';
+  const nothing = !data || data.total === 0;
   const [emptyTitle, emptyText] = q ? ['Nincs találat', 'Próbáld a rendelésszámmal, a vevő nevével vagy az e-mail címével.'] : EMPTY[tab];
 
   const quick = (o) => {
@@ -175,6 +223,14 @@ export default function OrdersAdmin({ onChange }) {
         <Input.Search allowClear size="large" placeholder="Rendelésszám, név vagy e-mail" value={search} onChange={(e) => { setSearch(e.target.value); if (!e.target.value) { setQ(''); setPage(1); } }} onSearch={(v) => { setQ(v.trim()); setPage(1); }} aria-label="Keresés a rendelések között" data-rendeles-kereses />
         <Button size="large" type="text" icon={<ReloadOutlined />} onClick={refresh} loading={loading} aria-label="Frissítés" title="Frissítés" />
         {stores.length > 1 && <Select size="large" value={store} onChange={(v) => { setStore(v); setPage(1); }} options={[{ value: '', label: 'Minden bolt' }, ...stores.map(id => ({ value: id, label: storeName(id) }))]} style={{ width: isPhone ? '100%' : 180 }} aria-label="Bolt" />}
+        <DatePicker.RangePicker size="large" value={range} onChange={(v) => { setRange(v); setPage(1); }} placeholder={['Ettől', 'Eddig']} format="YYYY. MM. DD." allowEmpty={[true, true]} inputReadOnly={isPhone} className={s.range} aria-label="Időszak" data-rendeles-idoszak />
+        <Tooltip title={nothing && data ? 'Nincs mit exportálni ezekkel a szűrőkkel.' : ''}>
+          <span className={s.exportWrap}>
+            <Dropdown menu={{ items: EXPORTS, onClick: download }} trigger={['click']} disabled={nothing || exporting} placement="bottomRight">
+              <Button size="large" icon={<DownloadOutlined />} loading={exporting} disabled={nothing} block={isPhone} data-export-gomb>Exportálás</Button>
+            </Dropdown>
+          </span>
+        </Tooltip>
       </div>
 
       {error && <div className={s.alert}><span>{error}</span><Button onClick={refresh}>Újra</Button></div>}
