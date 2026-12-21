@@ -14,7 +14,7 @@ export default function WebshopAdminPage({ initialTab }) {
   const access = { orders: staff && (owner || app.hasFeature('orders')), products: staff && (owner || app.hasFeature('preorders')) };
   if (!access.orders && !access.products) redirect('/admin');
   return (
-    <AdminPage title="Webshop" sub="Rendelések, termékek és a fizetés beállításai egy helyen." width="wide">
+    <AdminPage title="Webshop" sub="Itt látod, kinek kell átadni a rendelését, és itt teszed fel a termékeket." width="wide">
       {app.contextHolder}
       <WebshopAdmin initialTab={initialTab} access={access} />
     </AdminPage>

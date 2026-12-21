@@ -52,10 +52,11 @@ try {
   await a.goto(`${BASE}/admin/rendelesek`, { waitUntil: 'networkidle2', timeout: 240000 });
   await a.waitForSelector('[data-rendelesek]', { timeout: 60000 });
   await a.waitForFunction((n) => document.body.innerText.includes(n), { timeout: 30000 }, body.orderNumber);
-  ok(!!(await a.$('[data-szamla-hianyzik]')) && !!(await a.$('[data-billingo-nincs]')), 'admin oldal: „Hiányzik” jelvény és a Billingo-figyelmeztetés');
-  await a.evaluate((n) => [...document.querySelectorAll('tr')].find(r => r.innerText.includes(n))?.click(), body.orderNumber);
+  ok(!(await a.$('[data-szamla-hianyzik]')) && !!(await a.$('[data-billingo-nincs]')), 'admin oldal: Billingo nélkül egy sor figyelmeztetés, soronkénti „Nincs számla” jelvény nélkül');
+  await a.evaluate((n) => document.querySelector(`[data-rendeles-kartya="${n}"]`)?.click(), body.orderNumber);
   await a.waitForSelector('[data-rendeles-reszletek]', { timeout: 10000 }).catch(() => {});
-  ok(/Webshop ETB × 2/.test(await a.evaluate(() => document.querySelector('[data-rendeles-reszletek]')?.innerText || '')) && !!(await a.$('[data-szamla-ujra]')), 'részletek: tételek és „Számla újrapróbálása” gomb');
+  const det = await a.evaluate(() => document.querySelector('[data-rendeles-reszletek]')?.innerText || '');
+  ok(/2 × Webshop ETB/.test(det) && /számlázás még nincs bekapcsolva/.test(det) && !(await a.$('[data-szamla-ujra]')), 'részletek: tételek, és Billingo nélkül a számla pótlása helyett magyarázat');
   const ph = await page(b, tok, 402, 874);
   await ph.goto(`${BASE}/admin/rendelesek`, { waitUntil: 'networkidle2' });
   await ph.waitForSelector('[data-rendeles-kartya]', { timeout: 60000 }).catch(() => {});

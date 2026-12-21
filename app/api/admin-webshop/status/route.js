@@ -20,9 +20,10 @@ export async function GET() {
   try {
     const db = await getTavernDb();
     const stores = orderStoresFor(session);
-    const [listed, waiting, missing] = await Promise.all([
+    const [listed, waiting, todo, missing] = await Promise.all([
       db.collection('preorder_products').countDocuments(SHOP_FILTER),
       orders ? db.collection(ORDERS).countDocuments(orderListFilter({ status: 'paid' }, stores)) : 0,
+      orders ? db.collection(ORDERS).countDocuments(orderListFilter({ view: 'todo' }, stores)) : 0,
       orders ? db.collection(ORDERS).countDocuments(orderListFilter({ invoice: 'missing' }, stores)) : 0,
     ]);
     const vat = billingoConfig().vat;
@@ -35,6 +36,7 @@ export async function GET() {
       shipping: Object.values(shippingMethods()).map(m => ({ type: m.type, label: m.label, enabled: m.enabled, feeHuf: m.feeHuf })),
       listedProducts: listed,
       paidOrders: waiting,
+      todoOrders: todo,
       invoiceMissing: missing,
     });
   } catch (error) {
