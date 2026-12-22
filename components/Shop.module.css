@@ -247,7 +247,7 @@
 
 .foot { border-top: 1px solid rgba(229, 177, 93, 0.14); background: #0c090a; color: var(--muted); font-size: 14px; }
 .footIn { max-width: 1120px; margin: 0 auto; padding: 28px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 22px; }
-@media (min-width: 900px) { .footIn { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); column-gap: 40px; } .footStores { grid-column: 2; grid-row: 1 / span 3; } }
+@media (min-width: 900px) { .footIn { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); grid-template-rows: auto auto 1fr; column-gap: 40px; row-gap: 10px; align-items: start; } .footStores { grid-column: 2; grid-row: 1 / span 3; } }
 .footHome { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .footBrand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; text-decoration: none; font-family: var(--font-cinzel), Georgia, serif; font-weight: 700; font-size: 19px; }
 .footBrand img { border-radius: 7px; }
