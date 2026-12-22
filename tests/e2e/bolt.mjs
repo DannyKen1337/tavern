@@ -19,7 +19,8 @@ try {
   ok(await count(ph) === 4 && !(await ph.$eval('body', e => e.innerText.includes('Rejtett termék'))), 'lista: a 4 online rendelhető termék, a rejtett nem látszik');
   const badges = await text(ph, `[data-termekkartya="${etb}"]`);
   ok(/Készletről/.test(badges) && /Már csak 2 db/.test(badges) && /21\s990\sFt/.test(badges), `kártya: típus, „kevés maradt” jelzés és tagolt ár (${badges.replace(/\n/g, ' | ')})`);
-  ok(await ph.$eval(`[data-termekkartya="${soldOut}"] [data-kosarba]`, e => e.disabled && /Elfogyott/.test(e.innerText)), 'az elfogyott termék gombja tiltva');
+  ok(!(await ph.$(`[data-termekkartya="${soldOut}"] [data-kosarba]`)) && /Szólj, ha újra van/.test(await text(ph, `[data-termekkartya="${soldOut}"] [data-ujra-van]`)), 'az elfogyott terméknél kosár helyett „Szólj, ha újra van”');
+  ok(await ph.$$eval('[data-termekkartya]', els => els.at(-1).dataset.termekkartya) === String(soldOut), 'az elfogyott termék a lista végén');
 
   await ph.click('[data-szuro="keszleten"]'); await wait(300);
   ok(await count(ph) === 2, `„Készleten”: a készletes, nem elfogyott termékek (${await count(ph)})`);
@@ -36,8 +37,9 @@ try {
   const etbHref = await ph.$eval(`[data-termekkartya="${etb}"] a[href^="/webshop/"]`, a => a.getAttribute('href'));
   ok(etbHref === '/webshop/pokemon/keves-etb', `a termék linkje a nevéből készül, a játék alatt (${etbHref})`);
   await ph.select('[data-rendezes]', 'price-asc'); await wait(300);
-  const firstPrice = await ph.$eval('[data-termekkartya]', e => e.dataset.termekkartya);
-  ok(firstPrice === String(soldOut), 'rendezés ár szerint növekvőben: a legolcsóbb elöl');
+  const sorted = await ph.$$eval('[data-termekkartya]', els => els.map(e => ({ id: e.dataset.termekkartya, price: Number(e.querySelector('[data-ar]').innerText.replace(/\D/g, '')) })));
+  const inStock = sorted.slice(0, -1).map(x => x.price);
+  ok(sorted.at(-1).id === String(soldOut) && inStock.every((v, i) => i === 0 || inStock[i - 1] <= v), 'rendezés ár szerint növekvőben: a legolcsóbb elöl, az elfogyott hátul');
   await ph.select('[data-rendezes]', 'new'); await wait(300);
   const layout = await ph.evaluate(() => {
     const seg = document.querySelector('[data-szuro="mind"]').getBoundingClientRect();

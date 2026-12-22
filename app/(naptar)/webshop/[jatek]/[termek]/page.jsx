@@ -1,5 +1,8 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getShopProductBySlug } from '@/lib/shop/catalog';
+import { getShopProductBySlug, getShopProducts } from '@/lib/shop/catalog';
+import { relatedProducts } from '@/lib/shop/catalogView';
+import ShopProductCard from '@/components/ShopProductCard';
+import s from '@/components/Shop.module.css';
 import { formatHuf } from '@/lib/shop/money';
 import { gameHref } from '@/lib/shop/slug';
 import ShopProductPage from '@/components/ShopProductPage';
@@ -34,9 +37,16 @@ export default async function ShopProductRoute({ params }) {
   const { product, path } = await load(params);
   if (!product) notFound();
   if (decodeURIComponent(path) !== product.href) permanentRedirect(product.href);
+  const related = relatedProducts(await getShopProducts().catch(() => []), product);
   return (
     <ShopShell back={{ href: gameHref(product.category), label: product.category || 'Webshop' }}>
       <ShopProductPage product={product} />
+      {related.length > 0 && (
+        <section className={s.related} aria-labelledby="tovabbi-termekek" data-tovabbi-termekek>
+          <h2 id="tovabbi-termekek" className={s.relatedTitle}>További {product.category} termékek</h2>
+          <ul className={s.grid}>{related.map(p => <li key={p.id}><ShopProductCard product={p} /></li>)}</ul>
+        </section>
+      )}
     </ShopShell>
   );
 }

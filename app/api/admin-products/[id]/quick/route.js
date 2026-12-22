@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { scheduleRestockNotice } from '@/lib/shop/restockNotice';
 import { ObjectId } from 'mongodb';
 import { getTavernDb } from '@/lib/mongodb';
 import { logSystemError } from '@/lib/systemLog';
@@ -40,6 +41,7 @@ export async function PATCH(request, { params }) {
 
     await db.collection('audit_logs').insertOne({ adminName: session.username, action: 'WEBSHOP GYORS SZERKESZTÉS', details: quickEditLog(product, input.fields), date: new Date() });
     refreshPublic(TAG.elorendeles);
+    if (Number.isInteger(input.fields.stock) || input.fields.isOpen === true || input.fields.shopEnabled === true) scheduleRestockNotice(db, product._id, request);
     const fresh = await products.findOne({ _id: product._id });
     return NextResponse.json({ success: true, product: shape(fresh, held) });
   } catch (error) {

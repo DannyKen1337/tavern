@@ -11,6 +11,7 @@ import { sanitizeArrival, arrivalMail, arrivalRecipients, recipientStore, ARRIVA
 import { refreshPublic, TAG } from '@/lib/publicCache';
 import { sanitizeShopFields } from '@/lib/shop/productInput';
 import { deleteProductImages, removedImages } from '@/lib/shop/productImages';
+import { scheduleRestockNotice } from '@/lib/shop/restockNotice';
 
 export const dynamic = 'force-dynamic';
 // A „Megérkezett” értesítő sok levelet küldhet egyszerre
@@ -84,6 +85,7 @@ async function handlePOST(request) {
         if (product.images) await deleteProductImages(removedImages(existing.images, product.images)).catch(err => logSystemError('admin-preorders: kép törlése', err));
         const stripeNote = (existing.stripeUrl || null) === product.stripeUrl ? '' : product.stripeUrl ? (existing.stripeUrl ? ', Stripe link módosítva' : ', Stripe link hozzáadva') : ', Stripe link törölve';
         await addLog(db, session.username, 'ELŐRENDELÉS TERMÉK SZERKESZTÉSE', `${product.name} (${product.category})${stripeNote}`);
+        scheduleRestockNotice(db, existing._id, request);
         return NextResponse.json({ success: true, id: String(existing._id) });
       }
 

@@ -7,6 +7,7 @@ import { useCart } from '@/lib/shop/cart';
 import { formatHuf } from '@/lib/shop/money';
 import { availability, maxForCart } from '@/lib/shop/catalogView';
 import { ProductImage, Stepper, useClickGuard } from '@/components/ShopParts';
+import RestockNotify from '@/components/RestockNotify';
 import s from './Shop.module.css';
 
 export default function ShopProductCard({ product }) {
@@ -41,7 +42,9 @@ export default function ShopProductCard({ product }) {
         <div className="tv-swap-cell" key={qty > 0 ? 'van' : 'nincs'} data-anim={anim ? '' : undefined}>
           {qty > 0
             ? <Stepper value={qty} max={max} name={product.name} onChange={change} />
-            : <button type="button" className={s.add} disabled={max === 0} onClick={guard(addOne)} data-kosarba>{max === 0 ? 'Elfogyott' : 'Kosárba'}</button>}
+            : max === 0
+              ? <RestockNotify product={product} />
+              : <button type="button" className={s.add} onClick={guard(addOne)} data-kosarba>Kosárba</button>}
         </div>
       </div>
     </article>
