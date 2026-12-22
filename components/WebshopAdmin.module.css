@@ -137,6 +137,10 @@ a.badge:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 2px;
 .copy svg { color: var(--sa-text-3); font-size: 14px; }
 .alert { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border-radius: 10px; background: var(--sa-bad-bg); border: 1px solid #f0c4be; color: #8c1d16; font-size: 14px; line-height: 1.45; }
 .alert > span { flex: 1 1 220px; }
+.readyBox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border-radius: 10px; background: var(--sa-ok-bg, #e9f6ee); border: 1px solid #bfe3cc; color: var(--sa-text, #1f2933); font-size: 14px; line-height: 1.45; }
+.readyBox > span { flex: 1 1 220px; }
+.confirmBody { display: flex; flex-direction: column; gap: 8px; }
+.confirmBody p { margin: 0; }
 .alert.calm { background: var(--sa-surface); border-color: var(--sa-line); color: var(--sa-text-2); }
 .section { padding: 16px; border-radius: 12px; background: var(--sa-surface); border: 1px solid var(--sa-line); }
 .section h3 { margin: 0 0 10px; color: var(--sa-text-2); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }

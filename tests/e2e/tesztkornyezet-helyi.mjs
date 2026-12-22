@@ -38,6 +38,24 @@ try {
   const demo = await p.$$eval('#hirek [data-poszt="facebook"]', els => els.map(el => ({ who: el.querySelector('b')?.textContent, more: !!el.querySelector('[data-tovabb]'), pics: [...el.querySelectorAll('img:not([data-profilkep])')].filter(i => i.complete && i.naturalWidth > 0).length })));
   ok(demo.length >= 5 && new Set(demo.map(d => d.who)).size === 3 && demo.some(d => d.more) && demo.some(d => d.pics > 0), `a tesztkörnyezetben bemutató Facebook-posztok mindhárom boltból, képpel és „Tovább olvasom”-mal (${demo.length} db)`);
 
+  await test.collection('preorder_products').insertOne({ name: 'Jelvény próba doboz', category: 'Pokémon TCG', price: 9990, stock: 4, kind: 'stock', isOpen: true, shopEnabled: true, createdAt: new Date() });
+  await p.goto(`${BASE}/webshop`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await p.waitForSelector('[data-termekkartya] a', { timeout: 60000 });
+  const href = await p.$eval('[data-termekkartya] a', a => a.getAttribute('href'));
+  await p.goto(`${BASE}${href}`, { waitUntil: 'networkidle2', timeout: 240000 });
+  await p.waitForSelector('[data-kosarba-teszem]', { timeout: 60000 });
+  const cover = await p.evaluate(() => {
+    const badge = document.querySelector('[data-teszt-jelveny]').getBoundingClientRect();
+    const bar = document.querySelector('[data-vasarlas]').getBoundingClientRect();
+    const btn = document.querySelector('[data-kosarba-teszem]').getBoundingClientRect();
+    const hit = document.elementFromPoint(btn.x + btn.width / 2, btn.y + btn.height / 2);
+    const head = document.querySelector('header').getBoundingClientRect();
+    const links = [...document.querySelectorAll('header a')].map(a => a.getBoundingClientRect());
+    const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return { barFree: !overlaps(badge, bar), tap: !!hit?.closest('[data-kosarba-teszem]'), top: badge.top < head.bottom, linksFree: links.every(l => !overlaps(badge, l)) };
+  });
+  ok(cover.barFree && cover.tap && cover.top && cover.linksFree, `telefonon a tesztjelvény felül van, nem takarja a „Kosárba teszem” sávot és a fejléc gombjait (${JSON.stringify(cover)})`);
+  await p.screenshot({ path: `${SHOTS}teszt-jelveny-termeklap.jpg`, quality: 70 });
   // teszt postafiók: prerelease jelentkezés → a megerősítő levél a /teszt-posta oldalon → a gombja megerősít
   const d = new Date(); d.setDate(d.getDate() + 10);
   const evId = String((await test.collection('tournaments').insertOne({ name: 'Posta próba', date: `${d.toLocaleDateString('sv-SE')}T10:30`, category: 'Pokémon TCG', store: 'debrecen', eventType: 'prerelease', max_players: 5, current_players: 0, queue_count: 0, is_open: true })).insertedId);

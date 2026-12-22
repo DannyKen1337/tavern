@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, DatePicker, Drawer, Dropdown, Grid, Input, Pagination, Select, Table, Tooltip, message } from 'antd';
+import { Button, DatePicker, Drawer, Dropdown, Grid, Input, Modal, Pagination, Select, Table, Tooltip, message } from 'antd';
 import 'dayjs/locale/hu';
-import { CheckOutlined, CopyOutlined, DownloadOutlined, FileDoneOutlined, ReloadOutlined, RightOutlined, UndoOutlined, PictureOutlined } from '@ant-design/icons';
+import { CheckOutlined, CopyOutlined, MailOutlined, DownloadOutlined, FileDoneOutlined, ReloadOutlined, RightOutlined, UndoOutlined, PictureOutlined } from '@ant-design/icons';
 import { STORE_NAMES } from '@/lib/permissions';
 import s from './WebshopAdmin.module.css';
 
@@ -76,6 +76,7 @@ function Skeleton() {
 export default function OrdersAdmin({ onChange }) {
   const isPhone = !Grid.useBreakpoint().md;
   const [messageApi, contextHolder] = message.useMessage();
+  const [modal, modalHolder] = Modal.useModal();
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
@@ -159,6 +160,28 @@ export default function OrdersAdmin({ onChange }) {
     onChange?.();
   };
 
+  const markReady = (order) => modal.confirm({
+    title: 'Szólsz a vevőnek, hogy átveheti?',
+    content: (
+      <div className={s.confirmBody} data-atveheto-kerdes>
+        <p><b>{order.customer.name}</b> ezt a levelet kapja: „Átveheted a rendelésed ({order.orderNumber})”, benne a tételek, a bolt címe és nyitvatartása.</p>
+        <p className={s.muted}>A levél csak egyszer megy ki. A webshopos rendelések nem kapják meg az előrendelők „Megérkezett” levelét, így dupla értesítés nem lesz.</p>
+      </div>
+    ),
+    okText: 'Igen, szólok',
+    cancelText: 'Mégse',
+    okButtonProps: { 'data-atveheto-ok': true },
+    rootClassName: s.scope,
+    onOk: async () => {
+      const fresh = await act(order, 'ready', `/api/admin-orders/${order.id}/ready`);
+      if (!fresh) return;
+      messageApi.success(`${order.orderNumber}: szóltunk a vevőnek, hogy átveheti.`);
+      if (open?.id === fresh.id) setOpen(fresh);
+      refresh();
+      onChange?.();
+    },
+  });
+
   const retry = async (order) => {
     const fresh = await act(order, 'invoice', `/api/admin-orders/${order.id}/retry-invoice`);
     if (!fresh) return;
@@ -201,7 +224,7 @@ export default function OrdersAdmin({ onChange }) {
 
   return (
     <div data-rendelesek>
-      {contextHolder}
+      {contextHolder}{modalHolder}
       <div className={s.kpis} role="group" aria-label="Összesítés">
         {kpis.map(k => (
           <button key={k.id || k.key} type="button" className={s.kpi} aria-pressed={tab === k.key && !k.id} data-hangsuly={k.tone} onClick={() => pick(k.key)} data-kpi={k.id || k.key}>
@@ -275,8 +298,15 @@ export default function OrdersAdmin({ onChange }) {
             <div className={s.detailHead}>
               <PayBadge order={open} />
               {open.handedOverAt && <Badge tone="info">Átadva</Badge>}
+              {!open.handedOverAt && open.readyEmailSentAt && <Badge tone="ok" data-atveheto-jelzes>Átvehető</Badge>}
               <span className={`${s.muted} ${s.num}`}>{stamp(open.createdAt)}</span>
             </div>
+            {open.status === 'paid' && open.shipping.type === 'pickup' && !open.handedOverAt && (open.readyEmailSentAt
+              ? <div className={`${s.alert} ${s.calm}`} data-atveheto-kiment><span>Szóltunk a vevőnek, hogy átveheti: <b className={s.num}>{stamp(open.readyEmailSentAt)}</b>. Ez a levél többször nem megy ki.</span></div>
+              : <div className={s.readyBox}>
+                <span>Összekészítetted? Szólj a vevőnek egy levélben, hogy jöhet érte.</span>
+                <Button size="large" icon={<MailOutlined />} loading={busy === `ready:${open.id}`} disabled={!!busy} onClick={() => markReady(open)} data-atveheto>Összekészítve, átvehető</Button>
+              </div>)}
             {open.invoiceMissing && (billing
               ? <div className={s.alert} data-szamla-figyelmeztetes><span>Ehhez a fizetett rendeléshez még nincs számla.{open.invoiceError ? ` Az utolsó próbálkozás hibája: ${open.invoiceError}` : ''}</span><Button icon={<FileDoneOutlined />} loading={busy === `invoice:${open.id}`} disabled={!!busy} onClick={() => retry(open)} data-szamla-ujra>Számla újrapróbálása</Button></div>
               : <div className={`${s.alert} ${s.calm}`}><span>A számlázás még nincs bekapcsolva. Bekapcsolás után innen pótolhatod a számlát.</span></div>)}
@@ -322,6 +352,7 @@ export default function OrdersAdmin({ onChange }) {
                   : <>
                     <li data-kesz={!!open.paidAt}>Fizetve<small>{stamp(open.paidAt)}</small></li>
                     <li data-kesz={!!(open.billingoInvoiceId || open.billingoInvoiceUrl)}>Számla kiállítva</li>
+                    {open.shipping.type === 'pickup' && <li data-kesz={!!open.readyEmailSentAt}>Átvehető, szóltunk<small>{stamp(open.readyEmailSentAt)}</small></li>}
                     <li data-kesz={!!open.handedOverAt}>Átadva{open.handedOverBy ? ` (${open.handedOverBy})` : ''}<small>{stamp(open.handedOverAt)}</small></li>
                   </>}
               </ol>

@@ -26,5 +26,5 @@ export async function GET(request) {
   };
   const base = appUrl(request);
   await handleStripeEvent(db, { type: cancel ? 'checkout.session.expired' : 'checkout.session.completed', data: { object: session } }, shopEffects(db, { subject: base }));
-  return NextResponse.redirect(`${base}/rendeles/koszonjuk?rendeles=${encodeURIComponent(order.orderNumber)}${cancel ? '&megszakitva=1' : ''}`, 303);
+  return NextResponse.redirect(`${base}/rendeles/koszonjuk?rendeles=${encodeURIComponent(order.orderNumber)}${cancel ? '&megszakitva=1' : `&session_id=${encodeURIComponent(sessionId)}`}`, 303);
 }
