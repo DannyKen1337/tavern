@@ -35,3 +35,6 @@ A projektjegyzet (CLAUDE.md) része: a döntések és a működés részletei eh
 ## 2026-12-16: nevezési díj élesítve
 - A felhasználó szavára („mehet élesbe”) a master fast-forward a `8dad409`-re: nevezési díj (Riftbound nélkül), az előrendelések termékoldalai a sitemapben és az áruk a Google-jelölésben. A tesztágon előtte csak ez és két napló-commit várt. Élesben ellenőrizve: a sitemapben a nyitott előrendelés, a termékoldalon a `Product` jelölés az árral.
 
+
+## 2026-12-25: boltsáv-javítás élesítve (cherry-pick)
+- A felhasználó szavára („csak ez a javítás mehet élesbe, a többi még maradjon”) csak a `970cf62` került a masterre cherry-pickkel (`364fa53`): a főoldal boltsávjában telefonon rendkívüli zárásnál a nyitvatartás és az üzenet a bolt neve alá kerül (eddig a hosszú karácsonyi üzenet a „Tavern Debrecen” névre csúszott). A webshop és a tesztág többi commitja a tesztágon maradt.
