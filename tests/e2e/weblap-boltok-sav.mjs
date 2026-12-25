@@ -40,6 +40,23 @@ try {
     ok(at, `${name}: kattintásra a miskolci bolt nyitvatartása látszik`);
     console.log(`  böngészőhibák (${name}):`, p.errs.join(' | ') || 'nincs');
   }
+  await db.collection('store_closures').insertMany([
+    { store: 'debrecen', from: day(0), to: day(3), message: 'Karácsonyi szünet - mindenkinek boldog ünnepeket!' },
+    { store: 'jatekceh', from: day(0), to: day(3), message: 'Ünnepi szünet - Az új évben újra várunk!' },
+  ]);
+  for (const w of [402, 360]) {
+    const p = await page(b, null, w, 874);
+    await p.goto(`${BASE}/`, { waitUntil: 'networkidle2', timeout: 240000 });
+    await wait(1200);
+    const boxes = await p.$$eval('[data-boltok-sav] [data-bolt-csempe]', els => els.map(a => {
+      const n = a.querySelector('b').getBoundingClientRect(), st = a.querySelector('[data-zarva-nap]')?.getBoundingClientRect();
+      const over = st ? !(n.right <= st.left || st.right <= n.left || n.bottom <= st.top || st.bottom <= n.top) : false;
+      return { id: a.dataset.boltCsempe, zarva: !!st, uzenet: !!a.querySelector('[data-zarva-uzenet]'), over, kilog: st ? st.right > a.getBoundingClientRect().right + 0.5 : false };
+    }));
+    ok(boxes[0].zarva && boxes[0].uzenet && boxes[1].zarva, `zárva napon (${w} px) a debreceni és a JátékCéh csempe „Ma zárva” és az üzenet`);
+    ok(boxes.every(x => !x.over && !x.kilog), `zárva napon (${w} px) a bolt neve és a zárási szöveg nem fedi egymást, nem lóg ki (${JSON.stringify(boxes)})`);
+    await p.screenshot({ path: `${SHOTS}fooldal-boltok-sav-zarva-${w}.jpg`, quality: 60 });
+  }
 } finally {
   await b.close(); await client.close(); summary();
 }
